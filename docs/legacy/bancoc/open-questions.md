@@ -41,9 +41,9 @@ bancarias, 2,691 movimientos, 204 documentos de CxP); las respuestas deben confi
     documentos por mes. Hay llaves de partida compartidas por dos movimientos (transferencias con dos patas).
     *Propuesta:* cheque único por cuenta sin importar el mes; los demás por cuenta + tipo + período + número; las dos
     patas se modelan como dos documentos con la misma partida.
-13. **LIOF.** (a) El código solo genera el impuesto cuando `TMOV.TIPO_OPE = 1` (tipos que cargan banco), no para
-    el cheque (2), y sin embargo hay 164 líneas de impuesto y 22 documentos con la casilla marcada: ¿a qué documentos
-    se aplica de verdad, cheques, transferencias o ambos, y es siempre sobre el monto del documento? (b) El umbral de
+13. **LIOF.** (a) El código lo genera en cualquier documento **sin proveedor** con la casilla marcada, y nunca al
+    pagar a un proveedor con cheque o transferencia (corregido 2026-12-22). ¿Es intencional que los pagos a
+    proveedores no lo lleven, o se registra aparte? (b) El umbral de
     1,000 está fijo en el código: ¿es el valor legal vigente? *Propuesta:* umbral y tasa configurables; el
     impuesto como línea del documento; aplicable a cheques y transferencias de salida de cuentas no exentas.
 
@@ -66,8 +66,8 @@ bancarias, 2,691 movimientos, 204 documentos de CxP); las respuestas deben confi
 19. **Anular documento.** El legado conserva el documento y deja la partida con líneas en cero y el concepto
     "ANULADO". *Propuesta:* anular la partida (estado y número conservado). Los reportes de partidas emitidas deben
     mostrar la anulada con su número.
-20. **`cfg_bancos`** ("integración de correlativos con Bancos"): su efecto está en `conta()`, que no está en el
-    proyecto, y `TIPOPAR.BANCOS` es falso en todos los tipos. *Propuesta:* eliminar (el GL siempre asigna el número).
+20. **`cfg_bancos`** ("integración de correlativos con Bancos"): `conta()` está en `sbmdoc01.spr` y no lo consulta,
+    y `TIPOPAR.BANCOS` es falso en todos los tipos. *Propuesta:* eliminar (el GL siempre asigna el número).
 21. **Fuente de las partidas de CxP.** `GL_ENTRY_SOURCES` solo tiene `manual, bancos, iva, cierre, importado`.
     *Propuesta:* agregar `cxp` (cambio pequeño en `modules/general-ledger` y `packages/shared`) para las provisiones;
     alternativa: publicarlas como `manual` (no recomendado: no quedarían bloqueadas).
@@ -112,6 +112,11 @@ bancarias, 2,691 movimientos, 204 documentos de CxP); las respuestas deben confi
     referencia es el saldo recalculado y el saldo de la cuenta contable en el GL; las diferencias contra `saldoact` se informan.
 34. **Tablas de trabajo con datos** (`PP`, `PP2`, `KK`, `SALVE`, `DTEMP*`/`PTEMP*`): parecen copias de seguridad de datos reales.
     *Propuesta:* no migrar; confirmar que no contienen documentos que no existan en las tablas vivas.
+35. **Reportes de bancos con transferencias como entradas** (reglas §3.3). Los saldos, el libro auxiliar y la
+    disponibilidad del sistema anterior suman como entrada 968 pagos por transferencia. ¿Alguien usa hoy esos reportes, o el
+    saldo se lleva por la contabilidad? *Propuesta:* la referencia para migrar es el GL y el estado de cuenta del banco.
+36. **Cheques sin número y repetidos** (15 sin número; uno repetido 5 veces). *Propuesta:* importarlos con número
+    provisional y una lista para corregir.
 
 ## Corrección posterior (spec de IVA64, 2026-11-11)
 
