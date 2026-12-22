@@ -15,12 +15,21 @@ export type SetupItem = { id: string; code: string; name: string; isActive: bool
 export type SetupColumn<T> = { label: string; className?: string; render: (item: T) => ReactNode }
 export type DialogState<T> = { mode: 'add' } | { mode: 'edit'; item: T }
 
-// List + dialog maintenance used by Tipos de partida and Centros de costo.
+// One permission for everything, or one for each action.
+export type ManagePermission = string | { create: string; update: string; deactivate: string }
+
+// List + dialog maintenance used by the small catalogs of every module.
 // ↑/↓ select, Enter modifies; Eliminar deactivates after confirmation.
 export function SetupScreen<T extends SetupItem>(p: {
   title: string
-  managePermission: string
+  managePermission: ManagePermission
   noun: string
+  // What deactivating prevents, for the confirmation.
+  deactivateNote?: string
+  emptyMessage?: string
+  // Extra filters beside "Mostrar inactivos"; `onSearch` adds Buscar (F3).
+  filters?: ReactNode
+  onSearch?: () => void
   rows: T[] | undefined
   loading: boolean
   error: unknown
@@ -32,7 +41,10 @@ export function SetupScreen<T extends SetupItem>(p: {
 }) {
   const { empresa } = useEmpresa()
   const { can } = usePermissions()
-  const canCapture = can(p.managePermission)
+  const perm = p.managePermission
+  const [canCreate, canUpdate, canDeactivate] = typeof perm === 'string'
+    ? [can(perm), can(perm), can(perm)]
+    : [can(perm.create), can(perm.update), can(perm.deactivate)]
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [dialog, setDialog] = useState<DialogState<T> | null>(null)
   const [confirm, setConfirm] = useState<T | null>(null)
@@ -46,7 +58,7 @@ export function SetupScreen<T extends SetupItem>(p: {
     if (selectedId) document.getElementById(rowId(selectedId))?.scrollIntoView({ block: 'nearest' })
   }, [selectedId])
 
-  const openEdit = (item: T | null) => canCapture && item && setDialog({ mode: 'edit', item })
+  const openEdit = (item: T | null) => canUpdate && item && setDialog({ mode: 'edit', item })
   const closeDialog = () => {
     setDialog(null)
     focusTable()
@@ -86,7 +98,7 @@ export function SetupScreen<T extends SetupItem>(p: {
         title={p.title}
         subtitle={empresa.name}
         actions={
-          selected && !selected.isActive && canCapture && (
+          selected && !selected.isActive && canDeactivate && (
             <Button disabled={p.setActive.isPending} onClick={() => void toggle(selected, true)}>Reactivar</Button>
           )
         }
@@ -95,9 +107,10 @@ export function SetupScreen<T extends SetupItem>(p: {
         <ActionToolbar
           shortcuts={!dialog && !confirm}
           actions={{
-            agregar: canCapture ? () => setDialog({ mode: 'add' }) : undefined,
-            modificar: canCapture && selected ? () => openEdit(selected) : undefined,
-            eliminar: canCapture && selected?.isActive
+            agregar: canCreate ? () => setDialog({ mode: 'add' }) : undefined,
+            ...(p.onSearch ? { buscar: p.onSearch } : {}),
+            modificar: canUpdate && selected ? () => openEdit(selected) : undefined,
+            eliminar: canDeactivate && selected?.isActive
               ? () => {
                   p.setActive.reset()
                   setConfirm(selected)
@@ -106,13 +119,14 @@ export function SetupScreen<T extends SetupItem>(p: {
             imprimir: openPrintPreview,
           }}
         />
+        {p.filters}
         <Checkbox label="Mostrar inactivos" checked={p.showInactive} onChange={(e) => p.onShowInactive(e.target.checked)} />
       </div>
       {p.loading && <Loading />}
       {p.error != null && <Alert>{errorMessage(p.error)}</Alert>}
       {p.setActive.error != null && !confirm && <div className="mb-3"><Alert>{errorMessage(p.setActive.error)}</Alert></div>}
       {p.rows && rows.length === 0 && (
-        <p className="py-6 text-sm text-gray-500">No hay registros. {canCapture && 'Use Agregar para crear el primero.'}</p>
+        <p className="py-6 text-sm text-gray-500">{p.emptyMessage ?? <>No hay registros. {canCreate && 'Use Agregar para crear el primero.'}</>}</p>
       )}
       {rows.length > 0 && (
         <div
@@ -155,7 +169,7 @@ export function SetupScreen<T extends SetupItem>(p: {
         confirmLabel="Desactivar"
         message={
           <>
-            ¿Desea desactivar el {p.noun} {confirm?.code} - {confirm?.name}? No se podrá usar en partidas nuevas.
+            ¿Desea desactivar el {p.noun} {confirm?.code} - {confirm?.name}? {p.deactivateNote ?? 'No se podrá usar en partidas nuevas.'}
             {p.setActive.error != null && <span className="mt-2 block text-red-700">{errorMessage(p.setActive.error)}</span>}
           </>
         }

@@ -30,10 +30,16 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    title: 'Terceros',
+    moduleId: 'parties',
+    links: [{ label: 'Clientes y proveedores', path: '/terceros', permission: 'pty.party.view' }],
+  },
+  {
     title: 'Inventario',
     moduleId: 'inventory',
     links: [
       { label: 'Movimientos', path: '/inventario/movimientos', permission: 'inv.document.view' },
+      { label: 'Toma física', path: '/inventario/toma-fisica', permission: 'inv.count.view' },
       { label: 'Productos', path: '/inventario/productos', permission: 'inv.item.view' },
       { label: 'Bodegas', path: '/inventario/bodegas', permission: 'inv.config.view' },
       { label: 'Grupos', path: '/inventario/grupos', permission: 'inv.config.view' },

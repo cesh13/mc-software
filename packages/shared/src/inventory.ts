@@ -33,14 +33,14 @@ export const INV_KIND_LABELS: Record<InvKind, string> = {
 
 const text = (label: string, max: number) =>
   z.string().trim().min(1, `Escriba ${label}.`).max(max, `${label} admite hasta ${max} caracteres.`)
-const optionalText = (max: number) =>
+export const optionalText = (max: number) =>
   z.string().trim().max(max, `Admite hasta ${max} caracteres.`).transform((v) => (v === '' ? null : v)).nullish()
 const optionalId = z.string().trim().transform((v) => (v === '' ? null : v)).nullish()
 const code = (max: number) =>
   text('el código', max).transform((v) => v.toUpperCase())
     .refine((v) => /^[A-Z0-9._/-]+$/.test(v), 'El código solo admite letras, dígitos y . _ / -')
 
-const qtyText = (label: string) =>
+export const qtyText = (label: string) =>
   z.string().trim().refine(isQty, `${label}: cantidad inválida (hasta ${QTY_PLACES} decimales).`).transform(toQty)
 
 export const warehouseInput = z.object({
@@ -117,6 +117,7 @@ export type InvDocumentStatus = 'aplicado' | 'anulado'
 export type InvDocumentLine = {
   lineNo: number; itemId: string; itemCode: string; itemName: string; unit: string
   quantity: Qty; unitCost: string; totalCost: string; lotNo: string | null; expiresOn: string | null
+  warehouseCode: string
 }
 export type InvDocument = {
   id: string; typeId: string; typeCode: string; typeName: string; direction: InvDirection; kind: InvKind
@@ -125,6 +126,8 @@ export type InvDocument = {
   partyId: string | null; partyName: string | null; reference: string | null; notes: string | null
   status: InvDocumentStatus; totalCost: string; voidReason: string | null
   entry: { entryId: string; number: string; period: string } | null
+  // Module that owns the document (contract `stock`); null for inventory's own.
+  source: string | null
   lines: InvDocumentLine[]
 }
 export type InvDocumentSummary = Omit<InvDocument, 'lines' | 'entry'> & { lineCount: number }

@@ -9,6 +9,8 @@ export type ServiceContext = {
   userId: string
   role: string
   audit: (entry: AuditEntry, tx?: Db) => void
+  // The caller's fine permissions, for the few contracts whose behaviour depends on one.
+  can?: (permission: string) => boolean
   // Set by the registry when it builds a provider, so providers can call other contracts.
   services?: ServiceRegistry
 }

@@ -4,6 +4,7 @@ import type { PermissionDef } from '@accounting/shared'
 const ITEMS = 'Inventario: productos'
 const CONFIG = 'Inventario: bodegas, grupos y tipos'
 const DOCS = 'Inventario: movimientos'
+const COUNTS = 'Inventario: toma física'
 const REPORTS = 'Inventario: reportes'
 const PERIODS = 'Inventario: cierre de mes'
 
@@ -18,6 +19,9 @@ export const INV_PERMISSIONS: PermissionDef[] = [
   { id: 'inv.document.void', label: 'Anular movimientos', group: DOCS, packages: ['supervise'] },
   { id: 'inv.stock.negative', label: 'Grabar salidas sin existencia suficiente', group: DOCS, packages: ['supervise'] },
   { id: 'inv.import.run', label: 'Importar productos e inventario inicial', group: DOCS, packages: ['supervise'] },
+  { id: 'inv.count.view', label: 'Consultar tomas físicas', group: COUNTS, packages: ['capture', 'reports'] },
+  { id: 'inv.count.capture', label: 'Abrir, contar y descartar tomas físicas', group: COUNTS, packages: ['capture'] },
+  { id: 'inv.count.approve', label: 'Aprobar tomas físicas y generar el ajuste', group: COUNTS, packages: ['supervise'] },
   { id: 'inv.report.view', label: 'Ver reportes de existencias y kárdex', group: REPORTS, packages: ['reports'] },
   // Sensitive (modulos-y-orden §2.6): no package grants it; owner or explicit grant.
   { id: 'inv.cost.view', label: 'Ver costos y valorización', group: REPORTS, packages: [] },

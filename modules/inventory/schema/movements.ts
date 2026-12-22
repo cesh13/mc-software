@@ -1,4 +1,6 @@
+import { sql } from 'drizzle-orm'
 import { sqliteTable, text, integer, uniqueIndex, index, primaryKey } from 'drizzle-orm/sqlite-core'
+import { STOCK_SOURCES } from '@accounting/shared'
 import { coreEmpresasRef, ptyPartiesRef } from '../refs.js'
 import { invItems, invMovementTypes, invWarehouses } from './catalogs.js'
 
@@ -22,12 +24,17 @@ export const invDocuments = sqliteTable('inv_documents', {
   voidedAt: text('voided_at'),
   voidedBy: text('voided_by'),
   legacyKey: text('legacy_key'),
+  // Document of another module that moved this stock (contract `stock`); null = inventory's own.
+  source: text('source', { enum: STOCK_SOURCES }),
+  sourceRef: text('source_ref'),
   createdBy: text('created_by').notNull(),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 }, (t) => [
   uniqueIndex('inv_documents_empresa_type_number_uq').on(t.empresaId, t.typeId, t.number),
   index('inv_documents_empresa_date_idx').on(t.empresaId, t.date),
+  // One live document per origin; a reversed one can be posted again.
+  uniqueIndex('inv_documents_source_live_uq').on(t.empresaId, t.source, t.sourceRef).where(sql`status = 'aplicado' and source is not null`),
 ])
 
 // The kárdex (legacy MOVIMIEN): one row per line and warehouse. A transfer has an
@@ -47,10 +54,12 @@ export const invMovements = sqliteTable('inv_movements', {
   expiresOn: text('expires_on'),
   date: text('date').notNull(),
   reversalOf: text('reversal_of'),
+  returnOf: text('return_of'), // movement given back by a return, at its cost
   createdAt: text('created_at').notNull(),
 }, (t) => [
   index('inv_movements_item_date_idx').on(t.empresaId, t.itemId, t.date),
   index('inv_movements_document_idx').on(t.documentId),
+  index('inv_movements_return_idx').on(t.returnOf),
 ])
 
 // Moving average per item across warehouses (contratos.md §3). Updated in the

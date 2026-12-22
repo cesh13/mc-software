@@ -1,8 +1,9 @@
 import { eq } from 'drizzle-orm'
 import { newId, nowIso, type LedgerPosting, type ServiceContext } from '@accounting/shared/server'
-import { periodLabel, type EntryRef, type PostEntryRequest } from '@accounting/shared'
+import { isIsoDate, periodLabel, type EntryRef, type PostEntryRequest } from '@accounting/shared'
 import { glJournalEntries as e, glJournalLines as l } from '../schema.js'
 import { auditIn, type Ctx } from '../lib/context.js'
+import { balancesAt } from './balances.js'
 import { insertLines, snapshot } from './entries-write.js'
 import { assignNumber, nextNumber } from './numbering.js'
 import { isPeriodClosed } from './periods.js'
@@ -78,6 +79,10 @@ export function ledgerProvider(s: ServiceContext): LedgerPosting {
     find: (ref) => {
       const row = findLive(ctx, ref)
       return row ? refOf(ctx, row) : null
+    },
+    balances: (accountIds, at) => {
+      if (!isIsoDate(at)) throw contractError('Fecha inválida (AAAA-MM-DD).', 400, 'invalid_date')
+      return balancesAt(ctx, accountIds, at)
     },
     preview: (req) => {
       const p = prepare(ctx, req)

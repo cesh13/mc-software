@@ -37,9 +37,15 @@ export type ValuationRow = {
   itemId: string; itemCode: string; itemName: string; unit: string; groupCode: string | null
   inventoryAccountCode: string | null; quantity: Qty; averageCost: string; value: string
 }
+// ledgerBalance and difference (value - balance) are null without an account, or
+// when the report covers one group only: the account holds every group's value.
+export type ValuationAccount = {
+  accountId: string | null; accountCode: string | null; accountName: string | null; value: string
+  ledgerBalance: string | null; difference: string | null
+}
 export type Valuation = {
   at: string; rows: ValuationRow[]
-  byAccount: { accountId: string | null; accountCode: string | null; accountName: string | null; value: string }[]
+  byAccount: ValuationAccount[]
   total: string
 }
 

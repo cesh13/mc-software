@@ -59,12 +59,12 @@ export function useReport<T>(path: string, params: Record<string, string | undef
 
 export type ItemStock = { onHand: string; total: string; averageCost: string | null; lastCost: string | null }
 
-// Stock of one item in one warehouse, for the capture grid.
-export function useItemStock(itemId: string | null, warehouseId: string) {
+// Stock of one item in one warehouse (one lot of it, when given), for the capture grid.
+export function useItemStock(itemId: string | null, warehouseId: string, lotNo?: string) {
   const { empresa } = useEmpresa()
   return useQuery<ItemStock>({
-    queryKey: invKey(empresa.id, 'item-stock', itemId, warehouseId),
-    queryFn: () => apiFetch(`${INV_API}/items/${itemId}/stock${qs({ warehouseId })}`),
+    queryKey: invKey(empresa.id, 'item-stock', itemId, warehouseId, lotNo ?? ''),
+    queryFn: () => apiFetch(`${INV_API}/items/${itemId}/stock${qs({ warehouseId, lotNo: lotNo || undefined })}`),
     enabled: !!itemId && !!warehouseId,
   })
 }

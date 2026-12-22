@@ -1,15 +1,16 @@
 import { Decimal } from 'decimal.js'
 import { and, asc, eq, lte, type SQL } from 'drizzle-orm'
 import type { z } from 'zod'
-import { toMoney, toQty, type StockRow, type stockQuery, type Valuation, type valuationQuery } from '@accounting/shared'
+import { isZeroMoney, subMoney, toMoney, toQty, type StockRow, type stockQuery, type Valuation, type valuationQuery } from '@accounting/shared'
 import { invGroups as g, invItems as i, invMovements as m, invWarehouses as w } from '../schema.js'
 import type { Ctx } from '../lib/context.js'
 import { accountCodes } from './common.js'
+import { ledgerOf } from './posting.js'
 
 type Sum = { qty: Decimal; value: Decimal; expiresOn: string | null }
 
 // Signed sums of movements up to `at`, grouped by `keyOf`.
-function sums(ctx: Ctx, at: string, keyOf: (r: { itemId: string; warehouseId: string; lotNo: string | null }) => string, warehouseId?: string) {
+export function sums(ctx: Ctx, at: string, keyOf: (r: { itemId: string; warehouseId: string; lotNo: string | null }) => string, warehouseId?: string) {
   const conds: SQL[] = [eq(m.empresaId, ctx.empresaId), lte(m.date, at)]
   if (warehouseId) conds.push(eq(m.warehouseId, warehouseId))
   const rows = ctx.db.select({
@@ -77,12 +78,15 @@ export function valuationReport(ctx: Ctx, q: z.output<typeof valuationQuery>): V
   const s = sums(ctx, q.at, (r) => r.itemId)
   const accounts = accountCodes(ctx)
   const byAccount = new Map<string | null, Decimal>()
+  const used = new Set<string>()
   const rows: Valuation['rows'] = []
   let total = new Decimal(0)
   for (const it of items(ctx, q.groupId)) {
     const v = s.get(it.id)
+    const ownAccount = it.inv ?? it.gInv
+    if (ownAccount) used.add(ownAccount)
     if (!v || (v.qty.isZero() && v.value.isZero())) continue
-    const accountId = it.inv ?? it.gInv ?? null
+    const accountId = ownAccount ?? null
     rows.push({
       itemId: it.id, itemCode: it.code, itemName: it.name, unit: it.unit, groupCode: it.groupCode,
       inventoryAccountCode: accountId ? accounts.get(accountId)?.code ?? null : null,
@@ -91,11 +95,20 @@ export function valuationReport(ctx: Ctx, q: z.output<typeof valuationQuery>): V
     byAccount.set(accountId, (byAccount.get(accountId) ?? new Decimal(0)).plus(v.value))
     total = total.plus(v.value)
   }
+  const ledger = q.groupId ? null : ledgerOf(ctx).balances([...used], q.at)
+  // An account with a ledger balance and no stock left must show too: it does not match.
+  for (const [accountId, balance] of ledger ?? []) {
+    if (!byAccount.has(accountId) && !isZeroMoney(balance)) byAccount.set(accountId, new Decimal(0))
+  }
   return {
     at: q.at, rows, total: toMoney(total),
-    byAccount: [...byAccount].map(([accountId, value]) => ({
-      accountId, accountCode: accountId ? accounts.get(accountId)?.code ?? null : null,
-      accountName: accountId ? accounts.get(accountId)?.name ?? null : null, value: toMoney(value),
-    })).sort((a, b) => (a.accountCode ?? '').localeCompare(b.accountCode ?? '')),
+    byAccount: [...byAccount].map(([accountId, value]) => {
+      const account = accountId ? accounts.get(accountId) : undefined
+      const ledgerBalance = accountId ? ledger?.get(accountId) ?? null : null
+      return {
+        accountId, accountCode: account?.code ?? null, accountName: account?.name ?? null, value: toMoney(value),
+        ledgerBalance, difference: ledgerBalance === null ? null : subMoney(value, ledgerBalance),
+      }
+    }).sort((a, b) => (a.accountCode ?? '').localeCompare(b.accountCode ?? '')),
   }
 }

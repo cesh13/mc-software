@@ -38,8 +38,9 @@ export function DocumentView({ id, onClose }: { id: string; onClose: () => void 
           <dl className="mb-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm lg:grid-cols-4">
             <Item label="Fecha" value={formatDate(d.date)} />
             <Item label="Bodega" value={d.destWarehouseCode ? `${d.warehouseCode} → ${d.destWarehouseCode}` : d.warehouseCode} />
+            {d.partyName && <Item label={d.kind === 'compra' ? 'Proveedor' : 'Cliente o proveedor'} value={d.partyName} />}
             <Item label="Referencia" value={d.reference ?? ''} />
-            <Item label="Partida" value={d.entry ? `${d.entry.number} (${d.entry.period})` : 'Sin partida'} />
+            <Item label="Partida" value={d.entry ? `${d.entry.number} (${d.entry.period})` : d.source ? 'En el módulo de origen' : 'Sin partida'} />
             {d.notes && <Item label="Observaciones" value={d.notes} />}
             {d.voidReason && <Item label="Motivo de anulación" value={d.voidReason} />}
           </dl>
@@ -55,7 +56,7 @@ export function DocumentView({ id, onClose }: { id: string; onClose: () => void 
               {d.lines.map((l) => (
                 <tr key={l.lineNo}>
                   <Td className="text-xs text-gray-400">{l.lineNo}</Td>
-                  <Td className="font-mono text-xs">{l.itemCode}</Td><Td>{l.itemName}</Td><Td className="text-xs">{l.unit}</Td>
+                  <Td className="font-mono text-xs">{l.itemCode}</Td><Td>{l.itemName}{l.warehouseCode !== d.warehouseCode && <span className="text-xs text-gray-500"> · bodega {l.warehouseCode}</span>}</Td><Td className="text-xs">{l.unit}</Td>
                   <Td>{l.lotNo ?? ''}</Td><Td>{formatDate(l.expiresOn)}</Td>
                   <Td className="text-right tabular-nums">{formatQty(l.quantity)}</Td>
                   {costs && <><Td className="text-right tabular-nums">{formatCost(l.unitCost)}</Td><MoneyTd value={l.totalCost} showZero /></>}

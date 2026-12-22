@@ -128,6 +128,7 @@ export interface LedgerPosting {
        opts: { date: string; reason: string }): VoidResult;
   find(tx: Tx | Db, ref: { source: string; sourceRef: string }): EntryRef | null;
   preview(req: PostEntryRequest): PostPreview;                  // valida sin escribir
+  balances(accountIds: string[], at: string): Map<string, Money>; // debe − haber por cuenta hasta esa fecha
 }
 
 export type VoidResult =
@@ -276,53 +277,67 @@ permiso `<área>.period.reopen` (paquete `supervise`), motivo obligatorio y bit�
 
 ## 3. Movimientos de existencias (`stock`)
 
-**Propósito:** que ventas, compras, producción y ajustes muevan existencias de `inventory` sin escribir sus tablas
-(LOTE64 escribía ocho). **Provee:** `inventory`. **Consumen:** `sales`, `accounts-payable` (recepción), `production`.
+**Propósito:** que ventas, compras y producción muevan existencias de `inventory` sin escribir sus tablas
+(LOTE64 escribía ocho). **Provee:** `inventory` (`services/stock-provider.ts`). **Consumen:** `sales`,
+`accounts-payable` (recepción), `production`. **Estado:** implementado; aún sin consumidores.
+
+Las formas están en `packages/shared/src/stock.ts` y la interfaz `Stock` en `packages/shared/src/server/contracts.ts`.
+El servicio queda ligado al contexto del consumidor (§0.1), por eso los métodos no reciben `tx`.
 
 ```ts
-export type StockSource = 'ventas' | 'compras' | 'produccion' | 'ajuste' | 'transferencia' | 'toma_fisica';
+export type StockSource = 'ventas' | 'compras' | 'produccion';
 
 export interface StockLine {
   itemId: string; warehouseId: string;
-  direction: 'in' | 'out';
+  direction: 'in' | 'out';           // la misma del tipo de movimiento
   quantity: string;                  // decimal 5
-  unitCost?: string;                 // obligatorio en 'in' salvo devolución (usa el costo de la salida original)
-  lot?: { lotNo: string; expiresOn?: string | null } | null;
-  reversalOfMovementId?: string;     // devoluciones al costo original (P10)
+  unitCost?: string | null;          // obligatorio en 'in' salvo devolución
+  lotNo?: string | null; expiresOn?: string | null;
+  returnOfMovementId?: string | null; // devolución: movimiento original, a su costo (P10)
 }
 
 export interface StockPostRequest {
   source: StockSource; sourceRef: string; date: string;
   movementTypeId: string;            // concepto (inv_movement_types)
+  reference?: string | null;
   lines: StockLine[];
   allowNegative?: boolean;           // solo con permiso (P11)
 }
 
 export interface StockPostResult {
+  documentId: string;
   movements: { movementId: string; lineIndex: number; unitCost: string; totalCost: string }[];
   totalCost: string;
 }
 
 export interface Stock {
-  post(tx: Tx, req: StockPostRequest): StockPostResult;
-  reverse(tx: Tx, ref: { source: StockSource; sourceRef: string }, date: string): StockPostResult;
-  find(db: Db | Tx, ref: { source: StockSource; sourceRef: string }): StockPostResult | null;
-  onHand(db: Db | Tx, q: { itemId: string; warehouseId?: string; lotNo?: string; at?: string }): string;
-  averageCost(db: Db | Tx, itemId: string): string;
+  post(req: StockPostRequest): StockPostResult;
+  reverse(ref: { source: StockSource; sourceRef: string },
+    opts: { date: string; reason: string; allowNegative?: boolean }): StockPostResult;
+  find(ref: { source: StockSource; sourceRef: string }): StockPostResult | null;
+  onHand(q: { itemId: string; warehouseId?: string; lotNo?: string; at?: string }): string;
+  averageCost(itemId: string): string;
 }
 ```
 
+- **Idempotencia:** `post` con el mismo `source` + `sourceRef` y el mismo contenido devuelve lo ya registrado; con otro
+  contenido falla con `already_posted`. Un índice único impide dos documentos vigentes del mismo origen.
 - **Costeo:** promedio móvil por producto (todas las bodegas, como el legado y P10). Una salida se valúa al promedio
   vigente **en el momento del grabado** y el costo queda congelado en el movimiento y en la línea del consumidor
   (`sal_document_lines.unit_cost_at_sale`). Una entrada actualiza `inv_cost_state` en la misma transacción. No hay
   re-valuación al cierre (P10). Transferencias: salida y entrada al mismo costo.
 - **Validaciones:** producto activo y no servicio, bodega activa, área `inventory` abierta, existencia suficiente salvo
-  `allowNegative` con permiso `inventory.stock.negative` (P11), lote obligatorio si `tracks_lots`.
+  `allowNegative` con permiso `inv.stock.negative` (P11; el consumidor pasa `can` en el contexto), lote obligatorio si
+  `tracks_lots`.
 - **Reverso:** `reverse` crea movimientos inversos con `reversal_of` (no borra); una venta anulada devuelve al costo con
-  que salió. **Modificar** un documento = `reverse` + `post`.
+  que salió. **Modificar** un documento = `reverse` + `post`. Desde la pantalla de inventario no se anula un documento
+  de otro módulo (`document_from_other_module`): se anula el de origen.
+- **Devoluciones:** entran (o salen) al costo del movimiento original, completas o por partes, sin pasar de lo que queda
+  (`return_exceeds`); la última parte toma el valor restante para que cuadre al centavo. Un documento con devoluciones
+  vigentes no se reversa (`has_returns`).
 - **Contabilidad:** `stock` **no** contabiliza; el consumidor incluye el costo en su partida (ventas: costo vs
-  inventario; producción: consumo y entrada). Para `ajuste`/`toma_fisica`/`transferencia` el dueño del documento es
-  `inventory` y él contabiliza con `source = 'inventario'`.
+  inventario; producción: consumo y entrada). Los ajustes, tomas físicas y traslados no pasan por este
+  contrato: son documentos de `inventory`, que los contabiliza con `source = 'inventario'`.
 - **Importación:** `MOVIMIEN`/`DATAMOV` se cargan como movimientos con su costo ya fijado (no se recalcula); los de
   producción (`PR`/`EP`) se enlazan luego a `prod_order_links`; existencias y promedio se **recalculan** y se comparan con
   `BODMES`/`MESES`/`ARTICULO` (reporte, no se fuerzan).

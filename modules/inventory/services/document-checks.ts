@@ -38,7 +38,7 @@ export function loadDocumentRefs(ctx: Ctx, input: DocInput) {
   return { type, warehouse, dest, party, items }
 }
 
-function checkLine(item: ItemRow | undefined, line: DocInput['lines'][number], n: number, direction: string): void {
+export function checkLine(item: ItemRow | undefined, line: DocInput['lines'][number], n: number, direction: string): void {
   if (!item) throw new RuleError(`Línea ${n}: el producto no existe.`, 400, 'item_invalid')
   if (!item.isActive) throw new RuleError(`Línea ${n}: el producto ${item.code} está inactivo.`, 409, 'item_inactive')
   if (item.isService) throw new RuleError(`Línea ${n}: ${item.code} es un servicio y no lleva existencias.`, 409, 'item_service')

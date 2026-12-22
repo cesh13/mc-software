@@ -1,6 +1,8 @@
 import type { PeriodArea, PeriodStateRow, PeriodStatus } from '../periods.js'
 import type { SequenceDef, SequenceNumber, SettingValue } from '../settings.js'
 import type { EntryRef, PostEntryRequest, PostPreview, SourceRefKey, VoidResult } from '../ledger.js'
+import type { Money } from '../money.js'
+import type { OnHandQuery, StockPostRequest, StockPostResult, StockRef, StockReverseOptions } from '../stock.js'
 import type { ServiceContext } from './services.js'
 
 // Contract `periods`, provided by the platform core (contratos.md §2).
@@ -51,4 +53,24 @@ export interface LedgerPosting {
   void(ref: SourceRefKey, opts: { date: string; reason: string }): VoidResult
   find(ref: SourceRefKey): EntryRef | null
   preview(req: PostEntryRequest): PostPreview
+  // Read only: debit minus credit of each account, applied entries dated up to
+  // `at` (AAAA-MM-DD, inclusive). Accounts without postings come as '0.00'.
+  balances(accountIds: string[], at: string): Map<string, Money>
+}
+
+// Contract `stock`, provided by inventory (contratos.md §3). The only way another
+// module moves stock. Bind it to a context on the caller's transaction: the
+// provider never opens its own. It does not post to the ledger: the consumer
+// puts the returned costs in its own entry. Pass `can` in the context to allow
+// salidas without stock to users with inv.stock.negative.
+export interface Stock {
+  // Idempotent by source+sourceRef: the same content returns the existing
+  // movements; different content throws 'already_posted' (reverse, then post).
+  post(req: StockPostRequest): StockPostResult
+  // Opposite movements at the same frozen costs, dated `date` (open month).
+  reverse(ref: StockRef, opts: StockReverseOptions): StockPostResult
+  // The live movements of a document; null when never posted or reversed.
+  find(ref: StockRef): StockPostResult | null
+  onHand(q: OnHandQuery): string
+  averageCost(itemId: string): string
 }

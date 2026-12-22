@@ -126,3 +126,18 @@ test('preview validates without writing', async () => {
   })
   assert.equal(count(t, 'select count(*) as n from gl_journal_entries'), 0)
 })
+
+test('balances: debit minus credit by entry date; voided and draft entries do not count', async () => {
+  const { t, ledger, req, cash, income } = await setup()
+  ledger().post(req())
+  ledger().post(req({ sourceRef: 'doc-2', date: '2026-03-20' }))
+  const at = (day: string) => Object.fromEntries(ledger().balances([cash, income], day))
+  assert.deepEqual(at('2026-03-09'), { [cash]: '0.00', [income]: '0.00' })
+  assert.deepEqual(at('2026-03-10'), { [cash]: '50.00', [income]: '-50.00' })
+  assert.deepEqual(at('2026-03-31'), { [cash]: '100.00', [income]: '-100.00' })
+  ledger().void({ source: 'bancos', sourceRef: 'doc-2' }, { date: '2026-03-21', reason: 'Cheque anulado' })
+  t.sqlite.prepare("update gl_journal_entries set status = 'borrador' where source_ref = 'doc-1'").run()
+  assert.deepEqual(at('2026-03-31'), { [cash]: '0.00', [income]: '0.00' })
+  assert.equal(ledger().balances([], '2026-03-31').size, 0)
+  assert.equal(code(() => ledger().balances([cash], '31/03/2026')), 'invalid_date')
+})

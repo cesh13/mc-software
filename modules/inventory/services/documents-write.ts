@@ -1,26 +1,22 @@
 import { Decimal } from 'decimal.js'
 import { and, eq, isNull } from 'drizzle-orm'
-import { toMoney, toQty } from '@accounting/shared'
-import { newId, nowIso, RuleError, type SequencesService } from '@accounting/shared/server'
+import { toMoney, toQty, type StockPostResult, type StockReverseOptions } from '@accounting/shared'
+import { newId, nowIso, RuleError } from '@accounting/shared/server'
 import { invDocuments as d, invItems as i, invMovements as m } from '../schema.js'
 import { auditIn, inTx, periodsOf, type Ctx } from '../lib/context.js'
 import { costIn, costOut } from './cost.js'
 import { assertStock, loadDocumentRefs, today, type DocInput } from './document-checks.js'
 import { postDocument, voidPosting } from './posting.js'
 import { notFound } from './common.js'
-
-const SEQ_SCOPE = 'inv_document'
-
-function nextNumber(ctx: Ctx, typeId: string): string {
-  const seq = ctx.services.require<SequencesService>('sequences', ctx)
-  if (!seq.peek(SEQ_SCOPE, typeId)) seq.define({ scope: SEQ_SCOPE, key: typeId, nextValue: 1, width: 6 })
-  return seq.next(SEQ_SCOPE, typeId).formatted
-}
+import { nextNumber } from './numbering.js'
+import { assertNoReturns } from './stock-returns.js'
 
 type Mov = Omit<typeof m.$inferInsert, 'id' | 'empresaId' | 'documentId' | 'createdAt'>
 
-function insertMovement(ctx: Ctx, documentId: string, mov: Mov): void {
-  ctx.db.insert(m).values({ ...mov, id: newId(), empresaId: ctx.empresaId, documentId, createdAt: nowIso() }).run()
+export function insertMovement(ctx: Ctx, documentId: string, mov: Mov): string {
+  const id = newId()
+  ctx.db.insert(m).values({ ...mov, id, empresaId: ctx.empresaId, documentId, createdAt: nowIso() }).run()
+  return id
 }
 
 // Saves and applies a document: numbers it, moves stock at the average cost,
@@ -37,7 +33,7 @@ export function createDocument(ctx: Ctx, input: DocInput): string {
 
   return inTx(ctx, (tx) => {
     const id = newId()
-    const number = nextNumber(tx, type.id)
+    const number = nextNumber(tx, 'inv_document', type.id)
     const now = nowIso()
     tx.db.insert(d).values({
       id, empresaId: tx.empresaId, typeId: type.id, number, date: input.date, warehouseId: warehouse.id,
@@ -77,6 +73,30 @@ export function createDocument(ctx: Ctx, input: DocInput): string {
   })
 }
 
+// Undoes a document's movements with opposite ones at the frozen costs and marks
+// it 'anulado'. The caller owns the transaction, the entry and the audit row.
+export function reverseDocument(ctx: Ctx, doc: typeof d.$inferSelect, opts: StockReverseOptions): StockPostResult {
+  periodsOf(ctx).assertOpen(opts.date, ['inventory'])
+  const movs = ctx.db.select().from(m).where(and(eq(m.documentId, doc.id), isNull(m.reversalOf))).all()
+  assertNoReturns(ctx, movs.map((x) => x.id))
+  const codes = new Map(ctx.db.select({ id: i.id, code: i.code }).from(i).where(eq(i.empresaId, ctx.empresaId)).all().map((r) => [r.id, r.code]))
+  assertStock(ctx, movs.filter((x) => x.direction === 'in'), opts.allowNegative, codes)
+  const movements = movs.map((x) => {
+    const back = x.direction === 'in' ? 'out' as const : 'in' as const
+    if (back === 'out') costOut(ctx, x.itemId, x.quantity, { total: x.totalCost })
+    else costIn(ctx, x.itemId, x.quantity, { total: x.totalCost })
+    const movementId = insertMovement(ctx, doc.id, {
+      lineNo: x.lineNo, itemId: x.itemId, warehouseId: x.warehouseId, direction: back, quantity: toQty(x.quantity),
+      unitCost: x.unitCost, totalCost: x.totalCost, lotNo: x.lotNo, expiresOn: x.expiresOn, date: opts.date, reversalOf: x.id,
+    })
+    return { movementId, lineIndex: x.lineNo - 1, unitCost: x.unitCost, totalCost: x.totalCost }
+  })
+  const now = nowIso()
+  ctx.db.update(d).set({ status: 'anulado', voidReason: opts.reason, voidedAt: now, voidedBy: ctx.userId, updatedAt: now })
+    .where(eq(d.id, doc.id)).run()
+  return { documentId: doc.id, movements, totalCost: doc.totalCost }
+}
+
 // Voids with reversal movements at the frozen costs; the entry is voided (or
 // reversed, if its month is closed). Dated on the document's day when its
 // inventory month is open, otherwise today.
@@ -84,29 +104,12 @@ export function voidDocument(ctx: Ctx, id: string, reason: string, allowNegative
   const doc = ctx.db.select().from(d).where(and(eq(d.id, id), eq(d.empresaId, ctx.empresaId))).get()
   if (!doc) throw notFound('El movimiento')
   if (doc.status === 'anulado') throw new RuleError('El movimiento ya está anulado.', 409, 'already_voided')
-  const periods = periodsOf(ctx)
-  const date = periods.status(doc.date, 'inventory') === 'open' ? doc.date : today()
-  periods.assertOpen(date, ['inventory'])
-  const movs = ctx.db.select().from(m).where(and(eq(m.documentId, id), isNull(m.reversalOf))).all()
-  const outs = movs.filter((x) => x.direction === 'in').map((x) => ({
-    itemId: x.itemId, warehouseId: x.warehouseId, lotNo: x.lotNo, quantity: x.quantity,
-  }))
-  const codes = new Map(ctx.db.select({ id: i.id, code: i.code }).from(i).where(eq(i.empresaId, ctx.empresaId)).all().map((r) => [r.id, r.code]))
-  assertStock(ctx, outs, allowNegative, codes)
-
+  if (doc.source) {
+    throw new RuleError(`El movimiento viene de otro módulo (${doc.source}); anule el documento de origen.`, 409, 'document_from_other_module')
+  }
+  const date = periodsOf(ctx).status(doc.date, 'inventory') === 'open' ? doc.date : today()
   inTx(ctx, (tx) => {
-    for (const x of movs) {
-      const back = x.direction === 'in' ? 'out' : 'in'
-      if (back === 'out') costOut(tx, x.itemId, x.quantity, { total: x.totalCost })
-      else costIn(tx, x.itemId, x.quantity, { total: x.totalCost })
-      insertMovement(tx, id, {
-        lineNo: x.lineNo, itemId: x.itemId, warehouseId: x.warehouseId, direction: back, quantity: toQty(x.quantity),
-        unitCost: x.unitCost, totalCost: x.totalCost, lotNo: x.lotNo, expiresOn: x.expiresOn, date, reversalOf: x.id,
-      })
-    }
-    const now = nowIso()
-    tx.db.update(d).set({ status: 'anulado', voidReason: reason, voidedAt: now, voidedBy: tx.userId, updatedAt: now })
-      .where(eq(d.id, id)).run()
+    reverseDocument(tx, doc, { date, reason, allowNegative })
     const result = voidPosting(tx, id, date, `Anulación de movimiento de inventario: ${reason}`)
     auditIn(tx, 'anular', 'movimiento_inventario', id, { reason, date, entry: result?.kind ?? null })
   })
