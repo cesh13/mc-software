@@ -1,21 +1,14 @@
 import { Decimal } from 'decimal.js'
 import { and, eq, isNull } from 'drizzle-orm'
 import { toMoney, toQty } from '@accounting/shared'
-import { newId, nowIso, RuleError, type SequencesService } from '@accounting/shared/server'
+import { newId, nowIso, RuleError } from '@accounting/shared/server'
 import { invDocuments as d, invItems as i, invMovements as m } from '../schema.js'
 import { auditIn, inTx, periodsOf, type Ctx } from '../lib/context.js'
 import { costIn, costOut } from './cost.js'
 import { assertStock, loadDocumentRefs, today, type DocInput } from './document-checks.js'
 import { postDocument, voidPosting } from './posting.js'
 import { notFound } from './common.js'
-
-const SEQ_SCOPE = 'inv_document'
-
-function nextNumber(ctx: Ctx, typeId: string): string {
-  const seq = ctx.services.require<SequencesService>('sequences', ctx)
-  if (!seq.peek(SEQ_SCOPE, typeId)) seq.define({ scope: SEQ_SCOPE, key: typeId, nextValue: 1, width: 6 })
-  return seq.next(SEQ_SCOPE, typeId).formatted
-}
+import { nextNumber } from './numbering.js'
 
 type Mov = Omit<typeof m.$inferInsert, 'id' | 'empresaId' | 'documentId' | 'createdAt'>
 
@@ -37,7 +30,7 @@ export function createDocument(ctx: Ctx, input: DocInput): string {
 
   return inTx(ctx, (tx) => {
     const id = newId()
-    const number = nextNumber(tx, type.id)
+    const number = nextNumber(tx, 'inv_document', type.id)
     const now = nowIso()
     tx.db.insert(d).values({
       id, empresaId: tx.empresaId, typeId: type.id, number, date: input.date, warehouseId: warehouse.id,

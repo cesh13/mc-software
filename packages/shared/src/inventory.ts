@@ -33,14 +33,14 @@ export const INV_KIND_LABELS: Record<InvKind, string> = {
 
 const text = (label: string, max: number) =>
   z.string().trim().min(1, `Escriba ${label}.`).max(max, `${label} admite hasta ${max} caracteres.`)
-const optionalText = (max: number) =>
+export const optionalText = (max: number) =>
   z.string().trim().max(max, `Admite hasta ${max} caracteres.`).transform((v) => (v === '' ? null : v)).nullish()
 const optionalId = z.string().trim().transform((v) => (v === '' ? null : v)).nullish()
 const code = (max: number) =>
   text('el código', max).transform((v) => v.toUpperCase())
     .refine((v) => /^[A-Z0-9._/-]+$/.test(v), 'El código solo admite letras, dígitos y . _ / -')
 
-const qtyText = (label: string) =>
+export const qtyText = (label: string) =>
   z.string().trim().refine(isQty, `${label}: cantidad inválida (hasta ${QTY_PLACES} decimales).`).transform(toQty)
 
 export const warehouseInput = z.object({

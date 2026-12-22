@@ -10,7 +10,7 @@ import { ledgerOf } from './posting.js'
 type Sum = { qty: Decimal; value: Decimal; expiresOn: string | null }
 
 // Signed sums of movements up to `at`, grouped by `keyOf`.
-function sums(ctx: Ctx, at: string, keyOf: (r: { itemId: string; warehouseId: string; lotNo: string | null }) => string, warehouseId?: string) {
+export function sums(ctx: Ctx, at: string, keyOf: (r: { itemId: string; warehouseId: string; lotNo: string | null }) => string, warehouseId?: string) {
   const conds: SQL[] = [eq(m.empresaId, ctx.empresaId), lte(m.date, at)]
   if (warehouseId) conds.push(eq(m.warehouseId, warehouseId))
   const rows = ctx.db.select({

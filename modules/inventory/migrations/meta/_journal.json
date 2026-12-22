@@ -8,6 +8,13 @@
       "when": 1795703229186,
       "tag": "0000_bouncy_romulus",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797970944908,
+      "tag": "0001_many_blue_shield",
+      "breakpoints": true
     }
   ]
 }

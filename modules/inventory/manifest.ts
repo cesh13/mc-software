@@ -28,6 +28,16 @@ export const manifest: ModuleManifest = {
       label: 'Salidas sin existencia suficiente',
       schema: z.enum(['bloquear', 'permitir']), default: 'bloquear',
     },
+    {
+      namespace: 'inventory', key: 'countInTypeId',
+      label: 'Tipo de movimiento para los sobrantes de la toma física',
+      schema: z.string().nullable(), default: null,
+    },
+    {
+      namespace: 'inventory', key: 'countOutTypeId',
+      label: 'Tipo de movimiento para los faltantes de la toma física',
+      schema: z.string().nullable(), default: null,
+    },
   ],
   consumes: { required: ['periods', 'sequences', 'settings', 'ledger'], optional: ['parties'] },
   schema: async () => (await import('./schema.js')).default,

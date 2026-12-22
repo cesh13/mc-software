@@ -17,12 +17,13 @@ Referencias: [modulos-y-orden.md](modulos-y-orden.md) §1.3 y §2, [contratos.md
 | Productos | Código, descripción, grupo, unidad, código de barras, mínimo y máximo, lote sí/no, servicio sí/no, cuentas propias opcionales | Inventario › Productos |
 | Movimientos | Documento con rejilla de líneas; se aplica al grabar (existencia, costo y partida en una sola transacción); anulación con motivo | Inventario › Movimientos |
 | Proveedores | Pantalla Terceros › Clientes y proveedores; en las entradas de clase compra se elige el proveedor (opcional) y se ve en el documento y en la lista | Terceros › Clientes y proveedores |
+| Toma física | Conteo por bodega, fecha y grupo; lista imprimible (con o sin existencia); al aprobar, una entrada por sobrantes y una salida por faltantes con su partida. Lo que no se cuenta no se ajusta | Inventario › Toma física |
 | Costo | Promedio móvil por producto (todas las bodegas), congelado en cada salida | — |
 | Contabilidad | Una partida por documento, origen `inventario`, con el tipo de partida que se elija | Inventario › Configuración |
 | Cierre | Cierre y reapertura del mes de inventario (con motivo y bitácora) | Inventario › Cierre de mes |
 | Carga inicial | Productos e inventario inicial pegando filas desde Excel; revisión previa; todo o nada | Inventario › Importar |
 | Reportes | Existencias a una fecha (por bodega y lote, con aviso bajo el mínimo), kárdex por producto, valorización por producto y por cuenta, con el saldo contable de cada cuenta y su diferencia | Reportes de inventario |
-| Permisos | 15 permisos `inv.*`; **ver costos** (`inv.cost.view`) no viene en ningún paquete: solo el propietario o quien lo reciba | Usuarios |
+| Permisos | 18 permisos `inv.*`; **ver costos** (`inv.cost.view`) no viene en ningún paquete: solo el propietario o quien lo reciba | Usuarios |
 
 ### Cómo se activa para una empresa
 
@@ -35,6 +36,7 @@ Referencias: [modulos-y-orden.md](modulos-y-orden.md) §1.3 y §2, [contratos.md
    `SV` salida por venta (salida, sin contrapartida: usa la cuenta de costo del grupo), `SA` ajuste por faltante
    (salida, contrapartida: gasto), `EA` ajuste por sobrante (entrada, contrapartida: ingreso), `TR` transferencia.
 6. Importar productos y el inventario inicial a la fecha de corte.
+7. Para la toma física: Inventario › Configuración, elegir los tipos de movimiento de sobrantes (`EA`) y faltantes (`SA`).
 
 ## 2. Diferencias con INV64
 
@@ -55,6 +57,7 @@ Referencias: [modulos-y-orden.md](modulos-y-orden.md) §1.3 y §2, [contratos.md
 | Cuentas | Tres por producto (`CTA`, `CTAVENTA`, `CTACOSTO`) | Inventario y costo por grupo, con excepción por producto; la contrapartida va en el tipo de movimiento | Menos captura; la cuenta de ventas será de `sales` |
 | Lotes | Lote en casi todos los productos y saldo por lote en tablas aparte | Lote y vencimiento solo si el producto lo maneja; existencia por lote calculada | INV 37 |
 | Cambiar código de producto | Utilería que reescribe 6 tablas | Se cambia en la ficha; los movimientos usan un id estable | INV 40 |
+| Toma física | Compara, pero no genera el ajuste | Al aprobar crea los documentos de ajuste con la fecha del conteo; los sobrantes entran al costo promedio vigente | INV 36 |
 | Permisos | Por pantalla, leídos al iniciar sesión | Por acción; costos visibles solo con permiso | P9, INV 49 |
 
 ## 3. Decisiones provisionales (confirmar con el cliente o su contador)
@@ -68,6 +71,7 @@ Referencias: [modulos-y-orden.md](modulos-y-orden.md) §1.3 y §2, [contratos.md
 | D5 | Salidas sin existencia: bloqueadas | Si el cliente necesita vender antes de registrar la compra | P11 |
 | D6 | Una unidad de medida por producto | Si compra en una unidad y vende en otra | — |
 | D7 | Ver costos solo con permiso | Quién del cliente debe verlos | P9 |
+| D8 | En la toma física, los sobrantes entran al costo promedio y las líneas sin contar no se ajustan | Que el contador lo acepte | INV 36 |
 
 ## 4. Pendientes y cambios para fases siguientes
 
@@ -78,7 +82,6 @@ Referencias: [modulos-y-orden.md](modulos-y-orden.md) §1.3 y §2, [contratos.md
 - **Cuadre con fechas pasadas:** si se anula un documento cuyo mes de inventario está cerrado pero el mes contable
   sigue abierto, el inventario se reversa hoy y la partida se anula en su mes; la valorización a una fecha
   intermedia muestra esa diferencia. Conviene cerrar los dos meses juntos.
-- **Toma física** con conteo y ajuste automático al aprobar (INV 36).
 - **Contrato `stock`** para `sales`, compras y producción (contratos.md §3): las reglas ya están en los servicios;
   falta exponerlo cuando exista el primer consumidor.
 - **Varias unidades de medida**, listas de precio, órdenes de compra, importaciones (retaceo): fuera del piloto.

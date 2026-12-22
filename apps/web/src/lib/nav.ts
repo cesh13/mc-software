@@ -39,6 +39,7 @@ export const NAV: NavGroup[] = [
     moduleId: 'inventory',
     links: [
       { label: 'Movimientos', path: '/inventario/movimientos', permission: 'inv.document.view' },
+      { label: 'Toma física', path: '/inventario/toma-fisica', permission: 'inv.count.view' },
       { label: 'Productos', path: '/inventario/productos', permission: 'inv.item.view' },
       { label: 'Bodegas', path: '/inventario/bodegas', permission: 'inv.config.view' },
       { label: 'Grupos', path: '/inventario/grupos', permission: 'inv.config.view' },
