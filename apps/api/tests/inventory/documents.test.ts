@@ -99,3 +99,17 @@ test('a closed inventory month blocks documents; missing accounts block posting'
   assert.equal((await doc(t, types.purchase, wh.a, [{ itemId: bare, quantity: '1', unitCost: '1' }])).json.code, 'item_account_missing')
   assert.equal(t.sqlite.prepare("select count(*) as n from inv_documents").get() && (t.sqlite.prepare('select count(*) as n from inv_documents').get() as { n: number }).n, 0)
 })
+
+test('a purchase keeps its supplier: view, list, and an unknown one is rejected', async () => {
+  const { t, wh, group, types } = await setup()
+  const x = await item(t, 'P1', group)
+  const supplier = await t.request('/api/parties/parties', { body: { code: 'PR1', name: 'Distribuidora Uno', isSupplier: true } })
+  assert.equal(supplier.status, 201)
+  const line = [{ itemId: x, quantity: '1', unitCost: '1.00' }]
+  const buy = await mkDoc(t, types.purchase, wh.a, line, { partyId: supplier.json.id })
+  const view = (await get(t, `/documents/${buy.id}`)).json
+  assert.deepEqual([view.partyId, view.partyName], [supplier.json.id, 'Distribuidora Uno'])
+  const list = (await get(t, '/documents?from=2026-11-01&to=2026-11-30')).json
+  assert.equal(list[0].partyName, 'Distribuidora Uno')
+  assert.equal((await doc(t, types.purchase, wh.a, line, { partyId: 'nope' })).json.code, 'party_invalid')
+})

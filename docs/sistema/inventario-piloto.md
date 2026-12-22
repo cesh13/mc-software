@@ -16,6 +16,7 @@ Referencias: [modulos-y-orden.md](modulos-y-orden.md) §1.3 y §2, [contratos.md
 | Catálogos | Bodegas, grupos (con cuentas de inventario y costo), tipos de movimiento (entrada, salida, transferencia; clase y contrapartida) | Inventario › Bodegas, Grupos, Tipos de movimiento |
 | Productos | Código, descripción, grupo, unidad, código de barras, mínimo y máximo, lote sí/no, servicio sí/no, cuentas propias opcionales | Inventario › Productos |
 | Movimientos | Documento con rejilla de líneas; se aplica al grabar (existencia, costo y partida en una sola transacción); anulación con motivo | Inventario › Movimientos |
+| Proveedores | Pantalla Terceros › Clientes y proveedores; en las entradas de clase compra se elige el proveedor (opcional) y se ve en el documento y en la lista | Terceros › Clientes y proveedores |
 | Costo | Promedio móvil por producto (todas las bodegas), congelado en cada salida | — |
 | Contabilidad | Una partida por documento, origen `inventario`, con el tipo de partida que se elija | Inventario › Configuración |
 | Cierre | Cierre y reapertura del mes de inventario (con motivo y bitácora) | Inventario › Cierre de mes |
@@ -74,8 +75,6 @@ Referencias: [modulos-y-orden.md](modulos-y-orden.md) §1.3 y §2, [contratos.md
   exportar sus productos y existencias.
 - **Importador desde INV64** (`ARTICULO`, `BODEGAS`, `TABLA`, `CONCEPTO`, `MOVIMIEN`) si el cliente viene de ese
   sistema; hoy la carga es por Excel.
-- **Proveedor en la pantalla de movimientos:** el documento ya guarda el tercero, pero no hay pantalla de
-  clientes y proveedores todavía; por ahora se usa la referencia.
 - **Cuadre automático** contra el saldo de la cuenta de inventario en el libro mayor: necesita un lookup de saldos
   en el contrato del GL. Hoy: valorización por cuenta y comparar a mano con el Balance de comprobación.
 - **Toma física** con conteo y ajuste automático al aprobar (INV 36).

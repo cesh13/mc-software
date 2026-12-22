@@ -9,6 +9,7 @@ import { Alert, PageHeader } from '@/components/ui/feedback'
 import { Checkbox, Field, Input, Select } from '@/components/ui/form'
 import { DateInput } from '@/components/ui/date-input'
 import { ActionToolbar } from '@/components/ui/toolbar'
+import { noSupplier, SupplierPicker } from '@/components/terceros/SupplierPicker'
 import { parseQtyInput, todayIso } from './format'
 import { blankLine, LinesGrid, type DraftLine } from './LinesGrid'
 import { INV_API, useCatalog, useInvMutation, useItems } from './use-inventory'
@@ -22,10 +23,12 @@ export function DocumentEditor({ onClose, onSaved }: { onClose: () => void; onSa
   const items = useItems()
   const [h, setH] = useState({ typeId: '', date: todayIso(), warehouseId: '', destWarehouseId: '', reference: '', notes: '' })
   const [lines, setLines] = useState<DraftLine[]>([blankLine()])
+  const [supplier, setSupplier] = useState(noSupplier)
   const [allowNegative, setAllowNegative] = useState(false)
   const [localError, setLocalError] = useState<string | null>(null)
   const save = useInvMutation((body: unknown) => apiFetch<InvDocument>(`${INV_API}/documents`, { json: body }))
   const type = types.data?.find((t) => t.id === h.typeId)
+  const withSupplier = type?.kind === 'compra' && can('pty.party.view')
   const withCost = type?.direction === 'in'
   const set = (patch: Partial<typeof h>) => setH((cur) => ({ ...cur, ...patch }))
 
@@ -34,6 +37,7 @@ export function DocumentEditor({ onClose, onSaved }: { onClose: () => void; onSa
     if (!h.date) return 'Escriba la fecha (dd/mm/aaaa).'
     if (!h.warehouseId) return 'Elija la bodega.'
     if (type.direction === 'transfer' && !h.destWarehouseId) return 'Elija la bodega de destino.'
+    if (withSupplier && supplier.text.trim() && !supplier.party) return 'Elija un proveedor de la lista o deje el campo vacío.'
     const used = lines.filter((l) => l.code || l.quantity)
     if (!used.length) return 'Agregue al menos una línea.'
     const out = []
@@ -47,6 +51,7 @@ export function DocumentEditor({ onClose, onSaved }: { onClose: () => void; onSa
     }
     return {
       typeId: type.id, date: h.date, warehouseId: h.warehouseId, destWarehouseId: h.destWarehouseId || null,
+      partyId: withSupplier ? supplier.party?.id ?? null : null,
       reference: h.reference, notes: h.notes, allowNegative, lines: out,
     }
   }
@@ -92,6 +97,9 @@ export function DocumentEditor({ onClose, onSaved }: { onClose: () => void; onSa
           <Field label={type?.kind === 'compra' ? 'Documento del proveedor' : 'Referencia'}>
             <Input value={h.reference} maxLength={40} onChange={(e) => set({ reference: e.target.value })} />
           </Field>
+        )}
+        {withSupplier && (
+          <Field label="Proveedor" className="col-span-2"><SupplierPicker value={supplier} onChange={setSupplier} /></Field>
         )}
         <Field label="Observaciones" className="col-span-2 lg:col-span-4">
           <Input value={h.notes} maxLength={250} onChange={(e) => set({ notes: e.target.value })} />

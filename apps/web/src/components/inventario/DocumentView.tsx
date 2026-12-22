@@ -38,6 +38,7 @@ export function DocumentView({ id, onClose }: { id: string; onClose: () => void 
           <dl className="mb-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm lg:grid-cols-4">
             <Item label="Fecha" value={formatDate(d.date)} />
             <Item label="Bodega" value={d.destWarehouseCode ? `${d.warehouseCode} → ${d.destWarehouseCode}` : d.warehouseCode} />
+            {d.partyName && <Item label={d.kind === 'compra' ? 'Proveedor' : 'Cliente o proveedor'} value={d.partyName} />}
             <Item label="Referencia" value={d.reference ?? ''} />
             <Item label="Partida" value={d.entry ? `${d.entry.number} (${d.entry.period})` : 'Sin partida'} />
             {d.notes && <Item label="Observaciones" value={d.notes} />}

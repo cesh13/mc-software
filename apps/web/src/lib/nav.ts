@@ -30,6 +30,11 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    title: 'Terceros',
+    moduleId: 'parties',
+    links: [{ label: 'Clientes y proveedores', path: '/terceros', permission: 'pty.party.view' }],
+  },
+  {
     title: 'Inventario',
     moduleId: 'inventory',
     links: [
