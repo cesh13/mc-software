@@ -1,7 +1,7 @@
 # Reporte de avance — migración MCERP
 
 Documento para retomar el trabajo. Se actualiza al final de cada sesión de trabajo.
-Última actualización: 2026-11-15.
+Última actualización: 2026-12-22.
 
 ## Cómo retomar
 
@@ -129,6 +129,29 @@ Lo que cambia la lectura de lo ya construido:
 No verificado en esa pasada: los diseñadores de estados de resultados, la mayoría de los
 reportes y sus formatos `.frx`, las pantallas de usuarios, y si copiar partida duplica saldos.
 No se ejecutó código del sistema anterior: todo sale de leerlo.
+
+## Verificación del spec de Bancos y Cuentas por pagar (2026-12-22, MS-31)
+
+Se leyó el código de `MCERP/BANCOC/fuente` contra [bancoc/](bancoc/README.md) y se contaron casos en las tablas de
+`MCERP/CONTAC/dbf`. **No se ejecutó el sistema anterior.** Las correcciones están en los archivos del spec.
+
+Lo que cambia el plan:
+
+- **`MOVIBAN.TIPO_OPE` no dice si entra o sale dinero.** 968 transferencias de salida están guardadas como entradas. El
+  importador debe usar el signo de la línea bancaria en el GL.
+- **Los saldos bancarios del sistema anterior no sirven para la paridad:** `saldoact` no cuadra con los
+  movimientos y los reportes suman esas transferencias como entradas. Además, 471 líneas del GL en cuentas de banco no tienen movimiento.
+- **Sí hay anulados:** 64, reconocibles solo por monto 0 y el texto `ANULADO`.
+- **LIOF:** se genera sin proveedor para cualquier tipo, y nunca al pagar a un proveedor.
+- **Generar provisión puede contabilizar dos veces** el mismo documento; hay 1 caso en los datos.
+- **Datos que el importador tendrá que apartar y reportar:** 15 cheques sin número, uno repetido 5 veces y 7 de 8 notas de crédito sin documento.
+
+Leído en el código: emisión, copia, cambio de número y anulación de documentos, impresión por lote, conciliación,
+cuentas y tipos, saldos, disponibilidad, proveedores, compras, notas, cancelación manual, pagos aplicados, provisión,
+antigüedad, IVA y renta, configuración, y las rutinas que graban en el GL. `sbreme01` se leyó solo en parte.
+
+No verificado: los demás reportes y casi todos los formatos `.frx`, usuarios y permisos, las pantallas fuera del menú, la
+causa de las diferencias de monto en remesas, y si otra empresa tiene los mismos datos.
 
 ## Estado
 

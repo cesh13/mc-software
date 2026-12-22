@@ -103,12 +103,12 @@ a partir de `es_cheque/es_remesa/es_nc/es_na`), `is_active`. Único `(empresa_id
 | period (`AAAA-MM`) | `salfec` |
 | date | `fecha` |
 | amount | `monto` |
-| direction (`in\|out`) | `tipo_ope` guardado (1→`out`, 2→`in`) — **convención de MOVIBAN, no la de TMOV** |
+| direction (`in\|out`) | **signo de la línea bancaria en `DETAPART`** (cargo→`in`, abono→`out`). No usar `tipo_ope`: está mal en 968 transferencias (reglas §3.3) |
 | payee_name, concept | `a_nombre`, `concepto` |
 | supplier_id (→ `ap_suppliers`) | `provedor` |
 | post_dated_for | `fcobro` |
-| liof_applied | `cimpuesto` |
-| status (`draft\|issued\|voided`) | `anulado` → `voided`; resto `issued` |
+| liof_applied | hay línea de impuesto en la partida; `cimpuesto` no es confiable (reglas §4.6) |
+| status (`draft\|issued\|voided`) | monto 0 y texto `ANULADO` en beneficiario o concepto → `voided` (64 casos); resto `issued`. La columna `anulado` nunca se escribe |
 | printed_at | `impreso` (fecha desconocida: nulo con marca) |
 | signed_on, delivered_on, received_by, collected | `enfirma/fecfirma`, `entregado/fecentrega/recibe`, `cobrado` |
 | reconciliation_id | `conciliado/mesconci` (→ `bnk_reconciliations`) |
@@ -176,7 +176,15 @@ en `.FPT`.
 | 9 llaves de partida usadas por más de un movimiento | Un documento por movimiento, mismo `gl_entry_id` |
 | `generado` vacío en partidas de Bancos (versión actual del programa) | El enlace sale de `MOVIBAN`, no de `generado` |
 | `QUEDAN`: 1 llave natural duplicada; 1 `MOVQUE` sin documento; 10 documentos con `pagos` ≠ Σ `MOVQUE` | Detener el import de AP si el saldo recalculado difiere de `QUEDAN.SALDO` más que la tolerancia (0); reportar |
-| `MOVIBAN.TIPO_OPE` con convención opuesta a `TMOV` | Derivar `direction` de la bandera `es_cheque/es_nc` y verificar contra el signo de la línea bancaria del GL |
+| `MOVIBAN.TIPO_OPE = 2` ("entra") en 968 transferencias cuya línea bancaria es un abono | Derivar `direction` del signo de la línea bancaria del GL; las banderas dan el mismo error. Sin línea o en cero: reportar |
+| 64 movimientos anulados sin marca (`anulado` falso, monto 0, texto `ANULADO`) | Importar como `voided` |
+| 294 de 2,676 pares partida + cuenta bancaria donde el monto del movimiento no coincide con la línea del GL (237 en remesas, casi siempre varias líneas del banco en la partida y un solo movimiento) | El GL manda; reportar la diferencia por documento. Causa no investigada |
+| 471 líneas del GL en cuentas bancarias sin movimiento en `MOVIBAN` | Reportar como "movimientos sin documento" para vincular |
+| 15 cheques sin número y un número de cheque repetido 5 veces en el mismo mes; 11 llaves cuenta + tipo + número + mes repetidas | Los índices únicos del modelo los rechazan: importar con número provisional y reportar |
+| 7 de 8 notas de crédito apuntan a un documento que no existe en `QUEDAN` | Importar sin aplicar y reportar |
+| 4 grupos de `PROVISIO` sin documento; 1 documento contabilizado en dos partidas | Reportar |
+| `QUEDAN.PAGADO` contradice el saldo en 13 documentos | Ignorar la columna; calcular |
+| 3 `MOVQUE` con documento bancario que no existe en `MOVIBAN` | Importar como pago manual y reportar |
 | 2 movimientos con `tipo` vacío o 0 | Reportar; asignar tipo según `tipopar` si es unívoco |
 | Posible partida de Bancos borrada en CONTAC con el movimiento aún vivo | Reportar movimientos cuya partida no existe (0 en esta empresa) |
 | Registros marcados como borrados en el DBF | No se importan (igual que CONTAC); `DETABANK` 495 y `MOVIBAN` 19 |
@@ -189,9 +197,10 @@ transacción, para que el GL respete la regla "se anula desde Bancos" también e
 las provisiones (`QUEDAN.TIPOPAR`+`NUMDOC`).
 
 ### Chequeo de paridad (debe cuadrar al centavo)
-1. **Por cuenta bancaria y fecha:** `saldoi + Σ entradas − Σ salidas` (`MOVIBAN.TIPO_OPE`) de la cuenta nueva = saldo de su cuenta
-   contable en el GL nuevo (desde `fechasal`) = `SALDOS.saldo` del mes, y comparar con `CTABANCO.saldoact` (puede fallar por los
-   caminos de actualización del §6 de las reglas; informar, no bloquear).
+1. **Por cuenta bancaria y fecha:** `saldoi + Σ entradas − Σ salidas` (con `direction`, no con `TIPO_OPE`) comparado con el saldo de
+   su cuenta contable en el GL nuevo (desde `fechasal`). **En esta empresa no cuadra** por las 471 líneas sin movimiento y los montos
+   distintos: la prueba es que la diferencia quede explicada línea por línea. No usar `CTABANCO.saldoact` (reglas §6).
+   Los reportes de saldos del legado tampoco sirven de referencia: cuentan las transferencias como entradas.
 2. **Disponibilidad diaria** (reporte D) del legado vs la consulta nueva para fechas elegidas.
 3. **CxP por proveedor:** `Σ saldo` nuevo = `Σ QUEDAN.SALDO` y = saldo de la cuenta contable del proveedor cuando esa cuenta es única por proveedor.
 4. **Antigüedad** (K/M) por tramo = reporte `sbanti01` del legado a la misma fecha.

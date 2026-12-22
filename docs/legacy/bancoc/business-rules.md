@@ -39,7 +39,7 @@ configuración del cliente y no se copian):
 | `cfg_conta` | Trabajar integrado a Contabilidad (si es falso, no se captura la partida ni se usan cuentas) |
 | `cfg_prove` | Trabajar con Cuentas por Pagar |
 | `cfg_l_iva` | Pasar al libro de IVA de compras (depende de `cfg_prove`) |
-| `cfg_bancos` | Integración de correlativos de partida con Bancos (su efecto está en `conta()`, no incluido en el proyecto; ver §15) |
+| `cfg_bancos` | Integración de correlativos de partida con Bancos (ver §5.2 y §15) |
 | `cfg_cuadre` | Exigir partidas cuadradas (en `sbmdoc01` **no se consulta**: siempre se exige; ver §4.9) |
 | `cfg_iva` | Tasa de IVA (%) |
 | `cfg_ivare` | Tasa de IVA retenido (%); se usa **también** para el IVA percibido (ver §9.2) |
@@ -74,7 +74,8 @@ que se habilita o no); `cfg_bancos` ver pregunta 20.
 - Saldo inicial (`saldoi`) y su fecha (`fechasal`, obligatoria: "No se puede dejar en blanco!"). **Ningún
   movimiento puede tener fecha ≤ `fechasal`**: "La fecha debe ser mayor que …" [V].
 - `corre`: último número de cheque usado (sugiere el siguiente). `formachk`: nombre del formato de impresión.
-  `cexenta`: cuenta exenta del impuesto LIOF. `dispo`: la cuenta afecta la disponibilidad [V].
+  `cexenta`: cuenta exenta del impuesto LIOF. `dispo`: la cuenta afectaría la disponibilidad, pero la pantalla no tiene ese control y el
+  filtro del reporte está comentado (§12); en los datos está en falso en las 3 cuentas [V][D].
 - `cargos`, `abonos`, `saldoact`: acumulados guardados (ver §6). Al grabar la cuenta se recalcula
   `saldoact = saldoi + cargos − abonos` [V].
 - Eliminar una cuenta pide confirmación, deja bitácora y **borra físicamente sin revisar si tiene
@@ -111,9 +112,19 @@ tiene `es_remesa` pero sentido 2, abono: *inferido* un dato de catálogo mal pue
 | `TMOV.TIPO_OPE` (catálogo) | la línea bancaria es **cargo** (entra dinero) | la línea bancaria es **abono** (sale dinero) |
 | `MOVIBAN.TIPO_OPE` (documento guardado; lo fija `SBADIMOV`/`SBADTRAN`) | **sale** dinero (cheque o nota de cargo) | **entra** dinero (resto) |
 
-Es decir, el valor guardado en `MOVIBAN` está invertido respecto al catálogo y se deriva de las
-banderas (`es_cheque OR es_nc` → 1, otro → 2). **Nueva plataforma:** una columna `direction`
-(`in`/`out`) derivada del tipo, no dos convenciones.
+El valor guardado en `MOVIBAN` se deriva de las banderas (`es_cheque OR es_nc` → 1, otro → 2) [V].
+
+**`MOVIBAN.TIPO_OPE` no sirve para saber si entra o sale dinero** (verificado 2026-12-22) [V][D]. El tipo 6
+Transferencia tiene la bandera `es_na`, así que se guarda con 2 ("entra"), aunque su partida **abona** el banco.
+De 1,409 transferencias, 970 tienen `tipo_ope = 2`, y en 968 de ellas la línea bancaria del GL es un abono (las
+otras 2 no tienen línea o están en cero). Las 439 con valor 1 son de 2023-04 a 2023-11. Consecuencias:
+el saldo guardado de la cuenta, el saldo anterior (`SBCDIANT`) y los reportes que usan `tipo_ope` cuentan esos
+pagos como entradas.
+**Nueva plataforma:** columna `direction` (`in`/`out`). El importador la toma del **signo de la línea bancaria en
+el GL**, no de `tipo_ope` ni de las banderas.
+
+La pantalla del catálogo (`sbmope01`) usa además la convención de `MOVIBAN` para habilitar las banderas, contraria a
+la de los datos de `TMOV` y a la del monto en `sbmdoc01` [V]. Los restos de la convención vieja explican §4.6.
 
 ## 4. Documentos bancarios (cheque, remesa, NC, NA, transferencia) — `sbmdoc01`
 
@@ -135,7 +146,9 @@ Imprimir, Ingresar al Iva, Ingresar Renta, Partidas. Se puede dejar una partida 
 - La fecha debe ser mayor que la fecha del saldo inicial de la cuenta (§3.1) [V].
 - Mes cerrado: se avisa "MES CERRADO EN CONTABILIDAD..." / "MES CERRADO. SOLAMENTE CONSULTA..." y se
   deshabilitan Agregar, Eliminar y Modificar (queda Buscar, Anterior, Siguiente, Imprimir) [V]. Se evalúa por la
-  bandera `cerrado` del primer movimiento del mes.
+  bandera `cerrado` del primer movimiento del mes: un mes cerrado en CONTAC **sin movimientos de Bancos** no se
+  detecta, solo se ve el aviso [V]. En compras y proveedores (`sbmfac01`, `sbmpro01`) se calcula la marca pero no se
+  usa para bloquear [V].
 
 ### 4.3 Numeración del documento
 
@@ -167,7 +180,7 @@ Las líneas llevan `tipopar`, `numero`, `fecha`, `salfec`, `ctabanco`, `tipo`, `
 Las mismas que CONTAC [V]: cuenta debe existir ("Cuenta No Existe!") y ser de detalle ("Cuenta no es de
 detalle!"); centro de costo obligatorio si la cuenta lo exige ("Debe digitar el campo del Centro de Costo"),
 prohibido si no ("Cuenta no lleva Centro de Costo"), debe existir; detalle obligatorio ("No se puede dejar en
-blanco!"); cargo o abono, no ambos; ambos en cero solo con confirmación ("El cargo y el abono estan a cero desea
+blanco!"); cargo o abono, no ambos (si vienen los dos, la línea se ignora **sin avisar**: el mensaje está comentado); ambos en cero solo con confirmación ("El cargo y el abono estan a cero desea
 actualizar de todas maneras?").
 
 ### 4.6 Impuesto LIOF
@@ -176,11 +189,13 @@ actualizar de todas maneras?").
   código), y si la cuenta bancaria **no** es exenta (`cexenta`) [V].
 - Genera dos líneas: **abono** a la cuenta bancaria y **cargo** a `cfg_gasto`, por
   `redondeo(monto × cfg_liof / 100, 2)`. Detalle `IMPUESTO POR EMISION DE CHEQUE No. <n>` [V].
-- **Hallazgo:** el código condiciona estas líneas a `TMOV.TIPO_OPE = 1` (tipos que *cargan* banco, como la
-  remesa), mientras que el cheque tiene `TIPO_OPE = 2`. Leído al pie de la letra, el impuesto no se generaría para
-  cheques. En los datos hay líneas con la palabra "IMPUESTO" en transferencias y cheques (164 líneas) y 22 documentos
-  con la casilla marcada, así que **en la práctica se usó**; el texto de esas líneas no coincide con el del código
-  actual [D]. No se pudo resolver sin ejecutar; ver pregunta 13.
+- **Sin proveedor** (corregido 2026-12-22): las líneas se generan para **cualquier tipo** de documento, también cheques
+  y transferencias, si se cumple lo anterior y la casilla está marcada [V].
+- **Con proveedor:** dependen de `TMOV.TIPO_OPE = 1` e ignoran la casilla. Cheque, nota de cargo y transferencia tienen 2, así que
+  **no se genera** el impuesto automático al pagar a un proveedor [V].
+- Los datos coinciden en lo del proveedor: las 164 líneas con "IMPUESTO" están en 60 documentos, ninguno con proveedor (159 líneas en
+  transferencias, 5 en cheques) [D]. La casilla está marcada en 22 documentos y en ninguno de esos 60,
+  así que no es confiable y esas líneas pudieron escribirse a mano *(inferido)*.
 - **Nueva plataforma:** el impuesto es una **línea más del documento** con regla de configuración
   (`liof_rate`, `liof_threshold`, cuenta de gasto), calculada con decimal exacto, redondeo a 2 decimales,
   visible y editable antes de aplicar.
@@ -191,8 +206,8 @@ actualizar de todas maneras?").
   `fecentrega`, `recibe`) → **Cobrado**. Solo cheques; Firmado exige Impreso; Entregado exige Firmado;
   Cobrado exige Impreso y postfechado [V]. Si se desmarca Impreso, se limpian Listo y Entregado.
 - **Postfechado:** si hay "Postfechado para" (`fcobro`), `postfe = verdadero` [V]. El reporte H lista los
-  cheques con `fcobro` posterior a la fecha de consulta y no anulados [V]. La disponibilidad (§12) los descuenta
-  del saldo disponible hasta su fecha.
+  cheques con `fcobro` posterior a la fecha de consulta y no anulados [V]. Para el efecto en la
+  disponibilidad, ver §12.
 - En los datos: 1 postfechado de 2,691 movimientos y ninguno con "Cobrado" [D]; las banderas de firmado y
   entregado se usan poco.
 
@@ -203,11 +218,14 @@ actualizar de todas maneras?").
   `sbdque01`: los documentos que paga el cheque) [V]. El formato es el nombre en `CTABANCO.FORMACHK` [V].
 - Documentos que no son cheque: "Imprimir" abre el comprobante contable (`cgipar01`) del número de partida.
 - **Hallazgo:** hay **dos caminos que suman al saldo de la cuenta**: grabar (si `impreact`) y la impresión por
-  lote (`SBICHE02` suma el monto de los cheques aún no impresos). Ver §6.
+  lote (`sbichv01` llama a `SBICHE01`, que suma a `abonos` el monto de cada cheque aún no impreso) [V]. Como grabar
+  siempre actualiza el saldo, un cheque grabado sin imprimir e impreso después por lote **se resta dos veces**.
+  `SBICHE02` también suma, pero `sbmdoc01` marca `impreso` antes de llamarla, así que por ahí no se duplica [V].
 
 ### 4.9 Grabar
 
-1. Si el número de partida está vacío: "Debe especificar el numero de partidas".
+1. Si el número de partida está vacío: "Debe especificar el numero de partidas" (solo avisa, **no detiene** la
+   grabación; en los datos hay 3 movimientos sin número de partida) [V][D].
 2. Recalcula `tipomov` de cada línea (1 cargo / 2 abono).
 3. **Si cargos ≠ abonos:** "La partida NO CUADRA por X" y **no graba** (sin consultar `cfg_cuadre`) [V].
 4. Revisa si alguna línea usa `cfg_iva_cf`: habilita "Ingresar al Iva" y, con `cfg_l_iva`, abre `ivacomp2` al terminar.
@@ -232,7 +250,14 @@ Pide confirmación (`Anular Comprobante <oper> <número>?`) y ofrece "Desea Copi
 - en el GL deja la partida con concepto ` ANULADO ` y **todas las líneas en cargo 0 / abono 0** (detalle
   `ANULADO`), revirtiendo los saldos.
 
-En los datos: ningún movimiento anulado [D].
+**Corrección (2026-12-22):** `anulado = verdadero` y `** ANULADO **` solo se escriben en el archivo temporal. En
+`MOVIBAN` quedan monto 0 y el texto `ANULADO CH. No. <n>` en beneficiario y concepto [V]. Por eso la columna
+`anulado` está en falso en los 2,691 movimientos y, sin embargo, **hay 64 anulados** (58 cheques, 4 transferencias,
+2 remesas), todos con monto 0 [D]. Los filtros "no anulado" de los reportes no excluyen nada.
+Anular solo está habilitado si el documento está **impreso**; un cheque sin imprimir se elimina [V].
+"Copiar con un nuevo número" duplica el movimiento y la partida, mueve los pagos aplicados al número nuevo y
+actualiza `corre`, pero `QUEDAN.cancelado` conserva el número anterior y ni el saldo de la cuenta ni `SALDOS`
+reciben la copia, mientras que la anulación sí resta el original [V].
 **Nueva plataforma:** anular = estado `voided` del documento + **anular la partida del GL** (soft delete con
 su número retenido) y liberar los pagos aplicados; no se ponen líneas en cero.
 
@@ -242,9 +267,10 @@ su número retenido) y liberar los pagos aplicados; no se ponen líneas en cero.
   Si no, pide "Se eliminara <oper> # <n>!!!", libera pagos, revierte saldo y **borra físicamente** el
   movimiento y su partida [V]. **Nueva plataforma:** nunca borrar; un cheque no impreso se anula.
 - Modificar: reversa y regraba (§4.9). Un documento de mes cerrado no se toca [V].
-- **Cambiar número a comprobante** (`sbchgnum`): cambia el número del documento (solo tipos cheque; el nuevo
-  número no puede existir: "Comprobante Ya Existe") [V]. Si propaga el cambio al texto de las líneas o al GL no se
-  verificó *(inferido: no)*. **Nueva plataforma:** permitido con bitácora, el número queda como atributo, el GL
+- **Cambiar número a comprobante** (`sbchgnum`): cambia el número de **cualquier tipo** de documento (la
+  lista no filtra cheques); el nuevo número solo se compara dentro del mismo mes, cuenta y tipo ("Comprobante Ya
+  Existe") [V]. Cambia `MOVIBAN` y `DETABANK`; **no** cambia el GL, el texto de las líneas, `corre`, `QUEDAN.cancelado`
+  ni `MOVQUE` (los pagos aplicados pierden el vínculo con el documento), y no deja bitácora [V]. **Nueva plataforma:** permitido con bitácora, el número queda como atributo, el GL
   conserva la referencia por id.
 
 ## 5. Integración con el GL (cómo Bancos postea en CONTAC)
@@ -266,7 +292,8 @@ antes de grabar y tiene comentada la línea que marca `GENERADO`. Detalle en
 
 El siguiente número del tipo (`TMOV.TIPOPAR`) en el mes = mayor número del mes + 1, con ceros según
 `cfg_digcom`; el usuario puede escribir otro; si ya existe ("Comprobante <tipo> <n> YA EXISTE!.") o el
-número está tomado en otro sistema (`conta()`), no avanza. Al grabar, si fue ocupado entretanto, se toma
+número está tomado en el GL (`conta()`, definida en `sbmdoc01.spr`: busca mes + tipo + número en `PARTIDAS`), no
+avanza. El mayor del mes (`maynum()`, mismo archivo) también se lee de `PARTIDAS` del GL [V]. Al grabar, si fue ocupado entretanto, se toma
 el siguiente. **No hay tabla de correlativos en uso** (`CORREL` existe y está vacía) [V][D].
 **Nueva plataforma:** pedir el siguiente número a la API del GL (`nextNumber`), dentro de la misma
 transacción; el número de una partida anulada no se reutiliza.
@@ -302,7 +329,7 @@ partida (por `salfec + tipopar + numero`), aunque `generado` esté vacío (pregu
 | Acción en Bancos | Efecto en el GL |
 |---|---|
 | Grabar documento nuevo | Crea partida y línea de saldos |
-| Modificar | Borra la partida anterior (revierte saldos) y crea la nueva, **con el número que tenga el formulario** |
+| Modificar | Borra la partida **con el número que tenga el formulario** y crea la nueva; si el usuario cambió el número de partida, la anterior queda en el GL [V] |
 | Eliminar (cheque no impreso) | Borra la partida |
 | Anular | Deja la partida con líneas en cero y concepto ` ANULADO ` |
 | Imprimir cheque | No cambia el GL |
@@ -335,8 +362,10 @@ existente de una cuenta bancaria (pantalla "Movimientos sin documento").
   fecha = `saldoi` + Σ monto (`tipo_ope = 2`) − Σ monto (`tipo_ope = 1`) de los movimientos con fecha entre
   `fechasal + 1` y el día anterior; si la consulta es anterior a `fechasal`, el saldo es 0 [V].
 - Riesgos del legado: dos caminos suman al saldo (grabar e imprimir por lote); `CGADIPA2` no lo actualiza;
-  la edición de la partida desde CONTAC no lo actualiza. No se pudo verificar si `saldoact` cuadra con
-  los movimientos; hay que comprobarlo en la paridad.
+  la edición de la partida desde CONTAC no lo actualiza.
+- **Comprobado en los datos (2026-12-22):** `saldoact = saldoi + cargos − abonos` se cumple en las 3 cuentas, pero en
+  ninguna cuadra con sus movimientos, ni con `tipo_ope` tal como está guardado ni con el signo real de la línea del
+  GL (§3.3) [D]. **`saldoact` no sirve como referencia de paridad.**
 - **Nueva plataforma:** el saldo **se calcula** (saldo inicial + Σ movimientos aplicados hasta la fecha); no hay
   tabla de saldos. El saldo del banco según libros debe cuadrar con el saldo de la cuenta contable en el GL.
 
@@ -356,10 +385,12 @@ que el negocio lo pida (pregunta 15). La remesa concentrada está en §5.7.
   están conciliados** (`salfec ≤ mesact` y no `conciliado`), más los ya conciliados *en este mes*
   (`mesconci = mesact`).
 - Una casilla por movimiento (y "Conciliar Todo"). Grabar guarda `conciliado` y `mesconci` por movimiento
-  (la llave es mes + cuenta + tipo + número + monto; si hay dos movimientos idénticos se confunden).
+  (la llave incluye mes, cuenta, tipo, monto y el número de **partida**, no el del documento; si hay dos movimientos
+  idénticos se confunden) [V].
 - Reporte (`sbrconci`): el usuario escribe el **saldo final según banco**, "Elaborada por / Revisado /
   Autorizado", y se imprime la conciliación: saldo en libros (por `sbcdiant`), saldo del banco y la lista de
-  movimientos **no conciliados al fin del mes** (con partidas conciliadas después del mes). Los formatos y nombres de los firmantes se recuerdan en `CONCILIA.MEM`.
+  movimientos **que hoy no están conciliados** (`salfec ≤ mes`); no incluye los que se conciliaron después del mes, así
+  que reimprimir un mes pasado da otro resultado [V]. El saldo del banco no se guarda y no se revisa el mes cerrado [V]. Los formatos y nombres de los firmantes se recuerdan en `CONCILIA.MEM`.
 - No hay importación de estados de cuenta (la tabla `CONFIGUR`, que parece describir el formato de un archivo
   del banco, está vacía y sin código que la use [D]). No hay emparejamiento automático.
 - En los datos **ningún movimiento está conciliado** (0 de 2,691): la función casi seguramente no se usa [D].
@@ -388,8 +419,12 @@ le pasan los datos del documento (`source_ref`).
   `redondeo(afecta × cfg_ivare / 100, 2)` — se usa la **misma** tasa `cfg_ivare` [V].
 - **Renta** (retención de renta): monto digitado; si es > 0 se registra en `RENTAT` (comprobante, NIT, nombre,
   monto gravado, renta, fecha, período) [V]. Si se modifica, el registro se borra y se vuelve a crear.
+  **Error del legado:** el período se arma con el mes sin cero a la izquierda (`20237` en vez de `202307`) para los
+  meses 1 a 9, y la pantalla de retenciones (`ivarenta`) filtra por el período de 6 dígitos: esos registros no
+  aparecen [V]. En `RENTAT` hay 1 de 3 registros con 5 dígitos [D]. `ivarenta` calcula la renta al 10 % fijo [V].
 - **Total** = afecta + exenta + IVA − IVA retenido + IVA percibido − renta + otro cargo; saldo inicial = total [V].
-  Los 204 documentos de los datos cumplen la fórmula [D].
+  Los 204 documentos de los datos cumplen la fórmula [D]. En el código, el total **depende del último campo editado**:
+  al salir de "exenta" no se resta el IVA retenido y al salir de "IVA" no se suma el percibido [V].
 - Comprobante de retención: número de 10 dígitos con ceros; único por documento ("# Retencion ya fue asignado a
   otro documento"); se imprime con el reporte `qwreten` [V].
 - **Nueva plataforma:** montos como decimales exactos; la fórmula y la tasa viven en un solo servicio de
@@ -425,10 +460,11 @@ revisar si tiene documentos** [V]. En los datos: 73 proveedores, 1 gran contribu
 ### 10.3 Documento por pagar (`sbmfac01`)
 
 - Llave natural: **proveedor + tipo de comprobante + número**; único ("Comprobante ya existe para este
-  proveedor!"); no se puede cambiar el número si ya tiene pagos o ajustes ("El número no se puede modificar. Ya
-  tiene movimientos aplicados!") [V]. En los datos hay 1 llave duplicada [D].
-- **Fechas:** con `cfg_llave`, el documento debe caer en el mes de trabajo (hasta 2 meses atrás); "Año/Mes
-  Incorrecto"; la recepción no puede ser anterior al documento ("Fecha de Recepción no puede ser anterior a la
+  proveedor!"); el número solo se captura al agregar: en Modificar el campo está deshabilitado, con o sin pagos, y el
+  mensaje "Ya tiene movimientos aplicados!" nunca se alcanza [V]. Sí se pueden modificar los montos de un documento
+  con pagos aplicados o ya provisionado, sin aviso [V]. En los datos hay 1 llave duplicada [D].
+- **Fechas:** con `cfg_llave`, la fecha del documento puede ir de 2 meses atrás al fin del mes de trabajo y la de
+  recepción debe caer en el mes de trabajo ("Año/Mes Incorrecto"); la recepción no puede ser anterior al documento ("Fecha de Recepción no puede ser anterior a la
   del comprobante").
 - **Vencimiento** = recibido + `plazo` del proveedor, **corrido al viernes de esa semana** (si cae sábado,
   al viernes siguiente) [V]. No puede ser anterior a la recepción.
@@ -437,20 +473,29 @@ revisar si tiene documentos** [V]. En los datos: 73 proveedores, 1 gran contribu
   Desea Crearlo" [V].
 - Campos: afecta, exenta, IVA, retenido, percibido, renta, otro cargo, total, `cargo` (ajustes de débito),
   `abono` (pagos y créditos aplicados), saldo = total + cargo − abono; moneda; DTE (código de generación,
-  número de control, sello; "Leer json" los llena); `provision`, `provisiona`, `tipopar`, `numdoc` (partida de la
-  provisión); sucursal; `siiva` (pasar al libro de IVA); `compra`. Bitácora en alta, cambio y baja [V].
+  número de control, sello; "Leer json" los llena, ver abajo); `provision`, `provisiona`, `tipopar`, `numdoc` (partida de la
+  provisión); sucursal; `siiva` (marca "Transferir al Iva"; el envío
+  directo al libro está **comentado** en esta pantalla [V]); `compra`. Bitácora en alta, cambio y baja [V].
 - Eliminar: confirma, bitácora, borra las líneas de provisión y el registro de renta y **borra físicamente** el
-  documento (aunque tenga pagos aplicados — no hay revisión) [V]. **Nueva plataforma:** anular solo si no
+  documento [V]. El botón se deshabilita si el documento tiene abonos o cargos; no hay revisión en la acción misma,
+  ni se revisa si ya está provisionado: la partida de provisión queda en el GL [V]. **Nueva plataforma:** anular solo si no
   tiene pagos ni partida aplicada; si no, hay que revertir antes.
 - **Nueva plataforma:** crear un documento **no** genera partida (como hoy); la partida nace al aplicar
   la provisión (§10.6).
+
+**"Leer json"** [V]: solo acepta DTE tipo 03 (crédito fiscal); otro tipo sale sin aviso. El número del comprobante son los
+últimos 10 caracteres del número de control. Lee código, sello, percibido, gravado y exento; **no** lee la fecha (pone la
+de hoy en documento, recepción y vencimiento), ni el IVA (lo recalcula), ni el retenido, ni otros tributos. Busca al
+proveedor por NRC con guion antes del último dígito; si no existe, deja el proveedor vacío.
 
 ### 10.4 Notas de crédito/débito (`sbmfac02`)
 
 Se aplican a un documento existente del mismo proveedor (`tipcomp2`/`comprob2`) y ajustan sus saldos:
 `operacion = 1` (débito) aumenta `cargo`; `operacion = 2` (crédito) aumenta `abono`; saldo = total + cargo − abono.
 Un crédito no puede exceder el saldo: "El valor a descontar no puede ser mayor de X" [V]. Modificar o eliminar
-revierte el ajuste primero. 8 notas en los datos (7 NC) [D].
+revierte el ajuste primero; eliminar no revierte `IVANC` ni borra las líneas de provisión de la nota, y ninguna acción
+actualiza `pagado` [V]. En los datos hay 8 notas, todas de crédito, y **7 apuntan a un documento que no existe** en
+`QUEDAN` [D].
 
 ### 10.5 Pagos aplicados (cheque/transferencia → documentos)
 
@@ -462,11 +507,18 @@ revierte el ajuste primero. 8 notas en los datos (7 NC) [D].
   `pagos += pago`, `cancelado = número del documento bancario`, `tipo = tipo bancario`; `pagado = verdadero`
   si saldo 0; y agrega una fila a `MOVQUE` (`operacion = 2`, `fechach`, `ctabanco`, `numdoc`, `tipo`, `salfec`).
   Al modificar, antes ejecuta modo 2 (revierte). Modo 2: resta pagos, `pagado = falso` si queda saldo, borra `MOVQUE` [V].
+  **Modo 2 busca solo por cuenta + número** (el tipo y el mes están comentados): dos documentos con el mismo número en
+  la misma cuenta se liberan los pagos entre sí [V]. En los datos hay 43 números compartidos (107 movimientos), pero
+  ninguno tiene pagos aplicados hoy [D]. Al modificar, solo se revierte si hay proveedor y con el número nuevo: si se
+  quita el proveedor o se cambia el número, los pagos anteriores quedan aplicados [V]. En la vista de hoja
+  (`cfg_hoja`) no se valida que el pago no exceda el saldo [V].
 4. **Cancelación manual** (`sbmfac03`): igual pero sin documento bancario (`MOVQUE.sistema = verdadero`);
-   cambia `abono`, `saldo`, `pagos`, y `cancelado` con el número; modificar/eliminar revierte [V].
+   cambia `abono`, `saldo`, `pagos`, y `cancelado` con el número. **No marca `pagado`**, y eliminar no resta `pagos`;
+   al modificar, la validación contra el saldo rechaza montos válidos [V]. No crea partida ni revisa el mes cerrado [V].
 5. Cualquier tipo de documento bancario (no solo cheque) puede aplicar pagos a CxP si se elige proveedor [V].
 6. Integridad en los datos: `saldo = total + cargo − abono` se cumple en los 204 documentos; `pagos` ≠ Σ de
-   `MOVQUE.pago` en 10 documentos [D]; la causa (pagos manuales de versiones anteriores, 1 `MOVQUE` sin documento) es una deducción *(inferido)*.
+   `MOVQUE.pago` en 10 documentos [D]; la causa (cancelaciones manuales eliminadas, 1 `MOVQUE` sin documento) es una deducción *(inferido)*. 11 documentos con saldo 0
+   no están marcados `pagado` (9 tienen cancelación manual) y 2 con saldo sí lo están: **`pagado` no es confiable** [D].
    **Nueva plataforma:** `abono` y `saldo` **se calculan** de las aplicaciones y ajustes, no se guardan.
 
 ### 10.6 Provisión contable (CxP → GL)
@@ -478,11 +530,19 @@ revierte el ajuste primero. 8 notas en los datos (7 NC) [D].
     **abono** a `cfg_renta`. El gasto o inventario (cargos) los digita el usuario con cuenta y centro de costo.
   - Nota de crédito (`operacion = 2`): sentido contrario.
   - Las líneas se guardan en `PROVISIO` (llave proveedor + tipo + número) y **deben cuadrar**
-    ("NO CUADRA POR X" bloquea Grabar); máximo `cfg_qlinea` líneas.
+    ("NO CUADRA POR X" bloquea Grabar); máximo `cfg_qlinea` líneas. En los datos las 199 cuadran [D].
+  - Límites del código [V]: retenido y percibido usan la misma línea 3 (si hay ambos, gana el percibido); la renta va
+    siempre al abono, también en notas de crédito; "otro cargo" no se sugiere; se puede cambiar una provisión ya
+    contabilizada sin que cambie la partida.
 - Generar provisión (`qwgpro01`): se eligen documentos "pendientes de provisionar" en un rango de fechas,
   un **tipo de partida**, número y concepto; se crea **una sola partida** con las líneas de todos los
-  documentos y se marca cada uno (`provisiona = verdadero`, `tipopar`, `numdoc`) [V]. La partida **no** queda con
+  documentos y se marca cada uno (`provisiona = verdadero`, `tipopar`, `numdoc`) [V]. El rango es por fecha de
+  **recepción**, dentro del mes de trabajo. `provision` = tiene líneas capturadas; `provisiona` = ya está en el GL. La partida **no** queda con
   `generado`. "Documentos No provisionados" lista los pendientes.
+  - **Riesgo de doble contabilización** [V]: la pantalla carga **todos** los documentos del rango, y los ya
+    provisionados aparecen preseleccionados en "a provisionar"; si no se quitan, se contabilizan otra vez. En los datos,
+    1 de 199 documentos tiene todas sus líneas en dos partidas [D]. También marca como provisionado un documento sin
+    líneas capturadas, y si el número de partida existe ofrece borrar esa partida sin revertir `SALDOS` [V].
 - En los datos: 191 de 204 documentos están marcados como provisionados [D].
 - **Nueva plataforma:** módulo `accounts-payable` publica esa partida al GL con `source = 'cxp'` (hay que
   agregarlo a `ENTRY_SOURCES`, hoy solo `manual, bancos, iva, cierre, importado`; ver pregunta 21) y
@@ -495,12 +555,15 @@ revierte el ajuste primero. 8 notas en los datos (7 NC) [D].
   y saldo ≠ 0 [I: la lógica está en los reportes].
 - **Antigüedad** (`ccranti1`, `ccranti2`, `sbanti01.frx`) [V]: corte = fecha elegida; `días = corte − vence`;
   tramos: **por vencer (≤ 0)**, **1–30**, **31–60**, **61–90**, **91–120**, **≥ 121**. Solo documentos con
-  `saldo > 0`. `ccranti2` filtra "más de N días vencidos". Opciones: todos los proveedores o rango, detallado
+  `saldo > 0`. **El saldo es siempre el de hoy**: la fecha de corte solo cambia los días, no reconstruye el saldo.
+  Los proveedores "solo nombre" (`+`) quedan fuera [V]. `ccranti2` filtra "más de N días vencidos" (`>` N en una
+  combinación de opciones y `≥` N en las otras tres) [V]. Opciones: todos los proveedores o rango, detallado
   o consolidado, por código o alfabético.
 - **Antigüedad retroactiva** (`sbrsaldo`): reconstruye saldos a una fecha pasada con documentos (`fecha ≤ corte`),
   pagos (`MOVQUE.fechach ≤ corte`) y notas (`fecha ≤ corte`) [V].
 - Reportes de cuenta: estado de cuenta (`sbrest01`), histórico por proveedor y por documento (`sbrhist1`,
-  `sbrhisdo`), auxiliar (`sbrauxi`, con `LLENACXP.PRG`: documentos y pagos con el cheque que los pagó) [V].
+  `sbrhisdo`), auxiliar (`sbrauxi`, con `LLENACXP.PRG`: documentos y pagos con el cheque que los pagó; **omite las notas** de crédito y
+  débito, porque esa parte está comentada) [V].
 
 ## 11. Cierre de mes
 
@@ -518,7 +581,7 @@ revierte el ajuste primero. 8 notas en los datos (7 NC) [D].
 | Listado de cuentas bancarias | Cuentas con banco, tipo, moneda |
 | Saldos bancarios | Saldo por cuenta a una fecha |
 | Libro auxiliar de bancos | Movimientos entre dos fechas con saldo anterior (`sbcdiant`) y saldo corrido |
-| **Disponibilidad diaria** | Por cuenta y fecha: saldo anterior = `saldoi` + entradas − salidas hasta el día anterior; excluye cuentas con `dispo` falso; **resta los cheques y remesas postfechados con `fcobro` posterior a la fecha**; filtra por tipo de cuenta |
+| **Disponibilidad diaria** | Por cuenta y fecha: saldo anterior = `saldoi` + entradas − salidas hasta el día anterior (con `tipo_ope`, ver §3.3). El filtro `dispo` está comentado: **entran todas las cuentas**. Los cheques postfechados de días anteriores se vuelven a sumar y los del mismo día no se restan. Con un solo tipo de cuenta, "no incluir cuentas a cero" funciona al revés [V] |
 | Cheques emitidos | Por cuenta y rango; "Fecha inicial debe ser menor que la final" |
 | Consolidado de movimientos | Todas las cuentas, rango de fechas |
 | Movimientos diarios | Por tipo de transacción, rango de fechas |
@@ -560,9 +623,10 @@ que el final", "Fecha de Corte no puede quedar en blanco".
 2. **Dos copias de las líneas** (`DETABANK`/`DETAPART`) divergen en el 8 % de las líneas (§1).
 3. **Saldo de cuenta incremental y con varios caminos** (§6); "Reconstruir Saldos" desactivado.
 4. **`tipo_ope` con dos significados** (§3.3).
-5. **LIOF** condicionado al tipo que no corresponde al cheque (§4.6).
-6. `conta()` (verificación de número de partida contra otro sistema) y `estrans` (transferencia entre cuentas
-   propias, bandera `MOVIBAN.XFER`) **no están en el proyecto**: la transferencia entre cuentas no funciona hoy;
+5. **LIOF** condicionado al tipo que no corresponde al cheque solo cuando hay proveedor (§4.6).
+6. `conta()` y `estrans` **sí están** (en `sbmdoc01.spr`; corregido 2026-12-22). `conta()` se usa (§5.2). `estrans` solo
+   avisa cuando `MOVIBAN.XFER` es verdadero, y `SBADIMOV` lo graba siempre en falso: la transferencia entre cuentas
+   propias no funciona hoy;
    `sbmtran` ("A cuenta", "tipo de transferencia") no está en el menú. Las "transferencias" de los datos son pagos
    a proveedores (tipo 6) [V][D].
 7. Eliminaciones físicas sin revisar dependencias (cuentas bancarias, proveedores, documentos de CxP).
