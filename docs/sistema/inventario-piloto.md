@@ -82,8 +82,8 @@ Referencias: [modulos-y-orden.md](modulos-y-orden.md) §1.3 y §2, [contratos.md
 - **Cuadre con fechas pasadas:** si se anula un documento cuyo mes de inventario está cerrado pero el mes contable
   sigue abierto, el inventario se reversa hoy y la partida se anula en su mes; la valorización a una fecha
   intermedia muestra esa diferencia. Conviene cerrar los dos meses juntos.
-- **Contrato `stock`** para `sales`, compras y producción (contratos.md §3): las reglas ya están en los servicios;
-  falta exponerlo cuando exista el primer consumidor.
+- **Contrato `stock`** para `sales`, compras y producción (contratos.md §3): ya está expuesto y probado con un
+  consumidor simulado; falta que esos módulos existan y lo usen.
 - **Varias unidades de medida**, listas de precio, órdenes de compra, importaciones (retaceo): fuera del piloto.
 - **Residuo de valor:** si se anula una entrada cuyo producto ya tuvo salidas a otro promedio, puede quedar un
   valor con existencia cero. Se ve en la valorización; corregir con un ajuste. Revisar si conviene un ajuste

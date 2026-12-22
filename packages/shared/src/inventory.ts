@@ -117,6 +117,7 @@ export type InvDocumentStatus = 'aplicado' | 'anulado'
 export type InvDocumentLine = {
   lineNo: number; itemId: string; itemCode: string; itemName: string; unit: string
   quantity: Qty; unitCost: string; totalCost: string; lotNo: string | null; expiresOn: string | null
+  warehouseCode: string
 }
 export type InvDocument = {
   id: string; typeId: string; typeCode: string; typeName: string; direction: InvDirection; kind: InvKind
@@ -125,6 +126,8 @@ export type InvDocument = {
   partyId: string | null; partyName: string | null; reference: string | null; notes: string | null
   status: InvDocumentStatus; totalCost: string; voidReason: string | null
   entry: { entryId: string; number: string; period: string } | null
+  // Module that owns the document (contract `stock`); null for inventory's own.
+  source: string | null
   lines: InvDocumentLine[]
 }
 export type InvDocumentSummary = Omit<InvDocument, 'lines' | 'entry'> & { lineCount: number }

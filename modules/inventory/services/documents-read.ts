@@ -16,7 +16,7 @@ const header = {
   id: d.id, typeId: d.typeId, typeCode: t.code, typeName: t.name, direction: t.direction, kind: t.kind,
   number: d.number, date: d.date, warehouseId: d.warehouseId, warehouseCode: w.code,
   destWarehouseId: d.destWarehouseId, destWarehouseCode: dw.code, partyId: d.partyId, partyName: p.name,
-  reference: d.reference, notes: d.notes, status: d.status, totalCost: d.totalCost, voidReason: d.voidReason,
+  reference: d.reference, notes: d.notes, status: d.status, totalCost: d.totalCost, voidReason: d.voidReason, source: d.source,
 }
 
 function base(ctx: Ctx) {
@@ -52,8 +52,9 @@ export function getDocument(ctx: Ctx, id: string): InvDocument {
   const lines: InvDocumentLine[] = ctx.db.select({
     lineNo: m.lineNo, itemId: m.itemId, itemCode: i.code, itemName: i.name, unit: i.unit,
     quantity: m.quantity, unitCost: m.unitCost, totalCost: m.totalCost, lotNo: m.lotNo, expiresOn: m.expiresOn,
-  }).from(m).innerJoin(i, eq(i.id, m.itemId))
-    .where(and(eq(m.documentId, id), isNull(m.reversalOf), eq(m.warehouseId, row.warehouseId)))
+    warehouseCode: w.code,
+  }).from(m).innerJoin(i, eq(i.id, m.itemId)).innerJoin(w, eq(w.id, m.warehouseId))
+    .where(and(eq(m.documentId, id), isNull(m.reversalOf), row.destWarehouseId ? eq(m.warehouseId, row.warehouseId) : undefined))
     .orderBy(asc(m.lineNo)).all()
   const entry = ledgerOf(ctx).find({ source: SOURCE, sourceRef: id })
   return { ...row, lines, entry: entry ? { entryId: entry.entryId, number: entry.number, period: entry.period } : null }

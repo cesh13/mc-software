@@ -46,4 +46,4 @@ Tareas que no salen de ningún otro documento.
 | Tarea | Estado | Módulo | Nota |
 |---|---|---|---|
 | Revisar P1–P30 con el contador | pendiente | | Una sola ronda; "de acuerdo" es una respuesta válida. |
-| Confirmar decisiones D1–D7 del piloto de inventario con el cliente | pendiente | inventory | sistema/inventario-piloto.md §3. |
+| Confirmar decisiones D1–D8 del piloto de inventario con el cliente | pendiente | inventory | sistema/inventario-piloto.md §3. |

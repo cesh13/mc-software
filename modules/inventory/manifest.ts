@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { ModuleManifest } from '@accounting/shared'
+import type { ServiceFactory } from '@accounting/shared/server'
 import { INV_PERMISSIONS } from './permissions.js'
 
 export const manifest: ModuleManifest = {
@@ -40,6 +41,10 @@ export const manifest: ModuleManifest = {
     },
   ],
   consumes: { required: ['periods', 'sequences', 'settings', 'ledger'], optional: ['parties'] },
+  // contratos.md §3: how sales, purchases and production move stock.
+  provides: {
+    stock: async () => (await import('./services/stock-provider.js')).stockProvider as ServiceFactory,
+  },
   schema: async () => (await import('./schema.js')).default,
   router: async () => (await import('./routes.js')).default,
   // Screens live in apps/web (static export cannot load module pages at runtime).
