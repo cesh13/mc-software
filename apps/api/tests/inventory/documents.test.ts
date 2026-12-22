@@ -90,6 +90,11 @@ test('lots: required when the item tracks them, stock checked per lot', async ()
   assert.equal((await get(t, `/documents/${out.id}`)).json.lines[0].expiresOn, '2027-01-31')
   const stock = (await get(t, '/reports/stock?at=2026-11-30&lots=1')).json
   assert.deepEqual(stock.map((r: any) => [r.lotNo, r.expiresOn, r.quantity]), [['L1', '2027-01-31', '2.00000']])
+  // What the capture grid shows: the warehouse's stock, or the typed lot's.
+  await mkDoc(t, types.purchase, wh.a, [{ itemId: x, quantity: '5', unitCost: '1', lotNo: 'L2' }])
+  await mkDoc(t, types.purchase, wh.b, [{ itemId: x, quantity: '9', unitCost: '1', lotNo: 'L1' }])
+  const shown = async (lot: string) => (await get(t, `/items/${x}/stock?warehouseId=${wh.a}${lot}`)).json.onHand
+  assert.deepEqual([await shown(''), await shown('&lotNo=L1'), await shown('&lotNo=L2'), await shown('&lotNo=L9')], ['7.00000', '2.00000', '5.00000', '0.00000'])
 })
 
 test('a closed inventory month blocks documents; missing accounts block posting', async () => {

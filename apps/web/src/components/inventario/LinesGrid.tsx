@@ -6,6 +6,7 @@ import type { Item } from '@accounting/shared'
 import { Input } from '@/components/ui/form'
 import { DateInput } from '@/components/ui/date-input'
 import { Td, Th } from '@/components/ui/table'
+import { useDebounced } from '@/lib/use-debounced'
 import { formatQty } from './format'
 import { useItemStock } from './use-inventory'
 
@@ -15,7 +16,7 @@ let seq = 0
 export const blankLine = (): DraftLine => ({ key: ++seq, code: '', itemId: null, quantity: '', unitCost: '', lotNo: '', expiresOn: '' })
 
 // Capture grid (legacy inmmov02): code, quantity, cost on entradas, lot when the item tracks it,
-// and the stock on hand in the chosen warehouse.
+// and the stock on hand in the chosen warehouse (of the lot, once one is typed).
 export function LinesGrid(p: { lines: DraftLine[]; items: Item[]; warehouseId: string; withCost: boolean; onChange: (lines: DraftLine[]) => void }) {
   const listId = useId()
   const byCode = new Map(p.items.map((i) => [i.code, i]))
@@ -61,7 +62,7 @@ export function LinesGrid(p: { lines: DraftLine[]; items: Item[]; warehouseId: s
                 </Td>
                 <Td className={item ? '' : 'text-xs italic text-gray-400'}>{item?.name ?? (l.code ? 'Código no encontrado' : '')}</Td>
                 <Td className="text-xs">{item?.unit ?? ''}</Td>
-                <StockTd itemId={item ? item.id : null} warehouseId={p.warehouseId} />
+                <StockTd itemId={item ? item.id : null} warehouseId={p.warehouseId} lotNo={lots ? l.lotNo.trim() : ''} />
                 <Td><Input value={l.quantity} inputMode="decimal" className="text-right tabular-nums" aria-label={`Cantidad línea ${n + 1}`}
                   onChange={(e) => update(l.key, { quantity: e.target.value })} /></Td>
                 {p.withCost && (
@@ -88,7 +89,14 @@ export function LinesGrid(p: { lines: DraftLine[]; items: Item[]; warehouseId: s
   )
 }
 
-function StockTd({ itemId, warehouseId }: { itemId: string | null; warehouseId: string }) {
-  const stock = useItemStock(itemId, warehouseId)
-  return <Td className="text-right text-xs tabular-nums text-gray-600">{stock.data ? formatQty(stock.data.onHand) : ''}</Td>
+function StockTd({ itemId, warehouseId, lotNo }: { itemId: string | null; warehouseId: string; lotNo: string }) {
+  const lot = useDebounced(lotNo)
+  const stock = useItemStock(itemId, warehouseId, lot)
+  // Blank while typing: the figure on screen is always the one of the lot shown.
+  const ready = stock.data && lot === lotNo
+  return (
+    <Td className="text-right text-xs tabular-nums text-gray-600" title={lotNo ? `Existencia del lote ${lotNo} en la bodega` : 'Existencia en la bodega'}>
+      {ready ? formatQty(stock.data.onHand) : ''}
+    </Td>
+  )
 }

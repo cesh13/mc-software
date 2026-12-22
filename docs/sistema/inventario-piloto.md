@@ -15,7 +15,7 @@ Referencias: [modulos-y-orden.md](modulos-y-orden.md) §1.3 y §2, [contratos.md
 |---|---|---|
 | Catálogos | Bodegas, grupos (con cuentas de inventario y costo), tipos de movimiento (entrada, salida, transferencia; clase y contrapartida) | Inventario › Bodegas, Grupos, Tipos de movimiento |
 | Productos | Código, descripción, grupo, unidad, código de barras, mínimo y máximo, lote sí/no, servicio sí/no, cuentas propias opcionales | Inventario › Productos |
-| Movimientos | Documento con rejilla de líneas; se aplica al grabar (existencia, costo y partida en una sola transacción); anulación con motivo | Inventario › Movimientos |
+| Movimientos | Documento con rejilla de líneas, que muestra la existencia en la bodega (o la del lote escrito); se aplica al grabar (existencia, costo y partida en una sola transacción); anulación con motivo | Inventario › Movimientos |
 | Proveedores | Pantalla Terceros › Clientes y proveedores; en las entradas de clase compra se elige el proveedor (opcional) y se ve en el documento y en la lista | Terceros › Clientes y proveedores |
 | Toma física | Conteo por bodega, fecha y grupo; lista imprimible (con o sin existencia); al aprobar, una entrada por sobrantes y una salida por faltantes con su partida. Lo que no se cuenta no se ajusta | Inventario › Toma física |
 | Costo | Promedio móvil por producto (todas las bodegas), congelado en cada salida | — |
