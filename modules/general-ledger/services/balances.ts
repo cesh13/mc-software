@@ -1,5 +1,5 @@
-import { and, eq, gte, lt, lte, ne, sql, type SQL } from 'drizzle-orm'
-import type { GlAccountType, StatementRow, StatementSection } from '@accounting/shared'
+import { and, eq, gte, inArray, lt, lte, ne, sql, type SQL } from 'drizzle-orm'
+import type { GlAccountType, Money, StatementRow, StatementSection } from '@accounting/shared'
 import { glJournalEntries as e, glJournalLines as l } from '../schema.js'
 import { centsToMoney, fromSqlCents, sqlCents } from '../lib/cents.js'
 import type { Ctx } from '../lib/context.js'
@@ -63,6 +63,22 @@ export function aggregate(ctx: Ctx, f: AggregateFilter, byCostCenter = false) {
       debit: fromSqlCents(r.debit),
       credit: fromSqlCents(r.credit),
     }))
+}
+
+// Debit minus credit of some accounts up to a day, for the `ledger` contract.
+// By entry date, not period, so a consumer can compare its own daily balance.
+export function balancesAt(ctx: Ctx, accountIds: string[], at: string): Map<string, Money> {
+  const out = new Map<string, Money>(accountIds.map((id) => [id, centsToMoney(0n)]))
+  if (!accountIds.length) return out
+  const rows = ctx.db
+    .select({ accountId: l.accountId, net: sql<number>`coalesce(sum(${sqlCents(l.debit)} - ${sqlCents(l.credit)}), 0)` })
+    .from(l)
+    .innerJoin(e, eq(e.id, l.entryId))
+    .where(and(...countedEntries(ctx), lte(e.date, at), inArray(l.accountId, accountIds)))
+    .groupBy(l.accountId)
+    .all()
+  for (const r of rows) out.set(r.accountId, centsToMoney(fromSqlCents(r.net)))
+  return out
 }
 
 // Adds every account's sums to itself and to its whole parent chain.

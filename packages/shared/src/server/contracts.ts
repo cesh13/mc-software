@@ -1,6 +1,7 @@
 import type { PeriodArea, PeriodStateRow, PeriodStatus } from '../periods.js'
 import type { SequenceDef, SequenceNumber, SettingValue } from '../settings.js'
 import type { EntryRef, PostEntryRequest, PostPreview, SourceRefKey, VoidResult } from '../ledger.js'
+import type { Money } from '../money.js'
 import type { ServiceContext } from './services.js'
 
 // Contract `periods`, provided by the platform core (contratos.md §2).
@@ -51,4 +52,7 @@ export interface LedgerPosting {
   void(ref: SourceRefKey, opts: { date: string; reason: string }): VoidResult
   find(ref: SourceRefKey): EntryRef | null
   preview(req: PostEntryRequest): PostPreview
+  // Read only: debit minus credit of each account, applied entries dated up to
+  // `at` (AAAA-MM-DD, inclusive). Accounts without postings come as '0.00'.
+  balances(accountIds: string[], at: string): Map<string, Money>
 }

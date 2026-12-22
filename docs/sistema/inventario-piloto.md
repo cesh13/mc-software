@@ -21,7 +21,7 @@ Referencias: [modulos-y-orden.md](modulos-y-orden.md) §1.3 y §2, [contratos.md
 | Contabilidad | Una partida por documento, origen `inventario`, con el tipo de partida que se elija | Inventario › Configuración |
 | Cierre | Cierre y reapertura del mes de inventario (con motivo y bitácora) | Inventario › Cierre de mes |
 | Carga inicial | Productos e inventario inicial pegando filas desde Excel; revisión previa; todo o nada | Inventario › Importar |
-| Reportes | Existencias a una fecha (por bodega y lote, con aviso bajo el mínimo), kárdex por producto, valorización por producto y por cuenta | Reportes de inventario |
+| Reportes | Existencias a una fecha (por bodega y lote, con aviso bajo el mínimo), kárdex por producto, valorización por producto y por cuenta, con el saldo contable de cada cuenta y su diferencia | Reportes de inventario |
 | Permisos | 15 permisos `inv.*`; **ver costos** (`inv.cost.view`) no viene en ningún paquete: solo el propietario o quien lo reciba | Usuarios |
 
 ### Cómo se activa para una empresa
@@ -75,8 +75,9 @@ Referencias: [modulos-y-orden.md](modulos-y-orden.md) §1.3 y §2, [contratos.md
   exportar sus productos y existencias.
 - **Importador desde INV64** (`ARTICULO`, `BODEGAS`, `TABLA`, `CONCEPTO`, `MOVIMIEN`) si el cliente viene de ese
   sistema; hoy la carga es por Excel.
-- **Cuadre automático** contra el saldo de la cuenta de inventario en el libro mayor: necesita un lookup de saldos
-  en el contrato del GL. Hoy: valorización por cuenta y comparar a mano con el Balance de comprobación.
+- **Cuadre con fechas pasadas:** si se anula un documento cuyo mes de inventario está cerrado pero el mes contable
+  sigue abierto, el inventario se reversa hoy y la partida se anula en su mes; la valorización a una fecha
+  intermedia muestra esa diferencia. Conviene cerrar los dos meses juntos.
 - **Toma física** con conteo y ajuste automático al aprobar (INV 36).
 - **Contrato `stock`** para `sales`, compras y producción (contratos.md §3): las reglas ya están en los servicios;
   falta exponerlo cuando exista el primer consumidor.

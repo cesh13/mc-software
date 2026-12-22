@@ -128,6 +128,7 @@ export interface LedgerPosting {
        opts: { date: string; reason: string }): VoidResult;
   find(tx: Tx | Db, ref: { source: string; sourceRef: string }): EntryRef | null;
   preview(req: PostEntryRequest): PostPreview;                  // valida sin escribir
+  balances(accountIds: string[], at: string): Map<string, Money>; // debe − haber por cuenta hasta esa fecha
 }
 
 export type VoidResult =
