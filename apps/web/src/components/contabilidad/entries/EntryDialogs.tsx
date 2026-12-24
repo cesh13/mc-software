@@ -51,11 +51,11 @@ export function EntryDialogs({
       <ConfirmDialog
         open={dialog === 'void' && !!entry}
         danger
-        title={`Eliminar partida ${entry?.entryTypeCode ?? ''}-${entry?.number ?? ''}`}
+        title={`Anular partida ${entry?.entryTypeCode ?? ''}-${entry?.number ?? ''}`}
         confirmLabel="Anular"
         message={
           <>
-            La partida se anula y conserva su número.
+            La partida deja de contar en saldos y reportes, y conserva su número. Queda registrada en la bitácora.
             {s.voidMutation.error && (
               <span className="mt-2 block text-red-700">{errorMessage(s.voidMutation.error)}</span>
             )}
