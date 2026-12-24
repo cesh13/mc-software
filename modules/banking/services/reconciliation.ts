@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm'
-import { isZeroMoney, lastDayOfPeriod, periodLabel, reconcileTotals, ZERO, type Reconciliation, type ReconciliationRow, type reconciliationInput } from '@accounting/shared'
+import { isZeroMoney, lastDayOfPeriod, periodLabel, reconcileTotals, REOPEN_REASON_MIN, ZERO, type Reconciliation, type ReconciliationRow, type reconciliationInput } from '@accounting/shared'
 import { auditIn, inTx, newId, nowIso, RuleError, type Ctx } from '@accounting/shared/server'
 import type { z } from 'zod'
 import { bnkReconciliationItems as ri, bnkReconciliations as r } from '../schema.js'
@@ -95,6 +95,9 @@ export function closeReconciliation(ctx: Ctx, accountId: string, period: string)
 }
 
 export function reopenReconciliation(ctx: Ctx, accountId: string, period: string, reason: string): void {
+  if (reason.trim().length < REOPEN_REASON_MIN) {
+    throw new RuleError(`Indique el motivo para reabrir la conciliación (al menos ${REOPEN_REASON_MIN} caracteres).`, 400, 'reopen_reason_required')
+  }
   inTx(ctx, (tx) => {
     const row = saved(tx, accountId, period)
     if (row.status !== 'closed') throw new RuleError('La conciliación no está cerrada.', 409, 'reconciliation_open')
