@@ -72,7 +72,10 @@ export const NAV: NavGroup[] = [
 
 // Permission needed to open a path; undefined when the path is not a menu entry.
 export function permissionForPath(pathname: string): string | undefined {
+  return linkForPath(pathname)?.permission
+}
+
+export function linkForPath(pathname: string): NavLink | undefined {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
-  for (const g of NAV) for (const l of g.links) if (l.path === path) return l.permission
-  return undefined
+  return NAV.flatMap((g) => g.links).find((l) => l.path === path)
 }

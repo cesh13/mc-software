@@ -8,6 +8,7 @@ import { authClient } from '@/lib/auth-client'
 import { selectEmpresa, useEmpresa } from '@/lib/empresa'
 import { useCurrentUser } from '@/lib/session'
 import { useWorkPeriod } from '@/lib/work-period'
+import { HelpMenu } from './help/HelpPanel'
 import { Select } from './ui/form'
 
 // Empresa, working month and user — always visible, like the legacy status bar.
@@ -51,6 +52,7 @@ export default function TopBar() {
         </span>
       </div>
       <div className="flex items-center gap-3 text-sm text-gray-600">
+        <HelpMenu />
         {user && (
           <span>
             {user.name}
