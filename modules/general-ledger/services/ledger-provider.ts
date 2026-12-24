@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { newId, nowIso, type LedgerPosting, type ServiceContext } from '@accounting/shared/server'
 import { isIsoDate, periodLabel, type EntryRef, type PostEntryRequest } from '@accounting/shared'
 import { glJournalEntries as e, glJournalLines as l } from '../schema.js'
@@ -86,6 +86,10 @@ export function ledgerProvider(s: ServiceContext): LedgerPosting {
       return balancesAt(ctx, accountIds, at)
     },
     lines: (entryId) => entryLinesOf(ctx, entryId),
+    entry: (entryId) => {
+      const row = ctx.db.select().from(e).where(and(eq(e.id, entryId), eq(e.empresaId, ctx.empresaId))).get()
+      return row ? refOf(ctx, row) : null
+    },
     movements: (accountIds, from, to) => {
       if (!isIsoDate(from) || !isIsoDate(to)) throw contractError('Fecha inválida (AAAA-MM-DD).', 400, 'invalid_date')
       return accountMovements(ctx, accountIds, from, to)

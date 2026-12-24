@@ -61,6 +61,8 @@ export interface LedgerPosting {
   balances(accountIds: string[], at: string): Map<string, Money>
   // Read only: lines of one entry of the empresa, voided ones included.
   lines(entryId: string): LedgerEntryLine[]
+  // Read only: the entry itself, whoever made it; null when it is not of the empresa.
+  entry(entryId: string): EntryRef | null
   // Read only: lines posted to some accounts between two days (inclusive), in date order.
   movements(accountIds: string[], from: string, to: string): LedgerMovementLine[]
 }
