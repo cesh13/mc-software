@@ -58,7 +58,9 @@ function figures(ctx: FaCtx, code: string, r: Row) {
   const flagged = str(r['activod']) !== '2'
   const depreciable = flagged && months > 0 && toDepreciate.gt(0)
   if (flagged && !depreciable) issue(ctx, 'sin_vida_util', code)
-  const values = { cost: toMoney(total), salvage: toMoney(total.minus(toDepreciate)), life: months > 0 ? months : null, depreciable }
+  // Nothing to depreciate (land): no residual, which would otherwise equal the cost.
+  const salvage = toDepreciate.isZero() ? toDepreciate : total.minus(toDepreciate)
+  const values = { cost: toMoney(total), salvage: toMoney(salvage), life: months > 0 ? months : null, depreciable }
   if (values.life) {
     const monthly = monthlyDepreciation({
       cost: values.cost, salvage: values.salvage, lifeMonths: values.life, anchorAccumulated: '0.00', anchorInstallments: 0,

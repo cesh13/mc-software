@@ -1,3 +1,4 @@
+import { activoFijoHelp } from './activo-fijo'
 import { administracionHelp } from './administracion'
 import { contabilidadHelp } from './contabilidad'
 import { inventarioHelp } from './inventario'
@@ -11,6 +12,7 @@ export const SCREEN_HELP: ScreenHelp[] = [
   ...contabilidadHelp,
   ...tercerosHelp,
   ...inventarioHelp,
+  ...activoFijoHelp,
   ...administracionHelp,
 ]
 

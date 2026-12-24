@@ -12,6 +12,7 @@ export const manifest: ModuleManifest = {
   dependsOn: ['chart-of-accounts', 'general-ledger', 'parties'],
   navItems: [{ label: 'Activo fijo', path: '/activo-fijo/activos', icon: 'Building2' }],
   permissions: FA_PERMISSIONS,
+  attachments: [{ entity: 'fa.asset', label: 'Activo fijo', view: 'fa.asset.view', edit: 'fa.asset.manage' }],
   settings: [
     {
       namespace: FA_NAMESPACE, key: 'entryTypeId',
