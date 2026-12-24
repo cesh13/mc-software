@@ -1,0 +1,67 @@
+import { and, eq } from 'drizzle-orm'
+import type { z } from 'zod'
+import type { saleVoidInput } from '@accounting/shared'
+import { nowIso } from '@accounting/shared/server'
+import { salDocuments as d } from '../schema.js'
+import { auditIn, dteOf, fail, inTx, ledgerOf, localNow, periodsOf, receivablesOf, SOURCE, stockOf, taxBooksOf, type Ctx } from '../lib/context.js'
+import { bookOf } from './books.js'
+import { documentRow } from './notes.js'
+
+// The reversal is dated the day of the document while its month is open; otherwise
+// today, so a closed month does not change.
+function voidDate(ctx: Ctx, date: string): string {
+  const today = localNow().date
+  try {
+    periodsOf(ctx).assertOpen(date, ['sales', 'gl', 'inventory'])
+    return date
+  } catch {
+    periodsOf(ctx).assertOpen(today, ['sales'])
+    return today
+  }
+}
+
+// Undoes everything the document caused. All or nothing: a check that fails at the
+// end leaves nothing half reversed (unlike INV64 §9.2).
+export function voidDocument(ctx: Ctx, id: string, v: z.output<typeof saleVoidInput>): void {
+  const doc = documentRow(ctx, id)
+  if (doc.status !== 'emitido') throw fail('El documento ya está anulado.', 'already_void')
+  const notes = ctx.db.select({ number: d.number }).from(d)
+    .where(and(eq(d.empresaId, ctx.empresaId), eq(d.originalId, id), eq(d.status, 'emitido'))).all()
+  if (notes.length) throw fail(`El documento tiene notas vigentes (${notes.map((n) => n.number).join(', ')}). Anúlelas primero.`, 'has_notes')
+  const replacement = v.replacementId ? documentRow(ctx, v.replacementId) : null
+  if (replacement?.id === id) throw fail('Un documento no se reemplaza a sí mismo.', 'replacement_invalid', 400)
+  const ref = { source: SOURCE, sourceRef: id }
+  inTx(ctx, (tx) => {
+    const date = voidDate(tx, doc.date)
+    receivablesOf(tx)?.voidCharge(ref, { date, reason: v.reason })
+    if (stockOf(tx).find(ref)) stockOf(tx).reverse(ref, { date, reason: v.reason })
+    if (doc.entryId) ledgerOf(tx).void(ref, { date, reason: v.reason })
+    const dte = dteOf(tx)
+    const state = dte?.status(ref)?.state
+    if (dte && state === 'aceptado') {
+      dte.requestInvalidation(ref, {
+        kind: v.kind, reason: v.reason, requester: v.requester ?? null, replacement: replacement && { source: SOURCE, sourceRef: replacement.id },
+      })
+    } else if (dte && state) dte.discard(ref, v.reason)
+    // A document Hacienda never accepted did not exist for the books.
+    const unsent = !!state && state !== 'aceptado'
+    taxBooksOf(tx)?.void({ sourceModule: SOURCE, sourceRef: id, book: bookOf(doc.type) }, v.reason, unsent ? 'error' : 'anulado')
+    const now = nowIso()
+    tx.db.update(d).set({ status: 'anulado', voidReason: v.reason, voidedAt: now, voidedBy: tx.userId, updatedAt: now }).where(eq(d.id, id)).run()
+    auditIn(tx, 'anular', 'venta', id, { number: doc.number, reason: v.reason, kind: v.kind, date })
+  })
+}
+
+// After the commit: Hacienda answers or the queue goes on alone. A network problem
+// never undoes a sale already saved.
+export async function sendToHacienda(ctx: Ctx, id: string): Promise<void> {
+  const dte = dteOf(ctx)
+  const ref = { source: SOURCE, sourceRef: id }
+  const state = dte?.status(ref)?.state
+  if (!dte || (state !== 'pendiente' && state !== 'invalidacion_pendiente')) return
+  try {
+    await dte.transmit(ref)
+  } catch (e) {
+    console.warn('[ventas] envío a Hacienda pendiente:', e instanceof Error ? e.message : e)
+  }
+}
