@@ -25,3 +25,9 @@ export function useModuleMutation<V, R = unknown>(fn: (v: V) => Promise<R>) {
   const qc = useQueryClient()
   return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries() })
 }
+
+// Whether another module is active in this empresa: some screens offer more with it.
+export function useModuleEnabled(id: string): boolean {
+  const { data } = useQuery<{ id: string; isEnabled: boolean }[]>({ queryKey: ['modules'], queryFn: () => apiFetch('/api/modules') })
+  return !!data?.some((m) => m.id === id && m.isEnabled)
+}

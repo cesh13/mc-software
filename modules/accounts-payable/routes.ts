@@ -12,7 +12,7 @@ const ctxOf = contextFor('accounts-payable')
 const router = new Hono<ModuleEnv>()
 
 router.route('/document-types', catalogRouter('accounts-payable', documentTypes, apDocumentTypeInput, 'ap.config'))
-router.get('/suppliers', requirePermission('ap.config.view'), (c) => c.json(listSuppliers(ctxOf(c))))
+router.get('/suppliers', requirePermission('ap.document.view'), (c) => c.json(listSuppliers(ctxOf(c))))
 router.put('/suppliers/:partyId', requirePermission('ap.supplier.manage'), async (c) =>
   c.json(saveTerms(ctxOf(c), c.req.param('partyId'), supplierTermsInput.parse(await readJson(c)))))
 router.route('/documents', documents)

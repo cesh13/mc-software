@@ -33,6 +33,7 @@ export const manifest: ModuleManifest = {
       [30, 60, 90, 120]),
   ],
   consumes: { required: ['periods', 'sequences', 'settings', 'ledger'], optional: ['parties', 'stock', 'taxBooks'] },
+  attachments: [{ entity: 'ap.document', label: 'Comprobante de compra', view: 'ap.document.view', edit: 'ap.document.edit' }],
   // contratos.md §4: how banking pays supplier documents.
   provides: {
     payables: async () => (await import('./services/payables-provider.js')).payablesProvider as ServiceFactory,
