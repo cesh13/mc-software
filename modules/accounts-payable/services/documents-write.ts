@@ -130,9 +130,10 @@ export function createDocument(ctx: Ctx, input: Input): string {
 // Why a document cannot be modified, or null. One place for the screen and the writes.
 export function lockedReason(ctx: Ctx, doc: DocRow): { message: string; code: string } | null {
   if (doc.status !== 'open') return { message: 'El comprobante está anulado.', code: 'document_voided' }
-  if (doc.provisionId) return { message: 'El comprobante ya está provisionado: anule la provisión para modificarlo.', code: 'document_posted' }
   const live = liveMovements(ctx, doc.id)
   if (live.payments || live.notes) return { message: 'El comprobante tiene abonos o notas aplicadas.', code: 'document_has_movements' }
+  // Last: voiding a posted document is allowed, with movements it is not.
+  if (doc.provisionId) return { message: 'El comprobante ya está provisionado: anule la provisión para modificarlo.', code: 'document_posted' }
   return null
 }
 
