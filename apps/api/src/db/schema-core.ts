@@ -214,3 +214,30 @@ export const coreMigrationDecisions = sqliteTable('core_migration_decisions', {
   decidedBy: text('decided_by').notNull(),
   decidedAt: text('decided_at').notNull(),
 })
+
+// Attached and generated files (docs/sistema/exportaciones.md §2). The content is
+// on disk, encrypted with a key of its own that lives only here.
+export const coreFiles = sqliteTable(
+  'core_files',
+  {
+    id: text('id').primaryKey(),
+    empresaId: text('empresa_id')
+      .notNull()
+      .references(() => coreEmpresas.id),
+    entity: text('entity').notNull(),
+    entityId: text('entity_id').notNull(),
+    name: text('name').notNull(),
+    mime: text('mime').notNull(),
+    size: integer('size').notNull(),
+    sha256: text('sha256').notNull(),
+    // Relative to the files folder.
+    path: text('path').notNull(),
+    fileKey: text('file_key').notNull(),
+    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+    createdBy: text('created_by').notNull(),
+    createdAt: text('created_at').notNull(),
+    voidedBy: text('voided_by'),
+    voidedAt: text('voided_at'),
+  },
+  (t) => [index('core_files_entity_idx').on(t.empresaId, t.entity, t.entityId)],
+)
