@@ -41,7 +41,7 @@ export function TemplateStatement({ data, detail }: { data: StatementReport; det
             : (
               <Fragment key={l.key}>
                 <tr className={l.kind === 'total' ? totalRowClass : rowClass}>
-                  <Td className={cx(l.kind === 'cuentas' && detail && 'font-semibold')}>{l.label}</Td>
+                  <Td className={cx('min-w-[13rem]', l.kind === 'cuentas' && detail && 'font-semibold')}>{l.label}</Td>
                   {l.amounts.map((a, i) => (
                     <Fragment key={i}>
                       <MoneyTd value={a} showZero bold={l.kind === 'total' || detail} />
