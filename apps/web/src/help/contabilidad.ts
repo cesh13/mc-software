@@ -47,6 +47,10 @@ const pantallas: ScreenHelp[] = [
         note: 'Es útil para las partidas que se repiten cada mes, como alquileres o depreciación.',
       },
       {
+        title: 'Adjuntar la factura o el recibo',
+        steps: ['Abra la partida y baje hasta **Adjuntos**.', 'Presione **Adjuntar archivo** y elija uno o varios: PDF, fotos, Excel o Word, hasta 15 MB cada uno.', 'Para verlo después, haga clic en su nombre y se descarga.'],
+      },
+      {
         title: 'Anular una partida',
         steps: ['Abra la partida y presione **Anular** (`F8`).', 'Confirme. La partida deja de sumar en los saldos y conserva su número.'],
         note: 'No se borra: sigue visible en Buscar con **Ver anuladas** y su número no se vuelve a usar.',

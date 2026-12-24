@@ -4,12 +4,12 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { openDatabase } from './db/client.js'
 import { runPlatformMigrations } from './db/migrate.js'
-import { initAuth, getAuth } from './lib/auth.js'
+import { PUBLIC_AUTH_PATHS, initAuth, getAuth } from './lib/auth.js'
 import { registerCoreServices } from './core/index.js'
 import { loadModules } from './lib/module-loader.js'
 import type { ModuleManifest } from '@accounting/shared'
 import { handleError, type PlatformDeps } from './middleware/module-context.js'
-import { sessionUser } from './middleware/auth.js'
+import { currentSession, sessionUser } from './middleware/auth.js'
 import { getDb } from './db/client.js'
 import { createEmpresasRoute } from './routes/empresas.js'
 import { createEmpresaProfileRoute } from './routes/empresa-profile.js'
@@ -24,6 +24,7 @@ import { createMigrationRoute } from './routes/migration.js'
 import { createPermissionsRoute } from './routes/permissions.js'
 import { createEmpresaSettingsRoute } from './routes/empresa-settings.js'
 import { createEmpresaModulesRoute } from './routes/empresa-modules.js'
+import { createAccountRoute } from './routes/account.js'
 import { createUsersRoute } from './routes/users.js'
 import appSettings from './routes/app-settings.js'
 
@@ -56,6 +57,7 @@ export async function start(opts: { manifests?: ModuleManifest[] } = {}) {
   app.route('/api/setup', setup)
   app.route('/api/modules', modulesRoute)
   app.route('/api/users', createUsersRoute(deps))
+  app.route('/api/account', createAccountRoute(deps, { resolveSession: currentSession }))
   app.route('/api/permissions', createPermissionsRoute(deps))
   app.route('/api/migration', createMigrationRoute(deps))
   app.route('/api/empresa-settings', createEmpresaSettingsRoute(deps))
@@ -66,8 +68,9 @@ export async function start(opts: { manifests?: ModuleManifest[] } = {}) {
   app.route('/api/exports', createExportsRoute(deps))
   app.route('/api/files', createFilesRoute(deps))
 
-  // Better Auth handles /api/auth/* itself
-  app.on(['GET', 'POST'], '/api/auth/*', (c) => getAuth().handler(c.req.raw))
+  // Better Auth handles sign-in, sign-out and the session itself
+  app.on(['GET', 'POST'], '/api/auth/*', (c) =>
+    PUBLIC_AUTH_PATHS.has(c.req.path) ? getAuth().handler(c.req.raw) : c.json({ error: 'No disponible.' }, 404))
 
   // 5. Load enabled modules (their migrations → routes) in dependency order
   const { loaded, catalog } = await loadModules(app, deps, { manifests: opts.manifests, registerCore: registerCoreServices })
