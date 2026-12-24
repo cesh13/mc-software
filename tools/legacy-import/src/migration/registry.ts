@@ -6,6 +6,8 @@ import { ImportRefusedError } from '../contac/empresa.js'
 import { checkContacParity } from '../contac/parity.js'
 import type { SqlHandle } from '../contac/types.js'
 import { importParties } from '../parties/import.js'
+import { importInventory } from '../inventory/import.js'
+import { inventoryFindings } from './inventory-findings.js'
 import { contacFindings, partiesFindings } from './findings.js'
 
 export type RunOptions = { root: string; siglas?: string; replace?: boolean; userId?: string; now?: string }
@@ -59,6 +61,24 @@ export const IMPORTERS: LegacyImporter[] = [
       return {
         counts: { filas_leidas: report.rowsRead, ya_importadas: report.rowsAlreadyImported, ...report.counts, uniones: report.mergesSummary.total },
         findings: partiesFindings(report),
+      }
+    },
+  },
+  {
+    // Accounts and suppliers come from the two before it.
+    id: 'inventory', label: 'Inventario', dependsOn: ['contac', 'parties'], modules: ['INV64'],
+    run(db, opts) {
+      try {
+        const report = importInventory(db, { sourceRoot: opts.root, siglas: opts.siglas, replace: opts.replace, userId: opts.userId, now: opts.now })
+        return { counts: report.counts, findings: inventoryFindings(report) }
+      } catch (err) {
+        if (!(err instanceof ImportRefusedError)) throw err
+        return {
+          counts: {}, findings: [{
+            key: 'inventory:no_se_puede_importar', severity: 'bloquea', title: 'El inventario ya tiene datos que chocan con la importación',
+            count: 1, samples: [err.message], recommendation: 'Resuelva lo que indica el mensaje y repita la prueba.',
+          }],
+        }
       }
     },
   },
