@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { amountInWords } from '@accounting/shared'
 import { assertCode, ok, setup, today } from '../sales/helpers.js'
 import { fakeCertificate, hacienda, readSigned } from './hacienda.js'
 import { invalidationDeadline } from '../../../../modules/dte/services/deadline.js'
-import { amountInWords } from '../../../../modules/dte/lib/words.js'
 
 const sentTo = (w: { state: { calls: { path: string; body: any }[] } }, path: string) => w.state.calls.filter((c) => c.path === path)
 const RECEPTION = '/fesv/recepciondte'

@@ -1,6 +1,7 @@
 // Sales documents (module sales, docs/sistema/modulos-y-orden.md §3.1). Browser-safe.
 import { Decimal } from 'decimal.js'
 import { z } from 'zod'
+import type { DteStatus } from './dte.js'
 import { addMoney, subMoney, toMoney, type Money } from './money.js'
 import { isIsoDate } from './period.js'
 import { percentOf, saleTaxes, splitGross, type TaxRates } from './tax-calc.js'
@@ -240,6 +241,8 @@ export type SaleDocument = SaleSummary & SaleTotals & {
   seriesId: string; time: string; customer: SaleCustomer; warehouseId: string | null; salespersonId: string | null; purchaseOrder: string | null
   paymentCode: string; paymentRef: string | null; notes: string | null; originalId: string | null; originalNumber: string | null
   reason: CreditReason | null; entryId: string | null; voidReason: string | null; voidedAt: string | null
+  // The electronic document; null when the empresa does not use them.
+  dte: DteStatus | null
   totalCost?: Money; createdAt: string; lines: SaleLine[]; related: SaleSummary[]
 }
 export type SaleReportRow = { key: string; label: string; count: number; taxable: Money; exempt: Money; vat: Money; total: Money; cost?: Money; profit?: Money }

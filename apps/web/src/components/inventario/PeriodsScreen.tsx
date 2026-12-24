@@ -17,15 +17,18 @@ type Row = { period: string; status: 'open' | 'closed' | 'filed'; closedAt: stri
 
 // Cierre de mes de inventario (área 'inventory' de core_periods). Un mes cerrado
 // no admite movimientos; reabrirlo pide motivo y queda en la bitácora.
-export function PeriodsScreen() {
+// Other modules pass their own area.
+export function PeriodsScreen({ api = INV_API, permission = 'inv.period', name = 'inventario', what = 'movimientos' }: {
+  api?: string; permission?: string; name?: string; what?: string
+}) {
   const { empresa } = useEmpresa()
   const { can } = usePermissions()
   const [year, setYear] = useState(String(new Date().getFullYear()))
   const [reason, setReason] = useState('')
   const [ask, setAsk] = useState<{ period: string; close: boolean } | null>(null)
-  const list = useQuery<Row[]>({ queryKey: invKey(empresa.id, 'periods', year), queryFn: () => apiFetch(`${INV_API}/periods${qs({ year })}`) })
+  const list = useQuery<Row[]>({ queryKey: invKey(empresa.id, 'periods', api, year), queryFn: () => apiFetch(`${api}/periods${qs({ year })}`) })
   const act = useInvMutation((v: { period: string; close: boolean }) =>
-    apiFetch(`${INV_API}/periods/${v.period}/${v.close ? 'close' : 'reopen'}`, { json: v.close ? {} : { reason } }))
+    apiFetch(`${api}/periods/${v.period}/${v.close ? 'close' : 'reopen'}`, { json: v.close ? {} : { reason } }))
   const open = (period: string, close: boolean) => {
     act.reset()
     setReason('')
@@ -43,7 +46,7 @@ export function PeriodsScreen() {
   const years = Array.from({ length: 8 }, (_, k) => String(new Date().getFullYear() - k))
   return (
     <div>
-      <PageHeader title="Cierre de mes de inventario" subtitle={empresa.name} />
+      <PageHeader title={`Cierre de mes de ${name}`} subtitle={empresa.name} />
       <div className="mb-3 flex flex-wrap items-end gap-3">
         <Field label="Año">
           <Select value={year} onChange={(e) => setYear(e.target.value)}>{years.map((y) => <option key={y}>{y}</option>)}</Select>
@@ -61,10 +64,10 @@ export function PeriodsScreen() {
                 <Td>{r.status === 'open' ? 'Abierto' : 'Cerrado'}</Td>
                 <Td>{formatDate(r.closedAt)}</Td>
                 <Td className="text-right">
-                  {r.status === 'open' && can('inv.period.close') && (
+                  {r.status === 'open' && can(`${permission}.close`) && (
                     <Button size="sm" disabled={act.isPending} onClick={() => open(r.period, true)}>Cerrar</Button>
                   )}
-                  {r.status === 'closed' && can('inv.period.reopen') && (
+                  {r.status === 'closed' && can(`${permission}.reopen`) && (
                     <Button size="sm" disabled={act.isPending} onClick={() => open(r.period, false)}>Reabrir</Button>
                   )}
                 </Td>
@@ -75,13 +78,13 @@ export function PeriodsScreen() {
       )}
       <ConfirmDialog
         open={ask !== null}
-        title={ask?.close ? 'Cerrar mes de inventario' : 'Reabrir mes de inventario'}
+        title={ask?.close ? `Cerrar mes de ${name}` : `Reabrir mes de ${name}`}
         confirmLabel={ask?.close ? 'Cerrar mes' : 'Reabrir mes'}
         message={
           <>
             {ask?.close
-              ? `¿Desea cerrar ${periodLabel(ask.period)}? En un mes cerrado no se pueden grabar movimientos.`
-              : `¿Desea reabrir ${ask ? periodLabel(ask.period) : ''}? Se podrán grabar movimientos de ese mes otra vez.`}
+              ? `¿Desea cerrar ${periodLabel(ask.period)}? En un mes cerrado no se pueden grabar ${what}.`
+              : `¿Desea reabrir ${ask ? periodLabel(ask.period) : ''}? Se podrán grabar ${what} de ese mes otra vez.`}
             {ask && !ask.close && (
               <label className="mt-3 block text-sm">
                 Motivo (obligatorio, queda en la bitácora)

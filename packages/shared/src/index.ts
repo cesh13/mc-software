@@ -1,6 +1,7 @@
 export type { JobDef, ModuleManifest, NavItem } from './manifest.js'
 export * from './roles.js'
 export * from './money.js'
+export * from './words.js'
 export * from './period.js'
 export * from './coa.js'
 export * from './gl.js'

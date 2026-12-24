@@ -1,9 +1,8 @@
 import { Decimal } from 'decimal.js'
 import {
-  subMoney, toMoney, type DteAddress, type DteIssueRequest, type DteReceptor, type DteType, type EmpresaProfile, type Money,
+  amountInWords, subMoney, toMoney, type DteAddress, type DteIssueRequest, type DteReceptor, type DteType, type EmpresaProfile, type Money,
 } from '@accounting/shared'
 import { mhName } from '@accounting/shared/server'
-import { amountInWords } from '../lib/words.js'
 
 export const VERSIONS: Record<DteType, number> = { '01': 2, '03': 4, '05': 4, '06': 4, '11': 3 }
 

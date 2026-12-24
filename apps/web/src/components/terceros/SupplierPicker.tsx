@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import type { Party } from '@accounting/shared'
+import type { Party, PartyRole } from '@accounting/shared'
 import { useDebounced } from '@/lib/use-debounced'
 import { inputClass } from '@/components/ui/form'
 import { cx } from '@/components/ui/button'
@@ -12,11 +12,17 @@ import { useParties, usePartySearch } from './use-parties'
 export type SupplierValue = { text: string; party: Party | null }
 export const noSupplier: SupplierValue = { text: '', party: null }
 
-const filterOf = (q: string) => ({ q: q || undefined, role: 'supplier' as const, limit: 20 })
+const filterOf = (role: PartyRole, q: string) => ({ q: q || undefined, role, limit: 20 })
 
-// Supplier lookup by code, name, NRC or NIT, with the keys of AccountPicker:
+const NOUN = { supplier: 'Proveedor', customer: 'Cliente' }
+
+export const CustomerPicker = (p: PickerProps) => <SupplierPicker {...p} role="customer" />
+
+type PickerProps = { value: SupplierValue; onChange: (v: SupplierValue) => void; autoFocus?: boolean; placeholder?: string }
+
+// Supplier (or customer) lookup by code, name, NRC or NIT, with the keys of AccountPicker:
 // arrows and Enter pick, Esc closes the list, leaving the field picks an exact code.
-export function SupplierPicker({ value, onChange }: { value: SupplierValue; onChange: (v: SupplierValue) => void }) {
+export function SupplierPicker({ value, onChange, autoFocus, placeholder, role = 'supplier' }: PickerProps & { role?: PartyRole }) {
   const listId = useId()
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
@@ -25,7 +31,7 @@ export function SupplierPicker({ value, onChange }: { value: SupplierValue; onCh
   const search = usePartySearch()
   const typed = value.text.trim()
   const q = useDebounced(typed)
-  const list = useParties(filterOf(value.party ? '' : q), open)
+  const list = useParties(filterOf(role, value.party ? '' : q), open)
   // Rows of an older text must not be pickable with Enter.
   const settled = q === typed && !list.isPlaceholderData
   const matches = open ? list.data?.items ?? [] : []
@@ -44,7 +50,7 @@ export function SupplierPicker({ value, onChange }: { value: SupplierValue; onCh
     if (!typed || value.party) return
     try {
       const code = typed.toLowerCase()
-      const hit = (await search(filterOf(typed))).items.find((p) => p.code.toLowerCase() === code)
+      const hit = (await search(filterOf(role, typed))).items.find((p) => p.code.toLowerCase() === code)
       if (hit && latest.current.trim() === typed) pick(hit)
     } catch {
       // The text stays unresolved and the hint below asks to pick one.
@@ -73,7 +79,8 @@ export function SupplierPicker({ value, onChange }: { value: SupplierValue; onCh
     <div className="relative">
       <input
         role="combobox"
-        aria-label="Proveedor"
+        aria-label={NOUN[role]}
+        autoFocus={autoFocus}
         aria-expanded={open}
         aria-controls={listId}
         aria-autocomplete="list"
@@ -81,7 +88,7 @@ export function SupplierPicker({ value, onChange }: { value: SupplierValue; onCh
         className={inputClass}
         value={value.text}
         autoComplete="off"
-        placeholder="Código, nombre, NRC o NIT"
+        placeholder={placeholder ?? 'Código, nombre, NRC o NIT'}
         onChange={(e) => {
           setActive(0)
           setOpen(true)
@@ -91,7 +98,7 @@ export function SupplierPicker({ value, onChange }: { value: SupplierValue; onCh
         onBlur={() => void resolveExact()}
       />
       <p className={cx('mt-0.5 min-h-[1rem] truncate text-xs', !value.party && typed && !open ? 'text-red-700' : 'text-gray-600')}>
-        {value.party ? value.party.name : typed && !open ? 'Elija un proveedor de la lista.' : ''}
+        {value.party ? value.party.name : typed && !open ? `Elija un ${NOUN[role].toLowerCase()} de la lista.` : ''}
       </p>
       {open && (
         <ul id={listId} role="listbox" className="absolute left-0 right-0 z-20 mt-0.5 max-h-56 overflow-auto rounded-md border border-gray-300 bg-white py-1 text-sm shadow-lg">

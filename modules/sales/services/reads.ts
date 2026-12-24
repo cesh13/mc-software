@@ -44,6 +44,7 @@ export function getDocument(ctx: Ctx, id: string): SaleDocument {
     originalId: r.originalId, originalNumber: original?.number ?? null, reason: r.reason, entryId: r.entryId, voidReason: r.voidReason,
     voidedAt: r.voidedAt, discount: r.discount, taxable: r.taxable, exempt: r.exempt, nonSubject: r.nonSubject, vatWithheld: r.vatWithheld,
     vatPerceived: r.vatPerceived, freight: r.freight, insurance: r.insurance, createdAt: r.createdAt, lines, related,
+    dte: dteOf(ctx)?.status({ source: SOURCE, sourceRef: id }) ?? null,
     ...(cost ? { totalCost: r.totalCost } : {}),
   }
 }
