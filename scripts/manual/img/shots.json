@@ -198,5 +198,23 @@
    "text": "Crea los ajustes. Hágalo cuando termine de contar."
   }
  ],
- "ayuda-panel": []
+ "ayuda-panel": [],
+ "bancos-documentos": [],
+ "bancos-documentos-nuevo": [],
+ "bancos-conciliacion": [],
+ "bancos-cuentas": [],
+ "bancos-reportes-saldos": [],
+ "cuentas-por-pagar-documentos": [],
+ "cuentas-por-pagar-provision": [],
+ "cuentas-por-pagar-quedan": [],
+ "cuentas-por-pagar-abonos": [],
+ "cuentas-por-pagar-proveedores": [],
+ "cuentas-por-pagar-tipos-comprobante": [],
+ "cuentas-por-pagar-cierre": [],
+ "cuentas-por-pagar-configuracion": [],
+ "cuentas-por-pagar-reportes-antiguedad": [],
+ "cuentas-por-pagar-reportes-estado-cuenta": [],
+ "cuentas-por-pagar-reportes-programacion": [],
+ "cuentas-por-pagar-reportes-saldos-contables": [],
+ "cuentas-por-pagar-documentos-nuevo": []
 }

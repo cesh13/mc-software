@@ -7,7 +7,7 @@ const field = (page: Page, label: string) => page.locator('label', { hasText: ne
 
 async function supplier(page: Page, code: string) {
   await page.getByRole('combobox', { name: 'Proveedor' }).fill(code)
-  await page.locator('li[role=option]').first().click()
+  await page.locator('li[role=option]', { hasText: code }).click()
 }
 
 // Steps before the picture, by name. With `path`, an extra picture that is not a menu option.
