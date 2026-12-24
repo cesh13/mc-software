@@ -12,5 +12,8 @@ export const COUNT_LABELS: Record<string, string> = {
   fa_categories: 'Clasificaciones de activos', fa_locations: 'Áreas de activos', fa_custodians: 'Responsables de activos',
   fa_assets: 'Activos', fa_depreciation_runs: 'Meses depreciados', fa_depreciation_lines: 'Cuotas de depreciación',
   partidas_enlazadas: 'Partidas enlazadas',
+  inv_warehouses: 'Bodegas', inv_groups: 'Grupos de productos', inv_items: 'Productos', inv_movement_types: 'Tipos de movimiento',
+  inv_documents: 'Documentos de inventario', inv_movements: 'Movimientos de inventario', meses_cerrados: 'Meses de inventario cerrados',
+  productos_existentes: 'Productos que ya existían', documentos_ya_importados: 'Documentos ya importados',
 }
 export const countLabel = (key: string) => COUNT_LABELS[key] ?? key

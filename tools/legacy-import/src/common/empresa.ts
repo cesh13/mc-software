@@ -2,7 +2,7 @@ import type { SqlHandle } from '../contac/types.js'
 
 export type EmpresaRow = { id: string; siglas: string }
 
-// Empresa an importer writes to: the one asked for, else the only active one.
+// Empresa an importer writes to: the one asked for, or the only active one.
 export function resolveEmpresa(db: SqlHandle, o: { empresaId?: string; siglas?: string }): EmpresaRow {
   if (o.empresaId || o.siglas) {
     const row = (o.empresaId

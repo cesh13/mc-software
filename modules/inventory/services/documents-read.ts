@@ -17,6 +17,7 @@ const header = {
   number: d.number, date: d.date, warehouseId: d.warehouseId, warehouseCode: w.code,
   destWarehouseId: d.destWarehouseId, destWarehouseCode: dw.code, partyId: d.partyId, partyName: p.name,
   reference: d.reference, notes: d.notes, status: d.status, totalCost: d.totalCost, voidReason: d.voidReason, source: d.source,
+  imported: sql<number>`${d.legacyKey} is not null`.mapWith(Boolean),
 }
 
 function base(ctx: Ctx) {

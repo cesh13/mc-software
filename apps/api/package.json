@@ -14,6 +14,7 @@
     "legacy:import": "tsx src/cli/import-contac.ts",
     "legacy:import-parties": "tsx src/cli/import-parties.ts",
     "legacy:import-fixed-assets": "tsx src/cli/import-fixed-assets.ts",
+    "legacy:import-inventory": "tsx src/cli/import-inventory.ts",
     "type-check:tests": "tsc -p tsconfig.test.json"
   },
   "dependencies": {
