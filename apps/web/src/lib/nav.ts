@@ -27,6 +27,7 @@ export const NAV: NavGroup[] = [
       { label: 'Libro diario', path: '/contabilidad/reportes/diario', permission: 'gl.report.view' },
       { label: 'Balance general', path: '/contabilidad/reportes/balance-general', permission: 'gl.report.view' },
       { label: 'Estado de resultados', path: '/contabilidad/reportes/estado-resultados', permission: 'gl.report.view' },
+      { label: 'Formatos de resultados', path: '/contabilidad/reportes/formatos-resultados', permission: 'gl.report.view' },
       { label: 'Balances comparativos', path: '/contabilidad/reportes/comparativos', permission: 'gl.report.view' },
       { label: 'Saldos por centro de costo', path: '/contabilidad/reportes/saldos-centro-costo', permission: 'gl.report.view' },
       { label: 'Presupuesto contra real', path: '/contabilidad/reportes/presupuesto', permission: 'gl.report.view' },

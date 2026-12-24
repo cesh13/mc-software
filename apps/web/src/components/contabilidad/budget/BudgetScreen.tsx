@@ -10,8 +10,10 @@ import { openPrintPreview } from '@/lib/print'
 import { useWorkPeriod } from '@/lib/work-period'
 import { Button, cx } from '@/components/ui/button'
 import { Alert, ConfirmDialog, Loading, PageHeader } from '@/components/ui/feedback'
+import { ExportButtons } from '@/components/ui/export-buttons'
 import { MoneyTd, Table, Td, Th, rowClass, selectedRowClass } from '@/components/ui/table'
 import { ActionToolbar } from '@/components/ui/toolbar'
+import { budgetDoc } from '../reports/export-docs-analysis'
 import { PrintHeader, totalRowClass } from '../reports/ReportFrame'
 import { BudgetCopyDialog } from './BudgetCopyDialog'
 import { BudgetRowDialog } from './BudgetRowDialog'
@@ -42,7 +44,12 @@ export function BudgetScreen() {
       <PageHeader
         title={title}
         subtitle={data ? `${empresa.name} · ${data.fiscalYear.name} (${periodLabel(data.fiscalYear.startPeriod)} a ${periodLabel(data.fiscalYear.endPeriod)})` : empresa.name}
-        actions={manage && <Button onClick={() => setOpen({ kind: 'copy' })}>Copiar de otro año</Button>}
+        actions={
+          <>
+            {manage && <Button onClick={() => setOpen({ kind: 'copy' })}>Copiar de otro año</Button>}
+            {can('gl.report.export') && <ExportButtons doc={data?.rows.length ? () => budgetDoc(data, title) : null} />}
+          </>
+        }
       />
       <div className="mb-3 flex flex-wrap items-center gap-3 print:hidden">
         <div className="flex items-center gap-1" role="group" aria-label="Ejercicio">

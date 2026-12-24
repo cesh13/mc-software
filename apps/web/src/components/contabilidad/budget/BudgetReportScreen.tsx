@@ -12,6 +12,7 @@ import { Alert } from '@/components/ui/feedback'
 import { Checkbox, Field, Select } from '@/components/ui/form'
 import { MoneyTd, Table, Td, Th, rowClass } from '@/components/ui/table'
 import { useFiscalYearOf, useReport } from '../reports/api'
+import { budgetReportDoc } from '../reports/export-docs-analysis'
 import { CostCenterSelect, LevelSelect, indentStyle } from '../reports/params'
 import { ReportFrame, totalRowClass } from '../reports/ReportFrame'
 
@@ -31,10 +32,13 @@ export function BudgetReportScreen() {
   const keep = (r: BudgetAmounts) => !onlyBudgeted || r.annual !== '0.00'
   const noBudget = data && data.sections.every((s) => s.rows.every((r) => r.annual === '0.00'))
 
+  const range = from ? `De ${periodLabel(from)} a ${periodLabel(to)}` : ''
+
   return (
     <ReportFrame
       title="Presupuesto contra real"
-      range={from ? `De ${periodLabel(from)} a ${periodLabel(to)}` : ''}
+      range={range}
+      exportDoc={data ? () => budgetReportDoc(data, 'Presupuesto contra real', range, { byGroup: view === 'agrupaciones', level, onlyBudgeted }) : null}
       loading={isLoading || fiscalYear.isLoading}
       error={error ?? fiscalYear.error}
       params={
