@@ -1,7 +1,8 @@
 import { Hono } from 'hono'
-import { accountInput, accountUpdate, recodeAccountInput } from '@accounting/shared'
+import { accountInput, accountUpdate, chartImportInput, recodeAccountInput } from '@accounting/shared'
 import { requirePermission, type ModuleEnv } from '@accounting/shared/server'
 import { createAccount, updateAccount } from '../services/account-commands.js'
+import { importAccounts } from '../services/account-import.js'
 import { recodeAccount } from '../services/account-recode.js'
 import { deactivateAccount, reactivateAccount } from '../services/account-state.js'
 import { getAccount, getAccountByCode, listAccounts } from '../services/accounts.js'
@@ -21,6 +22,11 @@ router.get('/:id', requirePermission('coa.account.view'), (c) => c.json(getAccou
 router.post('/', requirePermission('coa.account.create'), async (c) => {
   const input = accountInput.parse(await readJson(c))
   return c.json(createAccount(c.get('db'), c.get('empresaId'), c.get('audit'), input), 201)
+})
+
+router.post('/import', requirePermission('coa.import.run'), async (c) => {
+  const input = chartImportInput.parse(await readJson(c))
+  return c.json(importAccounts(c.get('db'), c.get('empresaId'), c.get('audit'), input))
 })
 
 router.patch('/:id', requirePermission('coa.account.update'), async (c) => {
