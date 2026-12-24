@@ -1,0 +1,198 @@
+{
+ "entrar": [],
+ "elegir-empresa": [],
+ "inicio": [
+  {
+   "x": 6,
+   "y": 3.6,
+   "title": "Inicio",
+   "text": "Regresa a esta pantalla desde cualquier parte."
+  },
+  {
+   "x": 6,
+   "y": 21.7,
+   "title": "Menú",
+   "text": "Todas las opciones que su usuario puede usar. Presione el título de un grupo para esconderlo o mostrarlo."
+  },
+  {
+   "x": 27,
+   "y": 3.4,
+   "title": "Empresa",
+   "text": "La empresa en la que está trabajando. Si tiene acceso a varias, cámbiela aquí."
+  },
+  {
+   "x": 50.6,
+   "y": 3.4,
+   "title": "Mes de trabajo",
+   "text": "El mes en el que se registran las partidas y los movimientos."
+  },
+  {
+   "x": 73.3,
+   "y": 3.4,
+   "title": "Ayuda",
+   "text": "Explica la pantalla que está viendo."
+  },
+  {
+   "x": 83.3,
+   "y": 3.4,
+   "title": "Su usuario",
+   "text": "Su nombre y su rol. Todo lo que haga queda registrado con este nombre."
+  },
+  {
+   "x": 93.5,
+   "y": 3.4,
+   "title": "Su contraseña",
+   "text": "Aquí la cambia cuando quiera."
+  },
+  {
+   "x": 96.8,
+   "y": 3.4,
+   "title": "Cerrar sesión",
+   "text": "Úselo al terminar, sobre todo si comparte la computadora."
+  }
+ ],
+ "contabilidad-partidas": [
+  {
+   "x": 26.6,
+   "y": 21.3,
+   "title": "Mes",
+   "text": "Mes de trabajo. Las partidas se ven un mes a la vez."
+  },
+  {
+   "x": 27,
+   "y": 29.9,
+   "title": "Barra de botones",
+   "text": "Agregar, buscar, anular, modificar y las demás acciones. Debajo de cada botón está su tecla."
+  },
+  {
+   "x": 27,
+   "y": 37.6,
+   "title": "Encabezado",
+   "text": "Tipo, número, fecha y concepto de la partida."
+  },
+  {
+   "x": 95.1,
+   "y": 40.8,
+   "title": "Estado",
+   "text": "Aplicada, Borrador o Anulada. Solo las aplicadas suman en los saldos."
+  },
+  {
+   "x": 27.1,
+   "y": 56.6,
+   "title": "Líneas",
+   "text": "Las cuentas con su detalle, cargo y abono."
+  },
+  {
+   "x": 27,
+   "y": 73.3,
+   "title": "Totales",
+   "text": "Total de cargos y abonos. La diferencia debe ser cero; si no, se pone en rojo."
+  }
+ ],
+ "contabilidad-consultar-montos": [],
+ "contabilidad-catalogo": [],
+ "contabilidad-tipos-partida": [],
+ "contabilidad-centros-costo": [],
+ "contabilidad-periodos": [],
+ "contabilidad-cierre-anual": [],
+ "contabilidad-reportes-balance-comprobacion": [],
+ "contabilidad-reportes-mayor": [],
+ "contabilidad-reportes-diario": [],
+ "contabilidad-reportes-balance-general": [],
+ "contabilidad-reportes-estado-resultados": [],
+ "contabilidad-reportes-comparativos": [],
+ "contabilidad-reportes-saldos-centro-costo": [],
+ "contabilidad-reportes-descuadradas": [],
+ "contabilidad-reportes-revision-catalogo": [],
+ "terceros": [],
+ "inventario-movimientos": [],
+ "inventario-toma-fisica": [],
+ "inventario-productos": [],
+ "inventario-bodegas": [],
+ "inventario-grupos": [],
+ "inventario-tipos-movimiento": [],
+ "inventario-cierre": [],
+ "inventario-importar": [],
+ "inventario-configuracion": [],
+ "inventario-reportes-existencias": [],
+ "inventario-reportes-kardex": [],
+ "inventario-reportes-valorizacion": [],
+ "empresas": [],
+ "usuarios": [],
+ "settings": [],
+ "bitacora": [],
+ "inventario-movimientos-nuevo": [
+  {
+   "x": 27,
+   "y": 31.7,
+   "title": "Tipo de movimiento",
+   "text": "Decide si es entrada, salida o transferencia. La pantalla cambia según lo que elija."
+  },
+  {
+   "x": 65.5,
+   "y": 31.7,
+   "title": "Bodega",
+   "text": "Dónde entra o de dónde sale el producto."
+  },
+  {
+   "x": 30.2,
+   "y": 69.9,
+   "title": "Producto",
+   "text": "Escriba el código o parte del nombre. Se abre sola la línea siguiente."
+  },
+  {
+   "x": 55,
+   "y": 63.9,
+   "title": "Existencia",
+   "text": "Lo que hay ahora en esa bodega."
+  },
+  {
+   "x": 72.4,
+   "y": 63.9,
+   "title": "Costo unitario",
+   "text": "Solo se pide en las entradas."
+  },
+  {
+   "x": 27,
+   "y": 24.1,
+   "title": "Grabar",
+   "text": "Con F10 se graba y se actualizan la existencia y el costo."
+  }
+ ],
+ "inventario-toma-fisica-hoja": [
+  {
+   "x": 76.6,
+   "y": 36.6,
+   "title": "Existencia",
+   "text": "Lo que dice el sistema a la fecha del conteo."
+  },
+  {
+   "x": 85.3,
+   "y": 36.6,
+   "title": "Contado",
+   "text": "Escriba lo que encontró. Enter baja a la siguiente línea."
+  },
+  {
+   "x": 93.9,
+   "y": 36.6,
+   "title": "Diferencia",
+   "text": "En rojo, lo que falta."
+  },
+  {
+   "x": 46.5,
+   "y": 24.1,
+   "title": "Conteo a ciegas",
+   "text": "Esconde lo que dice el sistema para contar sin guiarse por esa cifra."
+  },
+  {
+   "x": 77.9,
+   "y": 24.1,
+   "title": "Aprobar y ajustar",
+   "text": "Crea los ajustes. Hágalo cuando termine de contar."
+  }
+ ],
+ "ayuda-panel": [],
+ "inventario-reportes-kardex-resumido": [],
+ "inventario-reportes-advertencias": [],
+ "inventario-reportes-vencimientos": []
+}
