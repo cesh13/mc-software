@@ -50,7 +50,7 @@ export function RecordsScreen<T extends Row>(p: {
             imprimir: openPrintPreview,
           }}
         />
-        <Input aria-label="Buscar empleado" placeholder="Código o nombre del empleado" className="w-60" value={text} onChange={(e) => setText(e.target.value)} />
+        <div className="w-60"><Input aria-label="Buscar empleado" placeholder="Código o nombre del empleado" value={text} onChange={(e) => setText(e.target.value)} /></div>
         <Checkbox label="Mostrar anulados" checked={p.inactive} onChange={(e) => p.onInactive(e.target.checked)} />
       </div>
       {p.list.isLoading && <Loading />}

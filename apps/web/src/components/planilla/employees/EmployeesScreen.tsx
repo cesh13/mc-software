@@ -44,11 +44,11 @@ export function EmployeesScreen() {
         onSearch={() => searchRef.current?.focus()}
         filters={
           <>
-            <Input ref={searchRef} aria-label="Buscar empleado" placeholder="Código, nombre o documento" className="w-60" value={text} onChange={(e) => setText(e.target.value)} />
-            <Select aria-label="Departamento" className="w-48" value={department} onChange={(e) => setDepartment(e.target.value)}>
+            <div className="w-60"><Input ref={searchRef} aria-label="Buscar empleado" placeholder="Código, nombre o documento" value={text} onChange={(e) => setText(e.target.value)} /></div>
+            <div className="w-52"><Select aria-label="Departamento" value={department} onChange={(e) => setDepartment(e.target.value)}>
               <option value="">Todos los departamentos</option>
               {(departments.data ?? []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </Select>
+            </Select></div>
           </>
         }
         columns={[
@@ -63,7 +63,7 @@ export function EmployeesScreen() {
               render: (e: Employee) => (e.salary ? `${formatMoney(e.salary)}${e.payType === 'hora' ? ' /h' : ''}` : <span className="text-red-700">sin sueldo</span>),
             },
             {
-              label: 'Cambios', className: 'w-24 print:hidden',
+              label: 'Historial', className: 'w-24 print:hidden',
               render: (e: Employee) => <Button size="sm" aria-label={`Sueldos de ${e.name}`} onClick={() => setSalaryOf(e)}>Sueldos</Button>,
             },
           ] : []),

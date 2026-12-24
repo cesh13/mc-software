@@ -11,6 +11,7 @@ import { Alert, Loading, PageHeader } from '@/components/ui/feedback'
 import { ExportButtons } from '@/components/ui/export-buttons'
 import { ActionToolbar } from '@/components/ui/toolbar'
 import { useRun, useSeesSalaries } from '../use-payroll'
+import { LandscapePage } from '../LandscapePage'
 import { LineDialog } from './LineDialog'
 import { LinesTable } from './LinesTable'
 import { Novelties } from './Novelties'
@@ -46,6 +47,7 @@ export function RunView({ id, onClose }: { id: string; onClose: () => void }) {
       <div className="hidden print:block">
         {print === 'boletas' ? <Payslips run={run} empresaName={empresa.name} /> : (
           <>
+            <LandscapePage />
             <h1 className="text-lg font-semibold">{empresa.name}</h1>
             <p className="mb-3 text-sm">{run.label} · Fecha de pago {formatDate(run.payDate)}{run.status !== 'cerrada' && ' · BORRADOR'}</p>
           </>

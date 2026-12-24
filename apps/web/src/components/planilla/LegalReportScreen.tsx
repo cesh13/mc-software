@@ -9,6 +9,7 @@ import { PeriodInput } from '@/components/ui/date-input'
 import { Alert } from '@/components/ui/feedback'
 import { Field } from '@/components/ui/form'
 import { MoneyTd, Table, Td, Th } from '@/components/ui/table'
+import { LandscapePage } from './LandscapePage'
 import { usePay, useSeesSalaries } from './use-payroll'
 
 const COLUMNS: { key: keyof LegalSummary['totals']; label: string }[] = [
@@ -47,6 +48,7 @@ export function LegalReportScreen() {
       exportDoc={d ? () => legalDoc(d, subtitle) : null}
       filters={<><Field label="Desde el mes"><PeriodInput value={from} onChange={setFrom} /></Field><Field label="Hasta el mes"><PeriodInput value={period} onChange={setPeriod} /></Field></>}
     >
+      <LandscapePage />
       {d && (
         <Table aria-label={TITLE} className="print:text-[10px]">
           <thead><tr><Th className="w-20">Código</Th><Th>Empleado</Th>{COLUMNS.map((c) => <Th key={c.key} className="text-right">{c.label}</Th>)}</tr></thead>

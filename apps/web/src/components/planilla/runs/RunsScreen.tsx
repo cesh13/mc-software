@@ -46,11 +46,11 @@ export function RunsScreen({ type }: { type: RunType }) {
       <PageHeader title={title} subtitle={empresa.name} />
       <div className="mb-3 flex flex-wrap items-end gap-3">
         <ActionToolbar shortcuts={!adding} actions={{ agregar: can('pay.run.capture') ? () => setAdding(true) : undefined }} />
-        <Field label="Año"><Input inputMode="numeric" maxLength={4} className="w-24" value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, ''))} /></Field>
+        <Field label="Año" className="w-24"><Input inputMode="numeric" maxLength={4} value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, ''))} /></Field>
       </div>
       {list.isLoading && <Loading />}
       {list.error != null && <Alert>{errorMessage(list.error)}</Alert>}
-      {list.data && rows.length === 0 && <p className="py-6 text-sm text-gray-500">{empty} {can('pay.run.capture') && 'Use Agregar para generar la primera.'}</p>}
+      {list.data && rows.length === 0 && <p className="py-6 text-sm text-gray-500">{empty} {can('pay.run.capture') && 'Presione Agregar (F2) para empezar.'}</p>}
       {rows.length > 0 && (
         <Table aria-label={title}>
           <thead>
