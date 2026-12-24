@@ -20,7 +20,8 @@ const plus = (a: Cents, b: Cents, sign = 1n): Cents =>
 function amounts(c: Cents): BudgetAmounts {
   return {
     annual: centsToMoney(c.annual), budget: centsToMoney(c.budget), actual: centsToMoney(c.actual),
-    variance: centsToMoney(c.actual - c.budget), executedPct: percentOf(c.actual, c.budget),
+    variance: centsToMoney(c.actual - c.budget), // Both sides share the sign for contra accounts (returns on sales): that is execution, not a negative one.
+    executedPct: c.budget < 0n ? percentOf(-c.actual, -c.budget) : percentOf(c.actual, c.budget),
   }
 }
 

@@ -1,6 +1,7 @@
 import { administracionHelp } from './administracion'
 import { contabilidadHelp } from './contabilidad'
 import { inventarioHelp } from './inventario'
+import { reportesInventarioHelp } from './reportes-inventario'
 import { tercerosHelp } from './terceros'
 import type { ScreenHelp } from './types'
 
@@ -11,6 +12,7 @@ export const SCREEN_HELP: ScreenHelp[] = [
   ...contabilidadHelp,
   ...tercerosHelp,
   ...inventarioHelp,
+  ...reportesInventarioHelp,
   ...administracionHelp,
 ]
 

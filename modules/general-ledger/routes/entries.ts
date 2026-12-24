@@ -3,6 +3,7 @@ import { requirePermission, type ModuleEnv } from '@accounting/shared/server'
 import {
   amountSearchQuery,
   copyEntryInput,
+  entryImportInput,
   entryInput,
   entryListQuery,
   nextNumberQuery,
@@ -15,6 +16,7 @@ import { respond } from '../lib/errors.js'
 import { listEntries, unbalancedEntries } from '../services/entries-read.js'
 import { getEntry } from '../services/entry-detail.js'
 import { searchByAmount } from '../services/amount-search.js'
+import { importEntries } from '../services/entry-import.js'
 import { renumberEntry } from '../services/entry-renumber.js'
 import { createEntry, updateEntry } from '../services/entries-write.js'
 import { applyEntry, copyEntry, unapplyEntry, voidEntry } from '../services/entry-actions.js'
@@ -43,6 +45,10 @@ router.get('/entries/:id', requirePermission('gl.entry.view'), (c) => c.json(get
 router.post('/entries', requirePermission('gl.entry.create'), async (c) => {
   const input = entryInput.parse(await c.req.json())
   return respond(c, () => createEntry(ctxOf(c), input), 201)
+})
+router.post('/entries/import', requirePermission('gl.entry.import'), async (c) => {
+  const input = entryImportInput.parse(await c.req.json())
+  return c.json(importEntries(ctxOf(c), input))
 })
 router.put('/entries/:id', requirePermission('gl.entry.update'), async (c) => {
   const input = entryInput.parse(await c.req.json())

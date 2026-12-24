@@ -1,13 +1,12 @@
 import { glEntryTypes, glCostCenters, glFiscalYears } from './schema/setup.js'
 import { glJournalEntries, glJournalLines } from './schema/entries.js'
 import { glBudgets } from './schema/budgets.js'
+import { glStatementTemplates } from './schema/statements.js'
 
 export * from './schema/setup.js'
 export * from './schema/entries.js'
 export * from './schema/budgets.js'
-
-// Statement layouts (legacy ESTADO01/02/03) are not modeled yet: they wait on
-// open question 8 (one report engine with templates) and the .frx extraction.
+export * from './schema/statements.js'
 
 export default {
   glEntryTypes,
@@ -16,4 +15,5 @@ export default {
   glJournalEntries,
   glJournalLines,
   glBudgets,
+  glStatementTemplates,
 }

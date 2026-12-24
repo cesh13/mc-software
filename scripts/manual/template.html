@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual de MC Software</title>
+<style>{{css}}</style>
+</head>
+<body>
+<header class="barra">
+  <button type="button" id="menu" aria-expanded="false" aria-controls="indice">Menú</button>
+  <a class="marca" href="#inicio">Manual de MC Software</a>
+  <div class="buscar" role="search">
+    <input id="q" type="search" placeholder="Buscar en el manual" aria-label="Buscar en el manual" autocomplete="off" aria-controls="resultados">
+    <div id="resultados" hidden></div>
+  </div>
+  <div class="opciones">
+    <button type="button" id="letra" title="Cambia el tamaño de la letra">Letra más grande</button>
+    <button type="button" id="imprimir" title="Imprime solo la página que está viendo">Imprimir</button>
+  </div>
+</header>
+<nav id="indice" aria-label="Contenido">{{nav}}</nav>
+<main>
+<section class="hoja" id="inicio">
+  <h1>¿Qué quiere hacer?</h1>
+  <p class="lead">Escriba lo que busca en el cuadro de arriba, por ejemplo <em>anular</em>, <em>kárdex</em> o <em>cerrar mes</em>. También puede elegir de la lista.</p>
+  <ul class="atajos">
+    <li><a href="#primeros-pasos"><strong>Es mi primer día</strong><span>Entrar, conocer la pantalla y pedir ayuda.</span></a></li>
+    <li><a href="#rutina"><strong>Qué toca hoy</strong><span>Listas para el día, el mes y el año.</span></a></li>
+    <li><a href="#sistema-anterior"><strong>Usaba el sistema anterior</strong><span>Qué cambia y qué sigue igual.</span></a></li>
+    <li><a href="#preguntas"><strong>Algo no me sale</strong><span>Preguntas frecuentes y sus respuestas.</span></a></li>
+  </ul>
+  <h2>Todas las tareas</h2>
+  {{tareas}}
+  <p class="nota solo-js"><button type="button" class="enlace" id="todo">Imprimir el manual completo</button></p>
+</section>
+{{secciones}}
+<footer>MC Software, versión {{version}}. Los datos de las imágenes son inventados.</footer>
+</main>
+<dialog id="zoom" aria-label="Imagen ampliada"><button type="button" autofocus>Cerrar (Esc)</button><div></div></dialog>
+<script>{{js}}</script>
+</body>
+</html>

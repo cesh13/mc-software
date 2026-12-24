@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "10ccf446-8dff-4e03-818a-ffd7e2c0ebf0",
+  "id": "db6b4668-be76-4b46-8f54-544de0b29295",
   "prevId": "8dfe1d46-f2aa-401b-afdd-3b173b9c75af",
   "tables": {
     "modules": {
@@ -388,6 +388,14 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "must_change_password": {
+          "name": "must_change_password",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         }
       },
       "indexes": {
@@ -695,14 +703,6 @@
         },
         "municipality_code": {
           "name": "municipality_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "''"
-        },
-        "district_code": {
-          "name": "district_code",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -1454,73 +1454,6 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "core_secrets": {
-      "name": "core_secrets",
-      "columns": {
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "value": {
-          "name": "value",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "core_secrets_empresa_id_core_empresas_id_fk": {
-          "name": "core_secrets_empresa_id_core_empresas_id_fk",
-          "tableFrom": "core_secrets",
-          "tableTo": "core_empresas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "core_secrets_empresa_id_name_pk": {
-          "columns": [
-            "empresa_id",
-            "name"
-          ],
-          "name": "core_secrets_empresa_id_name_pk"
-        }
-      },
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
