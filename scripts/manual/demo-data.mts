@@ -98,6 +98,12 @@ export async function seed(base: string): Promise<string> {
     ['110102', 'Transferencia 000131', '0.00', '650.00'],
   ])
 
+  // The company starts in November, so only the last two months carry a budget.
+  for (const [account, monthly] of [['510101', '5000.00'], ['410101', '1500.00'], ['410201', '650.00'], ['410202', '225.00']] as const) {
+    const months = Array.from({ length: 12 }, (_, i) => (i < 10 ? '0.00' : monthly))
+    await api(`${GL}/budgets/row`, { period: '2026-12', accountId: acc[account], months }, 'PUT')
+  }
+
   const party = async (code: string, name: string, isSupplier: boolean, nrc: string) =>
     (await api('/api/parties/parties', { code, kind: 'company', name, isCustomer: !isSupplier, isSupplier, nrc })).id
   const supplier = await party('P001', 'Distribuidora de Muestra, S.A. de C.V.', true, '100001-0')

@@ -9,6 +9,7 @@ export interface HealthResult {
   ok: boolean
   message: string
   version?: string | null
+  lastBackup?: string | null
 }
 
 /** GET /health on a candidate server; used by the setup page and the version check. */
@@ -24,7 +25,7 @@ export function probeServer(host: string, port: number): Promise<HealthResult> {
         try {
           const j = JSON.parse(body)
           if (res.statusCode === 200 && j.ok) {
-            return resolve({ ok: true, message: 'Conexión correcta.', version: j.version ?? null })
+            return resolve({ ok: true, message: 'Conexión correcta.', version: j.version ?? null, lastBackup: j.backup?.lastAt ?? null })
           }
         } catch {
           // not our server
