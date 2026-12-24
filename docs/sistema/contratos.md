@@ -228,7 +228,7 @@ El importador de CONTAC trae todo como `source = 'importado'`, `source_ref = SAL
 |---|---|---|
 | `bancos` | llave en `MOVIBAN` (`SALFEC+TIPOPAR+NUMERO`) | exacta |
 | `cxp` | `QUEDAN.TIPOPAR+NUMDOC` / lotes de `qwgpro01` | exacta |
-| `activo_fijo` | llave en `MOVDEPRE` (salvo 2023-01/02, P14) | exacta |
+| `activo_fijo` | llave en `MOVDEPRE`, si la partida solo tiene líneas del módulo (las de 2023-01/02 llevan líneas manuales y siguen `importado`) | exacta |
 | `cxc`, `ventas` | texto del concepto ("VENTAS DEL…", "ABONOS DE CLIENTES DEL…", "COSTO DE VENTA…") | inferida |
 | `produccion`, `nomina` | concepto (no hay vínculo) | inferida |
 
