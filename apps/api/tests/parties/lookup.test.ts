@@ -29,7 +29,7 @@ test('lookup: get, byNrc and search stay inside the empresa', async () => {
   const info = lookup.get(t.db, a.id)
   assert.deepEqual(info, {
     id: a.id, code: 'A', name: 'Alfa', kind: 'company', nit: null, nrc: '123456-7', dui: null,
-    isCustomer: true, isSupplier: true, isForeign: false, isActive: true,
+    isCustomer: true, isSupplier: true, isForeign: false, isLargeTaxpayer: false, isActive: true,
   })
   assert.equal(lookup.get(t.db, foreign.id), null)
   assert.equal(lookup.byNrc(t.db, '1234567')?.id, a.id)

@@ -17,6 +17,7 @@ const columns = {
   isCustomer: ptyParties.isCustomer,
   isSupplier: ptyParties.isSupplier,
   isForeign: ptyParties.isForeign,
+  isLargeTaxpayer: ptyParties.isLargeTaxpayer,
   isActive: ptyParties.isActive,
 }
 
