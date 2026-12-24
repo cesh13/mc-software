@@ -86,7 +86,7 @@ export function AssetEditor({ asset, onClose, onSaved }: { asset: FaAsset | null
       )}
       <AssetFields
         v={v} set={set} onCategory={pickCategory} onSuggestCode={asset ? undefined : () => void suggest()}
-        locked={!!asset && asset.installments > asset.openingInstallments}
+        asset={asset}
       />
       <ConfirmDialog
         open={recalc !== null} title="Cambiar la cuota mensual" confirmLabel="Aceptar el cambio" message={recalc}

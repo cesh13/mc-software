@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { importContac, importFixedAssets, importParties } from '@accounting/legacy-import'
+import { importContac, importFixedAssets, importParties, type SqlHandle } from '@accounting/legacy-import'
 import { createTestApp } from '../../src/testing/test-app.js'
 import { DEPRECIATION_LEDGER, writeAfijo } from './fixed-assets-fixture.js'
 import { writeContac } from './fixture.js'
@@ -15,11 +15,12 @@ async function setup() {
   writeContac(path.join(root, 'CONTAC'), undefined, DEPRECIATION_LEDGER)
   writeMcerp(root)
   writeAfijo(root)
-  const contac = importContac(t.sqlite, { sourceDir: path.join(root, 'CONTAC') })
-  importParties(t.sqlite, { sourceRoot: root, siglas: 'TS' })
+  const db = t.sqlite as unknown as SqlHandle
+  const contac = importContac(db, { sourceDir: path.join(root, 'CONTAC') })
+  importParties(db, { sourceRoot: root, siglas: 'TS' })
   const empresaId = contac.empresa.id
   t.sqlite.prepare("INSERT INTO core_empresa_modules VALUES (?, 'fixed-assets', 1, 'x', 'x')").run(empresaId)
-  const run = (replace = false) => importFixedAssets(t.sqlite, { sourceRoot: root, siglas: 'TS', replace })
+  const run = (replace = false) => importFixedAssets(db, { sourceRoot: root, siglas: 'TS', replace })
   const get = async (url: string) => {
     const r = await t.request(`/api/fixed-assets${url}`, { empresaId })
     assert.equal(r.status, 200, JSON.stringify(r.json))

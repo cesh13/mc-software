@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import type { FaAsset } from '@accounting/shared'
 import { AccountPicker } from '@/components/contabilidad/AccountPicker'
 import { useCostCenters } from '@/components/contabilidad/entries/use-gl-setup'
 import { SupplierPicker } from '@/components/terceros/SupplierPicker'
@@ -36,13 +37,15 @@ function CatalogSelect(p: { items: CatalogItem[] | undefined; value: string; emp
 }
 
 // Same three blocks as the old "Mantenimiento de activos": the asset, its money, its accounts.
-export function AssetFields({ v, set, onCategory, onSuggestCode, locked }: {
+export function AssetFields({ v, set, onCategory, onSuggestCode, asset }: {
   v: AssetValues; set: Set
+  // Null when adding.
+  asset: FaAsset | null
   onCategory: (id: string) => void
   onSuggestCode?: () => void
-  // The asset already has depreciation: the opening balance cannot change.
-  locked: boolean
 }) {
+  // Once it has depreciation here, the opening balance cannot change.
+  const locked = !!asset && asset.installments > asset.openingInstallments
   const categories = useFaCatalog('categories', true)
   const locations = useFaCatalog('locations', true)
   const custodians = useFaCatalog('custodians', true)
@@ -88,7 +91,7 @@ export function AssetFields({ v, set, onCategory, onSuggestCode, locked }: {
               <Field label="Valor residual"><MoneyInput value={v.salvageValue} onChange={(x) => set('salvageValue', x)} /></Field>
               <Field label="Años de vida útil"><Input inputMode="decimal" value={v.years} maxLength={6} className="text-right" onChange={(e) => set('years', e.target.value)} /></Field>
             </div>
-            <AssetFigures v={v} />
+            <AssetFigures v={v} asset={asset} />
             <Checkbox label="Ya se depreciaba antes de usar este sistema" checked={v.hasOpening} disabled={locked} onChange={(e) => set('hasOpening', e.target.checked)} />
             {v.hasOpening && (
               <fieldset disabled={locked} className="flex flex-col gap-3 rounded-md bg-gray-50 p-2">

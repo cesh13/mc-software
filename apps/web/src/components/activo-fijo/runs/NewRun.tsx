@@ -11,7 +11,7 @@ import { Alert, ConfirmDialog, Loading, PageHeader } from '@/components/ui/feedb
 import { Checkbox, Field } from '@/components/ui/form'
 import { ActionToolbar } from '@/components/ui/toolbar'
 import { formatMoney } from '@/lib/format'
-import { FA_API, faKey, useFaMutation } from '../use-fixed-assets'
+import { FA_API, useFaMutation } from '../use-fixed-assets'
 import { PreviewTable } from './PreviewTable'
 
 const SHOWN_PROBLEMS = 10
@@ -28,10 +28,12 @@ export function NewRun({ lastPeriod, onClose, onSaved }: { lastPeriod: string | 
 
   const body = { period, date, catchUp }
   const preview = useQuery<FaPreview>({
-    queryKey: faKey(empresa.id, 'preview', body),
+    // Outside the 'fa' prefix: once generated, the month has no preview to refresh.
+    queryKey: ['fa-preview', empresa.id, body],
     queryFn: () => apiFetch(`${FA_API}/runs/preview`, { json: body }),
     enabled: !!date,
     staleTime: 0,
+    gcTime: 0,
     retry: false,
     // Ticking a row keeps the table in place while the amounts are computed again.
     placeholderData: (prev) => (prev?.period === period ? prev : undefined),
