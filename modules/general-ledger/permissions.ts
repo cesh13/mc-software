@@ -24,6 +24,7 @@ export const GL_PERMISSIONS: PermissionDef[] = [
   P('gl.annual_close.run', 'Cierre anual', 'Cierre anual', ['supervise']),
   P('gl.budget.view', 'Consultar presupuestos', 'Presupuestos', ['capture', 'reports']),
   P('gl.budget.manage', 'Capturar y copiar presupuestos', 'Presupuestos', ['capture']),
+  P('gl.statement.manage', 'Definir formatos del estado de resultados', 'Estados de resultados', ['supervise']),
   P('gl.report.view', 'Reportes contables', 'Reportes', ['reports']),
   P('gl.report.export', 'Imprimir y exportar reportes', 'Reportes', ['reports']),
 ]
