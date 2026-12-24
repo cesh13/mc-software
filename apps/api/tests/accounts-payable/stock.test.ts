@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { account } from '../general-ledger/fixtures.js'
 import { costState } from '../inventory/helpers.js'
-import { closeMonth, create, entryLines, get, ok, pay, post, purchase, read, setSetting, setup } from './helpers.js'
+import { closeMonth, create, entryLines, get, ok, pay, post, purchase, read, setSetting, setup, value } from './helpers.js'
 
 // MS-10: the purchase receives the goods and one entry holds inventory, IVA and supplier.
 async function withInventory() {
@@ -24,7 +24,7 @@ test('compra con mercadería: existencia, IVA y proveedor en una sola partida', 
   const d = await create(f, { taxable: '110.00', vat: '14.30', stockLines: [f.line('3', '100.00')], costLines: [{ accountId: f.acc.expense, amount: '10.00' }] })
   assert.deepEqual(entryLines(f.t, d.entry.entryId), ['5101 10.00 0.00', '1104 100.00 0.00', '110901 14.30 0.00', '210101 0.00 124.30'])
   assert.deepEqual(costState(f.t, f.item), { quantity: '3.00000', value: '100.00', avg: '33.33333' })
-  assert.equal(f.t.sqlite.prepare("select count(*) from gl_journal_entries where source = 'inventario'").pluck().get(), 0)
+  assert.equal(value(f.t, "select count(*) from gl_journal_entries where source = 'inventario'"), 0)
   assert.deepEqual([d.hasStock, d.posted, d.editable], [true, true, false])
 
   assert.equal((await post(f.t, `/provisions/${d.batchId}/void`, { reason: 'x' })).json.code, 'provision_with_stock')
@@ -33,7 +33,7 @@ test('compra con mercadería: existencia, IVA y proveedor en una sola partida', 
   await ok(f.t.request(`/api/banking/documents/${ch.id}/void`, { method: 'POST', body: { reason: 'x' } }), 'void cheque')
   await ok(post(f.t, `/documents/${d.id}/void`, { reason: 'Devuelta completa' }), 'void')
   assert.equal(costState(f.t, f.item).quantity, '0.00000')
-  assert.equal(f.t.sqlite.prepare('select is_active from gl_journal_entries where id = ?').pluck().get(d.entry.entryId), 0)
+  assert.equal(value(f.t, 'select is_active from gl_journal_entries where id = ?', d.entry.entryId), 0)
 })
 
 test('si algo falla no queda ni existencia ni partida ni comprobante', async () => {
@@ -51,7 +51,7 @@ test('anular la compra en mes cerrado reversa existencia y partida el mismo día
   closeMonth(f.t, '2026-10', ['gl', 'ap', 'inventory'])
   await ok(post(f.t, `/documents/${d.id}/void`, { reason: 'Devuelta', date: '2026-11-04' }), 'void')
   assert.equal(costState(f.t, f.item).quantity, '0.00000')
-  const reversal = f.t.sqlite.prepare('select date from gl_journal_entries where reverses_entry_id = ?').pluck().get(d.entry.entryId)
+  const reversal = value(f.t, 'select date from gl_journal_entries where reverses_entry_id = ?', d.entry.entryId)
   assert.equal(reversal, '2026-11-04')
   assert.equal((await read(f, d.id)).reversedOn, '2026-11-04')
 })

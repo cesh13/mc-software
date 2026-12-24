@@ -4,7 +4,9 @@ import { useState, type KeyboardEvent } from 'react'
 import { errorMessage } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Alert, Dialog } from '@/components/ui/feedback'
+import { DateInput } from '@/components/ui/date-input'
 import { Checkbox, Field, Input, Select } from '@/components/ui/form'
+import { MoneyInput } from '@/components/ui/money-input'
 import { AccountPicker } from '@/components/contabilidad/AccountPicker'
 
 // A small maintenance dialog described by its fields (bodegas, grupos, tipos, productos).
@@ -12,6 +14,7 @@ export type FormField =
   | { key: string; label: string; kind: 'text'; maxLength: number; upper?: boolean; required?: boolean; mono?: boolean; span?: 2 }
   | { key: string; label: string; kind: 'select'; options: { value: string; label: string }[]; disabledOnEdit?: boolean; span?: 2 }
   | { key: string; label: string; kind: 'account'; hint?: string; span?: 2 }
+  | { key: string; label: string; kind: 'date' | 'money'; span?: 2 }
   | { key: string; label: string; kind: 'check'; disabledOnEdit?: boolean; span?: 2 }
 
 type Values = Record<string, string | boolean | null>
@@ -94,6 +97,8 @@ export function FormDialog(p: {
                   {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </Select>
               )}
+              {f.kind === 'date' && <DateInput value={String(values[f.key] ?? '')} onChange={(iso) => set(f.key, iso)} />}
+              {f.kind === 'money' && <MoneyInput value={String(values[f.key] ?? '0.00')} onChange={(v) => set(f.key, v)} />}
               {f.kind === 'account' && (
                 <AccountPicker detailOnly value={(values[f.key] as string | null) ?? null} onChange={(a) => set(f.key, a?.id ?? null)} ariaLabel={f.label} />
               )}

@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
-import { apDocumentInput, apDocumentQuery, moduleVoidInput } from '@accounting/shared'
-import { contextFor, readJson, requirePermission, type ModuleEnv } from '@accounting/shared/server'
+import { apDocumentInput, apDocumentQuery, bankAtQuery, moduleVoidInput } from '@accounting/shared'
+import { contextFor, readJson, requirePermission, settingsOf, taxRatesAt, type ModuleEnv } from '@accounting/shared/server'
 import { today } from '../lib/today.js'
 import { getDocument, listDocuments } from '../services/documents-read.js'
 import { createDocument, updateDocument, voidDocument } from '../services/documents-write.js'
@@ -9,6 +9,9 @@ const ctxOf = contextFor('accounts-payable')
 const router = new Hono<ModuleEnv>()
 
 router.get('/', requirePermission('ap.document.view'), (c) => c.json(listDocuments(ctxOf(c), apDocumentQuery.parse(c.req.query()), today())))
+// Rates in force on a day, for the screen to calculate with the same functions.
+router.get('/tax-rates', requirePermission('ap.document.view'), (c) =>
+  c.json(taxRatesAt(settingsOf(ctxOf(c)), bankAtQuery.parse(c.req.query()).at)))
 router.get('/:id', requirePermission('ap.document.view'), (c) => c.json(getDocument(ctxOf(c), c.req.param('id'))))
 
 router.post('/', requirePermission('ap.document.create'), async (c) => {

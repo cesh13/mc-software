@@ -2,7 +2,7 @@ import { createTestApp } from '../../src/testing/test-app.js'
 import { account } from '../general-ledger/fixtures.js'
 import { activate, bankSetup, ok, setSetting, type App, type Opts } from '../banking/helpers.js'
 
-export { activate, closeMonth, entryLines, ok, setSetting } from '../banking/helpers.js'
+export { activate, closeMonth, entryLines, ok, setSetting, value } from '../banking/helpers.js'
 
 export const AP = '/api/accounts-payable'
 export const get = (t: App, path: string, o: Opts = {}) => t.request(AP + path, o)

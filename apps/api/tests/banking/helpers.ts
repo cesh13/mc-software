@@ -76,3 +76,9 @@ export const entryLines = (t: App, entryId: string) =>
   (t.sqlite.prepare(`select a.code, l.debit, l.credit from gl_journal_lines l join coa_accounts a on a.id = l.account_id
     where l.entry_id = ? order by l.line_no`).all(entryId) as { code: string; debit: string; credit: string }[])
     .map((l) => `${l.code} ${l.debit} ${l.credit}`)
+
+// First column of the first row.
+export function value(t: App, sql: string, ...params: unknown[]): unknown {
+  const row = t.sqlite.prepare(sql).get(...params) as Record<string, unknown> | undefined
+  return row && Object.values(row)[0]
+}

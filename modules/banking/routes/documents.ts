@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
-import { bankDocumentInput, bankDocumentQuery, changeNumberInput, linkDocumentInput, moduleVoidInput } from '@accounting/shared'
-import { contextFor, readJson, requirePermission, type ModuleEnv } from '@accounting/shared/server'
+import { bankAtQuery, bankDocumentInput, bankDocumentQuery, changeNumberInput, linkDocumentInput, moduleVoidInput } from '@accounting/shared'
+import { contextFor, readJson, requirePermission, settingsOf, type ModuleEnv } from '@accounting/shared/server'
 import { payablesOf } from '../services/common.js'
 import { voidDocument } from '../services/document-state.js'
 import { getDocument, listDocuments } from '../services/documents-read.js'
@@ -16,6 +16,13 @@ router.get('/', requirePermission('bnk.document.view'), (c) => c.json(listDocume
 router.get('/payables/:partyId', requirePermission('bnk.document.create'), (c) => {
   const payables = payablesOf(ctxOf(c))
   return c.json({ active: !!payables, documents: payables?.openDocuments(c.req.param('partyId')) ?? [] })
+})
+
+// Tax on financial operations in force on a day; the screen suggests the amount.
+router.get('/liof', requirePermission('bnk.document.view'), (c) => {
+  const { at } = bankAtQuery.parse(c.req.query())
+  const get = (key: string) => settingsOf(ctxOf(c)).get<string>('banking', key, at)
+  return c.json({ rate: get('liofRate'), threshold: get('liofThreshold') })
 })
 
 router.get('/:id', requirePermission('bnk.document.view'), (c) => c.json(getDocument(ctxOf(c), c.req.param('id'))))

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { closeMonth, create, entryLines, get, ok, pay, post, provide, read, setup } from './helpers.js'
+import { closeMonth, create, entryLines, get, ok, pay, post, provide, read, setup, value } from './helpers.js'
 
 const bank = (id: string, path = '') => `/api/banking/documents/${id}${path}`
 
@@ -53,7 +53,7 @@ test('abono por fuera: con contrapartida contabiliza, sin ella exige motivo', as
   const p = await ok(post(f.t, '/payments', { ...body, counterAccountId: f.acc.expense }), 'manual', 201)
   await ok(post(f.t, '/payments', { ...body, reason: 'Pagado antes de iniciar' }), 'outside', 201)
   assert.equal((await read(f, a.id)).balance, '87.00')
-  const entry = f.t.sqlite.prepare('select gl_entry_id from ap_payments where id = ?').pluck().get(p.id) as string
+  const entry = value(f.t, 'select gl_entry_id from ap_payments where id = ?', p.id) as string
   assert.deepEqual(entryLines(f.t, entry), ['210101 13.00 0.00', '5101 0.00 13.00'])
   await ok(post(f.t, `/payments/${p.id}/void`, { reason: 'No procede' }), 'void')
   assert.equal((await read(f, a.id)).balance, '100.00')

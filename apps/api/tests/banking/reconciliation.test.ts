@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { account, entry } from '../general-ledger/fixtures.js'
-import { check, deposit, get, ok, post, send, setup, type Fix } from './helpers.js'
+import { check, deposit, get, ok, post, send, setup, value, type Fix } from './helpers.js'
 
 const create = (f: Fix, body: unknown) => ok(post(f.t, '/documents', body), 'document', 201)
 const rec = (f: Fix, period: string, accountId = f.a) => ok(get(f.t, `/reconciliation?accountId=${accountId}&period=${period}`), 'rec')
@@ -65,7 +65,7 @@ test('movimientos de contabilidad sin documento: se listan y se registran sin ot
   assert.equal((await list()).length, 0)
   await ok(post(f.t, `/documents/${d.id}/void`, { reason: 'Registro equivocado' }), 'void link')
   assert.equal((await list()).length, 1)
-  assert.equal(f.t.sqlite.prepare('select is_active a from gl_journal_entries where id = ?').pluck().get(e.id), 1)
+  assert.equal(value(f.t, 'select is_active a from gl_journal_entries where id = ?', e.id), 1)
 })
 
 test('disponibilidad con cheques posfechados y flujo por contrapartida', async () => {
