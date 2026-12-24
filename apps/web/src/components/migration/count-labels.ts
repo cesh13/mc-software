@@ -9,5 +9,8 @@ export const COUNT_LABELS: Record<string, string> = {
   persons: 'Personas naturales', companies: 'Empresas (personas jurídicas)', inactive: 'Inactivos',
   withoutTaxId: 'Sin NRC, NIT ni DUI', codesGeneratedNoLegacyCode: 'Código generado (sin código anterior)',
   codesGeneratedCodeTaken: 'Código generado (código anterior ocupado)', uniones: 'Filas unidas en un tercero',
+  inv_warehouses: 'Bodegas', inv_groups: 'Grupos de productos', inv_items: 'Productos', inv_movement_types: 'Tipos de movimiento',
+  inv_documents: 'Documentos de inventario', inv_movements: 'Movimientos de inventario', meses_cerrados: 'Meses de inventario cerrados',
+  productos_existentes: 'Productos que ya existían', documentos_ya_importados: 'Documentos ya importados',
 }
 export const countLabel = (key: string) => COUNT_LABELS[key] ?? key
