@@ -27,7 +27,7 @@ export function DocumentView({ id, onClose }: { id: string; onClose: () => void 
       <PageHeader title={d ? `${d.typeCode} ${d.number} - ${d.typeName}` : 'Movimiento'} subtitle={d?.status === 'anulado' ? 'ANULADO' : empresa.name} />
       <div className="mb-3">
         <ActionToolbar actions={{
-          anular: d && d.status === 'aplicado' && can('inv.document.void') ? () => setVoiding(true) : undefined,
+          anular: d && d.status === 'aplicado' && !d.imported && can('inv.document.void') ? () => setVoiding(true) : undefined,
           imprimir: openPrintPreview, cancelar: onClose,
         }} />
       </div>
@@ -40,7 +40,7 @@ export function DocumentView({ id, onClose }: { id: string; onClose: () => void 
             <Item label="Bodega" value={d.destWarehouseCode ? `${d.warehouseCode} → ${d.destWarehouseCode}` : d.warehouseCode} />
             {d.partyName && <Item label={d.kind === 'compra' ? 'Proveedor' : 'Cliente o proveedor'} value={d.partyName} />}
             <Item label="Referencia" value={d.reference ?? ''} />
-            <Item label="Partida" value={d.entry ? `${d.entry.number} (${d.entry.period})` : d.source ? 'En el módulo de origen' : 'Sin partida'} />
+            <Item label="Partida" value={d.entry ? `${d.entry.number} (${d.entry.period})` : d.imported ? 'En la contabilidad anterior' : d.source ? 'En el módulo de origen' : 'Sin partida'} />
             {d.notes && <Item label="Observaciones" value={d.notes} />}
             {d.voidReason && <Item label="Motivo de anulación" value={d.voidReason} />}
           </dl>

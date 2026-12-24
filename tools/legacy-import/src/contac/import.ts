@@ -1,7 +1,7 @@
 import { newId, type Ctx } from './context.js'
 import { importBudgetGroups, importCatalog } from './catalog.js'
 import { budgetRows, importBudgets } from './budgets.js'
-import { importEmpresas, prepareEmpresa } from './empresa.js'
+import { accountIds, importEmpresas, prepareEmpresa } from './empresa.js'
 import { importEntries, numberWidths } from './entries.js'
 import { importCostCenters, importEntryTypes, importFiscalYears, importPeriods } from './setup.js'
 import { loadSource } from './source.js'
@@ -18,10 +18,11 @@ export function importContac(db: SqlHandle, options: ImportOptions): ImportRepor
 
   db.transaction(() => {
     const empresaId = importEmpresas(db, src, report, now, options.siglas)
+    const previousAccounts = accountIds(db, empresaId)
     prepareEmpresa(db, empresaId, report.empresa.siglas, options.replace === true, report)
     const ctx: Ctx = {
       db, report, src, empresaId, userId, now,
-      accounts: new Map(), entryTypes: new Map(), costCenters: new Map(), budgetGroups: new Map(),
+      accounts: new Map(), entryTypes: new Map(), costCenters: new Map(), budgetGroups: new Map(), previousAccounts,
     }
     importBudgetGroups(ctx)
     importCatalog(ctx)

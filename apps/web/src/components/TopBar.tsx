@@ -8,6 +8,7 @@ import { authClient } from '@/lib/auth-client'
 import { selectEmpresa, useEmpresa } from '@/lib/empresa'
 import { useCurrentUser } from '@/lib/session'
 import { useWorkPeriod } from '@/lib/work-period'
+import { ChangePasswordButton } from './account/ChangePasswordButton'
 import { HelpMenu } from './help/HelpPanel'
 import { Select } from './ui/form'
 
@@ -61,6 +62,7 @@ export default function TopBar() {
             </span>
           </span>
         )}
+        <ChangePasswordButton />
         <button onClick={logout} title="Cerrar sesión" aria-label="Cerrar sesión" className="rounded p-1.5 hover:bg-gray-100">
           <LogOut size={16} />
         </button>
