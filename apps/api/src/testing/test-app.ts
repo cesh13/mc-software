@@ -18,9 +18,13 @@ import { createExportsRoute } from '../routes/exports.js'
 import { createFilesRoute } from '../routes/files.js'
 import { createMigrationRoute } from '../routes/migration.js'
 import { createPermissionsRoute } from '../routes/permissions.js'
+import { createBackupsRoute } from '../routes/backups.js'
+import { createBackupService } from '../lib/backup/service.js'
+import { getDataDir } from '../lib/data-dir.js'
 import { createEmpresaSettingsRoute } from '../routes/empresa-settings.js'
 import { createEmpresaModulesRoute } from '../routes/empresa-modules.js'
 import type { ModuleManifest } from '@accounting/shared'
+import { createAccountRoute } from '../routes/account.js'
 import { createUsersRoute, type CreateAccount } from '../routes/users.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -58,6 +62,8 @@ export type TestSqlite = {
 export async function createTestApp(opts: {
   modules: string[]
   createAccount?: CreateAccount
+  // Where backups read and write. Default: the temporary folder of the process.
+  dataDir?: string
   // Extra in-memory modules (e.g. fake providers/consumers); installed globally.
   extraManifests?: ModuleManifest[]
 }) {
@@ -91,8 +97,17 @@ export async function createTestApp(opts: {
   app.route('/api/exports', createExportsRoute(deps))
   app.route('/api/files', createFilesRoute(deps))
   app.route('/api/users', createUsersRoute(deps, { createAccount: opts.createAccount }))
+  app.route('/api/account', createAccountRoute(deps, {
+    resolveSession: async (h) => {
+      const user = await deps.resolveUser(h)
+      return user && { user, token: h.get('x-test-session') ?? '' }
+    },
+  }))
   app.route('/api/permissions', createPermissionsRoute(deps))
-  app.route('/api/migration', createMigrationRoute(deps))
+  let restarts = 0
+  const backup = createBackupService({ db: deps.db, dataDir: opts.dataDir ? () => opts.dataDir! : getDataDir, key: null, restart: () => void restarts++ })
+  app.route('/api/migration', createMigrationRoute(deps, backup))
+  app.route('/api/backups', createBackupsRoute(deps, backup))
   app.route('/api/empresa-settings', createEmpresaSettingsRoute(deps))
   for (const m of opts.extraManifests ?? []) {
     raw.prepare("insert into modules (id, name, version, is_enabled, is_always_on, installed_at) values (?, ?, ?, 1, ?, 'x')")
@@ -135,5 +150,5 @@ export async function createTestApp(opts: {
     return { status: res.status, json }
   }
 
-  return { app, db, sqlite, empresaId, loaded, catalog, directory, request }
+  return { app, db, sqlite, empresaId, loaded, catalog, directory, request, backup, restarts: () => restarts }
 }

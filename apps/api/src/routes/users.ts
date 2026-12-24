@@ -1,31 +1,14 @@
 import { Hono } from 'hono'
 import { eq, inArray } from 'drizzle-orm'
-import { z } from 'zod'
+import { hashPassword } from 'better-auth/crypto'
 import { can } from '@accounting/shared'
 import { RuleError, nowIso, type CurrentUser, type Db } from '@accounting/shared/server'
 import { coreEmpresas, coreUserEmpresas, user as userTable } from '../db/schema.js'
 import { writeAudit } from '../lib/audit.js'
+import { setPassword } from '../lib/passwords.js'
 import { loadOverrides } from '../lib/permissions.js'
+import { createInput, grantsInput, passwordInput, patchInput } from '../lib/user-inputs.js'
 import type { PlatformDeps } from '../middleware/module-context.js'
-
-// `admin` and `member` are legacy aliases and are not accepted as input.
-const ASSIGNABLE_ROLES = ['owner', 'supervisor', 'digitador_consulta', 'digitador', 'consulta'] as const
-const roleInput = z.enum(ASSIGNABLE_ROLES, { message: 'Rol no válido.' })
-const empresaIds = z.array(z.string().min(1)).transform((ids) => [...new Set(ids)])
-
-const createInput = z.object({
-  name: z.string().trim().min(1).max(120),
-  email: z.string().trim().toLowerCase().email().max(200),
-  password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.').max(200),
-  role: roleInput,
-  empresaIds: empresaIds.default([]),
-})
-const patchInput = z.object({
-  name: z.string().trim().min(1).max(120).optional(),
-  role: roleInput.optional(),
-  banned: z.boolean().optional(),
-})
-const grantsInput = z.object({ empresaIds })
 
 export type CreateAccountInput = { name: string; email: string; password: string }
 export type CreateAccount = (input: CreateAccountInput) => Promise<{ id: string }>
@@ -129,7 +112,7 @@ export function createUsersRoute(deps: PlatformDeps, options: UsersRouteOptions 
       throw err
     }
     db.transaction((tx) => {
-      tx.update(userTable).set({ role: input.role, updatedAt: nowIso() }).where(eq(userTable.id, created.id)).run()
+      tx.update(userTable).set({ role: input.role, mustChangePassword: input.mustChangePassword, updatedAt: nowIso() }).where(eq(userTable.id, created.id)).run()
       replaceGrants(tx, created.id, input.empresaIds)
       writeAudit(tx, { userId: me.id, empresaId: null }, {
         module: 'core', action: 'crear', entity: 'usuario', entityId: created.id,
@@ -171,6 +154,25 @@ export function createUsersRoute(deps: PlatformDeps, options: UsersRouteOptions 
       })
     })
     return c.json(view(db, id))
+  })
+
+  // Sets a new password for someone else and closes their sessions.
+  route.post('/:id/password', async (c) => {
+    const me = c.get('user')
+    const id = c.req.param('id')
+    const input = passwordInput.parse(await c.req.json())
+    const db = deps.db()
+    requireOwnerFor(me, findTarget(db, id).role)
+    if (id === me.id) throw new RuleError('Para su propia contraseña use Cambiar mi contraseña.', 403, 'propia_contrasena')
+    const hash = await hashPassword(input.password)
+    db.transaction((tx) => {
+      setPassword(tx, id, hash, { mustChange: input.mustChangePassword })
+      writeAudit(tx, { userId: me.id, empresaId: null }, {
+        module: 'core', action: 'restablecer-contrasena', entity: 'usuario', entityId: id,
+        detail: { mustChangePassword: input.mustChangePassword },
+      })
+    })
+    return c.json({ ok: true })
   })
 
   route.put('/:id/empresas', async (c) => {

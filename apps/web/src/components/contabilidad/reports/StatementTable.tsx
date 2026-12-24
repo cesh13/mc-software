@@ -52,8 +52,8 @@ export function StatementTable({
               </Td>
             </tr>
           )}
-          {children}
           {total !== undefined && <StatementTotal label={totalLabel ?? `Total ${title}`} value={total} />}
+          {children}
         </tbody>
       </Table>
     </div>

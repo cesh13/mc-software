@@ -6,7 +6,8 @@ import { errorMessage } from '@/lib/api'
 import type { Empresa } from '@/lib/empresa'
 import { Button } from '@/components/ui/button'
 import { Alert, ConfirmDialog, Dialog } from '@/components/ui/feedback'
-import { Field, Input, Select } from '@/components/ui/form'
+import { Checkbox, Field, Input, Select } from '@/components/ui/form'
+import { PasswordInput } from '@/components/ui/password-input'
 import { EmpresaChecklist } from './EmpresaChecklist'
 import {
   ASSIGNABLE_ROLES, ROLE_DESCRIPTIONS, useUserMutations,
@@ -32,7 +33,7 @@ export function UserDialog({
   const [name, setName] = useState(user?.name ?? '')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [showPw, setShowPw] = useState(false)
+  const [mustChange, setMustChange] = useState(true)
   const [role, setRole] = useState<AssignableRole>(initialRole)
   const [ids, setIds] = useState<string[]>(user?.empresaIds ?? [])
   const [confirm, setConfirm] = useState(false)
@@ -50,7 +51,7 @@ export function UserDialog({
   async function save() {
     try {
       if (!user) {
-        await create.mutateAsync({ name, email, password, role, empresaIds: role === 'owner' ? [] : ids })
+        await create.mutateAsync({ name, email, password, mustChangePassword: mustChange, role, empresaIds: role === 'owner' ? [] : ids })
       } else {
         const patch: { name?: string; role?: string } = {}
         if (name.trim() !== user.name) patch.name = name
@@ -106,11 +107,9 @@ export function UserDialog({
                 <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
               </Field>
               <Field label="Contraseña" hint="Mínimo 8 caracteres.">
-                <div className="flex gap-2">
-                  <Input type={showPw ? 'text' : 'password'} value={password} autoComplete="new-password" onChange={(e) => setPassword(e.target.value)} />
-                  <Button onClick={() => setShowPw(!showPw)} aria-pressed={showPw}>{showPw ? 'ocultar' : 'mostrar'}</Button>
-                </div>
+                <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} />
               </Field>
+              <Checkbox label="Pedir que la cambie al entrar" checked={mustChange} onChange={(e) => setMustChange(e.target.checked)} />
             </>
           )}
           <Field label="Rol" hint={isSelf ? 'No puede cambiar su propio rol.' : ROLE_DESCRIPTIONS[role]}>

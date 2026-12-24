@@ -6,14 +6,17 @@ import { useQuery } from '@tanstack/react-query'
 import { AMOUNT_SEARCH_LIMIT, isZeroMoney, ZERO, type AmountSearchResult } from '@accounting/shared'
 import { apiFetch, errorMessage, qs } from '@/lib/api'
 import { useEmpresa } from '@/lib/empresa'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatMoney } from '@/lib/format'
+import { usePermissions } from '@/lib/permissions'
 import { AccountPicker } from '../AccountPicker'
 import { Button, cx } from '@/components/ui/button'
 import { DateInput } from '@/components/ui/date-input'
 import { Alert, Loading, PageHeader } from '@/components/ui/feedback'
 import { Checkbox, Field, Select } from '@/components/ui/form'
+import { ExportButtons } from '@/components/ui/export-buttons'
 import { MoneyInput } from '@/components/ui/money-input'
 import { MoneyTd, Table, Td, Th, rowClass } from '@/components/ui/table'
+import { amountHitsDoc } from '../reports/export-docs-analysis'
 import { GL_API } from './use-gl-setup'
 
 type Form = {
@@ -22,10 +25,15 @@ type Form = {
 }
 const EMPTY: Form = { amount: ZERO, amountTo: ZERO, from: '', to: '', scope: 'linea', side: 'ambos', accountId: null, includeVoided: false }
 
+const searched = (f: Form) =>
+  `Monto ${formatMoney(f.amount)}${isZeroMoney(f.amountTo) ? '' : ` a ${formatMoney(f.amountTo)}`}` +
+  `${f.from ? `, desde ${formatDate(f.from)}` : ''}${f.to ? `, hasta ${formatDate(f.to)}` : ''}`
+
 // "Consultar montos": finds the entries of any month that carry an amount.
 export function AmountSearchScreen() {
   const { empresa } = useEmpresa()
   const router = useRouter()
+  const { can } = usePermissions()
   const [form, setForm] = useState<Form>(EMPTY)
   const [asked, setAsked] = useState<Form | null>(null)
   const patch = (p: Partial<Form>) => setForm((f) => ({ ...f, ...p }))
@@ -42,7 +50,10 @@ export function AmountSearchScreen() {
 
   return (
     <div>
-      <PageHeader title="Consultar montos" subtitle={`${empresa.name} · busca partidas de cualquier mes por su monto`} />
+      <PageHeader
+        title="Consultar montos" subtitle={`${empresa.name} · busca partidas de cualquier mes por su monto`}
+        actions={can('gl.report.export') && <ExportButtons doc={data?.hits.length && !isFetching ? () => amountHitsDoc(data.hits, byLine, searched(asked!)) : null} />}
+      />
       <form
         className="mb-4 flex flex-wrap items-start gap-x-4 gap-y-2 rounded-md border border-gray-200 bg-gray-50 p-3 print:hidden"
         onSubmit={(e) => {

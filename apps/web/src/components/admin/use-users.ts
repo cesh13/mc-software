@@ -29,6 +29,7 @@ export type UserForm = {
   name: string
   email: string
   password: string
+  mustChangePassword: boolean
   role: AssignableRole
   empresaIds: string[]
 }
