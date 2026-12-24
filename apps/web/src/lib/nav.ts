@@ -14,6 +14,7 @@ export const NAV: NavGroup[] = [
       { label: 'Tipos de partida', path: '/contabilidad/tipos-partida', permission: 'gl.entry_type.view' },
       { label: 'Centros de costo', path: '/contabilidad/centros-costo', permission: 'gl.cost_center.view' },
       { label: 'Presupuesto', path: '/contabilidad/presupuesto', permission: 'gl.budget.view' },
+      { label: 'Importar', path: '/contabilidad/importar', permission: 'gl.entry.import' },
       { label: 'Cierre de mes', path: '/contabilidad/periodos', permission: 'gl.period.view' },
       { label: 'Cierre anual', path: '/contabilidad/cierre-anual', permission: 'gl.annual_close.run' },
     ],
