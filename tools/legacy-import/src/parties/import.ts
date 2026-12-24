@@ -1,29 +1,11 @@
 import path from 'node:path'
 import { newId } from '../contac/context.js'
 import type { SqlHandle } from '../contac/types.js'
+import { resolveEmpresa } from '../common/empresa.js'
 import { groupParties } from './merge.js'
 import { loadParties } from './sources.js'
 import { newPartiesReport, type PartiesImportOptions, type PartiesImportReport } from './types.js'
 import { loadExisting, refKey, wipeImported, writeGroups } from './write.js'
-
-type EmpresaRow = { id: string; siglas: string }
-
-function resolveEmpresa(db: SqlHandle, o: PartiesImportOptions): EmpresaRow {
-  if (o.empresaId || o.siglas) {
-    const row = (o.empresaId
-      ? db.prepare('SELECT id, siglas FROM core_empresas WHERE id = ?').get(o.empresaId)
-      : db.prepare('SELECT id, siglas FROM core_empresas WHERE siglas = ?').get(o.siglas)) as EmpresaRow | undefined
-    if (!row) throw new Error(`La empresa ${o.empresaId ?? o.siglas} no existe en la plataforma.`)
-    return row
-  }
-  const rows = db.prepare('SELECT id, siglas FROM core_empresas WHERE is_active = 1').all() as EmpresaRow[]
-  if (rows.length !== 1) {
-    throw new Error(rows.length === 0
-      ? 'No hay empresas en la plataforma; importe primero CONTAC o cree la empresa.'
-      : `Hay ${rows.length} empresas; indique cuál con --siglas.`)
-  }
-  return rows[0]!
-}
 
 // Imports customers and suppliers from the legacy masters (CCCLI01, PROVEDOR ×2,
 // CONTRIBU ×2, CLIENTES ×2) into pty_parties, in one transaction. Idempotent by

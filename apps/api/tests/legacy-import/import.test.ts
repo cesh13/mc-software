@@ -75,7 +75,10 @@ test('refuses a second import unless replace is set, keeping the empresa id', as
     assert.throws(() => importContac(s.db, { sourceDir: s.dir }), ImportRefusedError)
     // The refused run left nothing behind.
     assert.equal(s.one('SELECT COUNT(*) AS n FROM gl_journal_entries')['n'], 5)
+    const accounts = () => s.db.prepare('SELECT code, id FROM coa_accounts ORDER BY code').all()
+    const before = accounts()
     const second = importContac(s.db, { sourceDir: s.dir, replace: true })
+    assert.deepEqual(accounts(), before) // other modules point to these ids
     assert.equal(second.empresa.id, first.empresa.id)
     assert.equal(second.empresa.replaced, true)
     assert.equal(s.one('SELECT COUNT(*) AS n FROM gl_journal_entries')['n'], 5)

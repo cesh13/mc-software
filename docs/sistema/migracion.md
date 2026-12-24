@@ -48,4 +48,5 @@ Cada corrida queda en un historial con su informe, quién la hizo, la carpeta y 
 
 - "Aplicar" con respaldo y modo mantenimiento.
 - Importadores de cada módulo nuevo (Bancos, CxP…) con sus revisiones: forma parte del "terminado" de cada módulo.
-- Hilo aparte para corridas largas.
+- Hilo aparte para corridas largas: la prueba de Inventario con la copia real tarda unos 17 segundos y mientras corre el
+  servidor no atiende.

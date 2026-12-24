@@ -90,6 +90,13 @@ export function importEmpresas(
   return targetId
 }
 
+// Code → id of the accounts in place. A replace gives them the same ids again, so
+// what other modules point to (a product's account) survives it.
+export function accountIds(db: SqlHandle, empresaId: string): Map<string, string> {
+  const rows = db.prepare('SELECT id, code FROM coa_accounts WHERE empresa_id = ?').all(empresaId) as { id: string; code: string }[]
+  return new Map(rows.map((r) => [r.code, r.id]))
+}
+
 // Refuses to touch an empresa that already has ledger data unless `replace` is set.
 // This migration tool is the one place a physical DELETE is allowed: it wipes
 // the previous *import* of one empresa so the load can be repeated.
@@ -107,6 +114,8 @@ export function prepareEmpresa(db: SqlHandle, empresaId: string, siglas: string,
   if (manual.n > 0) {
     throw new ImportRefusedError(`La empresa ${siglas} tiene ${manual.n} partidas que no vienen del sistema anterior; no se puede reemplazar.`)
   }
+  // Checked at commit: by then the accounts are back with their ids.
+  db.exec('PRAGMA defer_foreign_keys = ON')
   db.prepare('DELETE FROM gl_journal_lines WHERE entry_id IN (SELECT id FROM gl_journal_entries WHERE empresa_id = ?)').run(empresaId)
   db.prepare('UPDATE coa_accounts SET parent_id = NULL WHERE empresa_id = ?').run(empresaId)
   for (const t of WIPE_ORDER) db.prepare(`DELETE FROM ${t} WHERE empresa_id = ?${SCOPE[t] ?? ''}`).run(empresaId)
