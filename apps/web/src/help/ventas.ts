@@ -43,6 +43,7 @@ export const ventasHelp: ScreenHelp[] = [
     fields: {
       Mes: 'Mes de los documentos que se ven. Es el mismo en todas las pantallas.',
       'Número o cliente': 'Busca en todos los meses, no solo en el que está a la vista.',
+      'Tipo de documento': 'Muestra solo un tipo.',
       Serie: 'Tipo de documento y punto de venta. Se crean en **Series**.',
       'Comp. No.': 'Número interno que llevará el documento. Se asigna al grabar.',
       Fecha: 'La factura electrónica solo se puede emitir con la fecha de hoy.',

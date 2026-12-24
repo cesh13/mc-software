@@ -1,4 +1,6 @@
 // Fills an empty server with made-up data, through the same API the screens use.
+import { seedSales } from './demo-sales.mts'
+
 export const DEMO_USER = { name: 'Ana Ejemplo', email: 'ana@ejemplo.com', password: 'demostracion' }
 
 export async function seed(base: string): Promise<string> {
@@ -138,5 +140,6 @@ export async function seed(base: string): Promise<string> {
   await doc('SV', '2026-12-11', [['A-001', '25'], ['A-004', '4']], { reference: 'Ventas de la semana' })
   await doc('EC', '2026-12-14', [['A-001', '30', '4.05']], { partyId: supplier, reference: 'CCF 4588' })
   await api(`${INV}/counts`, { date: '2026-12-20', warehouseId: wh.B1, groupId: '', includeZero: false, notes: 'Conteo de fin de año' })
+  await seedSales(api, { empresa, acc, type, wh, mt, item })
   return last.id
 }

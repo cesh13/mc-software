@@ -61,7 +61,7 @@ export function ReceiptsScreen() {
       {list.data && !rows.length && <p className="py-6 text-sm text-gray-500">{q ? 'Ningún recibo coincide con la búsqueda.' : 'No hay recibos en el mes.'}</p>}
       {rows.length > 0 && (
         <Table aria-label="Recibos">
-          <thead><tr><Th className="w-24">Fecha</Th><Th className="w-24">Recibo</Th><Th>Cliente</Th><Th className="w-28">Forma</Th><Th className="w-40">Cheque o referencia</Th><Th className="w-28 text-right">Monto</Th><Th className="w-28 text-right">Sin aplicar</Th><Th className="w-32">Estado</Th></tr></thead>
+          <thead><tr><Th className="w-24">Fecha</Th><Th className="w-24">Recibo</Th><Th className="min-w-[11rem]">Cliente</Th><Th className="w-28">Forma</Th><Th className="w-40">Cheque o referencia</Th><Th className="w-28 text-right">Monto</Th><Th className="w-28 text-right">Sin aplicar</Th><Th className="w-32">Estado</Th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} tabIndex={0} className={cx(rowClass, 'cursor-pointer', r.status === 'anulado' && 'text-gray-400 line-through')}

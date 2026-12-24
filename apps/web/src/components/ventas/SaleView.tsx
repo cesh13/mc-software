@@ -68,9 +68,10 @@ export function SaleView({ id, onClose, onOpen, previous, next }: Props) {
               {d.voidReason && <Item label="Motivo de anulación">{d.voidReason}</Item>}
               {d.totalCost !== undefined && <Item label="Costo de venta">{formatMoney(d.totalCost)}</Item>}
             </dl>
-            <TotalsPanel type={d.type} totals={d} />
+            <TotalsPanel className="hidden xl:block" type={d.type} totals={d} />
           </div>
           <LinesTable doc={d} />
+          <TotalsPanel className="ml-auto mt-3 max-w-xs xl:hidden" type={d.type} totals={d} />
           {d.related.length > 0 && (
             <section className="mt-4">
               <h2 className="mb-1 text-sm font-semibold">Notas de este documento</h2>

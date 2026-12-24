@@ -47,7 +47,7 @@ export function DocumentsScreen() {
       {list.data && !rows.length && <p className="py-6 text-sm text-gray-500">{q ? 'Ningún documento coincide con la búsqueda.' : 'No hay documentos pendientes.'}</p>}
       {rows.length > 0 && (
         <Table aria-label="Documentos por cobrar">
-          <thead><tr><Th className="w-24">Fecha</Th><Th className="w-32">Tipo</Th><Th className="w-28">Número</Th><Th>Cliente</Th><Th>Concepto</Th><Th className="w-24">Vence</Th><Th className="w-28 text-right">Monto</Th><Th className="w-28 text-right">Debe</Th><Th className="w-28 text-right">A favor</Th></tr></thead>
+          <thead><tr><Th className="w-24">Fecha</Th><Th className="w-32">Tipo</Th><Th className="w-28">Número</Th><Th className="min-w-[11rem]">Cliente</Th><Th>Concepto</Th><Th className="w-24">Vence</Th><Th className="w-28 text-right">Monto</Th><Th className="w-28 text-right">Debe</Th><Th className="w-28 text-right">A favor</Th></tr></thead>
           <tbody>
             {rows.map((d) => {
               const late = !isCredit(d.kind) && !isZeroMoney(d.balance) && (d.dueDate ?? d.date) < today

@@ -14,8 +14,8 @@ export const validRange = (r: Range) => !!r.from && !!r.to && r.from <= r.to
 export function DateRange({ value, onChange }: { value: Range; onChange: (r: Range) => void }) {
   return (
     <>
-      <Field label="Desde"><DateInput value={value.from} onChange={(from) => onChange({ ...value, from })} /></Field>
-      <Field label="Hasta"><DateInput value={value.to} onChange={(to) => onChange({ ...value, to })} /></Field>
+      <Field label="Desde" className="w-36"><DateInput value={value.from} onChange={(from) => onChange({ ...value, from })} /></Field>
+      <Field label="Hasta" className="w-36"><DateInput value={value.to} onChange={(to) => onChange({ ...value, to })} /></Field>
     </>
   )
 }

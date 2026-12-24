@@ -83,9 +83,11 @@ export function SaleEditor({ onClose, onSaved }: { onClose: () => void; onSaved:
       {series.data && !series.data.length && <div className="mb-3"><Alert kind="info">Antes de facturar cree una serie en Facturación › Series.</Alert></div>}
       <div className="mb-3 grid gap-4 xl:grid-cols-[1fr_18rem]">
         <SaleHeader form={form} type={type} series={series.data ?? []} warehouses={warehouses.data ?? []} terms={terms.data} onChange={set} />
-        <TotalsPanel type={type ?? 'C'} totals={totals.totals} />
+        {/* Beside the header on a wide screen; under the lines on a narrow one. */}
+        <TotalsPanel className="hidden xl:block" type={type ?? 'C'} totals={totals.totals} />
       </div>
       <SaleLines lines={lines} items={items.data ?? []} type={type ?? 'C'} warehouseId={form.warehouseId} partyId={partyId} date={form.date} onChange={setLines} />
+      <TotalsPanel className="ml-auto mt-3 max-w-xs xl:hidden" type={type ?? 'C'} totals={totals.totals} />
       <div className="mt-3 flex flex-col gap-2">
         <Field label="Observaciones"><Input value={form.notes} maxLength={500} onChange={(e) => set({ notes: e.target.value })} /></Field>
         {can('inv.stock.negative') && <Checkbox label="Permitir grabar aunque no haya existencia suficiente" checked={form.allowNegative} onChange={(e) => set({ allowNegative: e.target.checked })} />}

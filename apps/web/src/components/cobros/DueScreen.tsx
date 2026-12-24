@@ -33,7 +33,7 @@ export function DueScreen() {
     <ReportShell title="Documentos vencidos y por vencer" subtitle={subtitle} loading={report.isLoading} error={report.error} empty={!!report.data && !rows.length} emptyMessage="No hay documentos que venzan hasta esa fecha."
       exportDoc={can('ar.report.export') ? doc : undefined} filters={<Field label="Vencen hasta"><DateInput value={to} onChange={setTo} /></Field>}>
       <Table aria-label="Documentos vencidos y por vencer">
-        <thead><tr><Th className="w-24">Vence</Th><Th className="w-28 text-right">Días de atraso</Th><Th>Cliente</Th><Th className="w-28">Documento</Th><Th className="w-24">Fecha</Th><Th className="w-28 text-right">Saldo</Th></tr></thead>
+        <thead><tr><Th className="w-24">Vence</Th><Th className="w-28 text-right">Días de atraso</Th><Th className="min-w-[11rem]">Cliente</Th><Th className="w-28">Documento</Th><Th className="w-24">Fecha</Th><Th className="w-28 text-right">Saldo</Th></tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.documentId}><Td>{formatDate(r.dueDate)}</Td><Td className={cx('text-right tabular-nums', r.daysLate > 0 && 'text-red-700')}>{r.daysLate || ''}</Td><Td>{r.partyName}</Td><Td className="font-mono text-xs">{r.number}</Td><Td>{formatDate(r.date)}</Td><MoneyTd value={r.balance} /></tr>

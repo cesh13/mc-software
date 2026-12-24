@@ -14,6 +14,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { NAV, manualAnchor } from './app.mts'
 import { DEMO_USER, seed } from './demo-data.mts'
+import { SALES_MODULES } from './demo-sales.mts'
 import { MARKS, PREPARE } from './shots-list.mts'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -54,9 +55,9 @@ async function main() {
     await post('/api/setup/complete', DEMO_USER)
     const login = await post('/api/auth/sign-in/email', DEMO_USER)
     const cookie = login.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
-    await post('/api/modules/inventory/enable', {}, cookie)
+    for (const m of ['inventory', ...SALES_MODULES]) await post(`/api/modules/${m}/enable`, {}, cookie)
     await stop(server)
-    server = await startServer() // a module starts with the next restart
+    server = await startServer() // modules start with the next restart
     const entryId = await seed(BASE)
 
     const context = await browser.newContext({ viewport: { width: 1200, height: 720 }, deviceScaleFactor: 2, locale: 'es-SV' })

@@ -63,7 +63,7 @@ export function DteScreen() {
       {list.data && !rows.length && <p className="py-6 text-sm text-gray-500">{state === 'pendientes' ? 'Todo está al día con Hacienda.' : 'No hay documentos con esos filtros.'}</p>}
       {rows.length > 0 && (
         <Table aria-label="Documentos electrónicos">
-          <thead><tr><Th className="w-24">Fecha</Th><Th className="w-44">Tipo</Th><Th className="w-72">Número de control</Th><Th>Cliente</Th><Th className="w-28 text-right">Total</Th><Th className="w-44">Estado</Th><Th className="w-32">Invalidar hasta</Th></tr></thead>
+          <thead><tr><Th className="w-24">Fecha</Th><Th className="w-44">Tipo</Th><Th className="w-72">Número de control</Th><Th className="min-w-[11rem]">Cliente</Th><Th className="w-28 text-right">Total</Th><Th className="w-44">Estado</Th><Th className="w-32">Invalidar hasta</Th></tr></thead>
           <tbody>
             {rows.map((d) => (
               <tr key={d.dteDocumentId} tabIndex={0} className={`${rowClass} cursor-pointer`} onClick={() => setOpen(d.dteDocumentId)} onKeyDown={(e) => e.key === 'Enter' && setOpen(d.dteDocumentId)}>

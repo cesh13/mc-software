@@ -44,6 +44,42 @@ export const PREPARE: Record<string, Prepare> = {
       await p.keyboard.press('F10')
     },
   },
+  'ventas-documentos-nuevo': {
+    path: '/ventas/documentos',
+    run: async (p) => {
+      await p.keyboard.press('F2')
+      await p.getByRole('combobox', { name: 'Cliente' }).fill('C003')
+      await p.getByText('Oficinas de Prueba').first().click()
+      await p.getByLabel('Producto línea 1').fill('A-001')
+      await p.keyboard.press('Enter')
+      await p.getByLabel('Unidades línea 1').fill('12')
+      await p.keyboard.press('Tab')
+      await p.waitForTimeout(800)
+    },
+  },
+  'ventas-documentos-ver': { path: '/ventas/documentos', run: (p) => p.locator('tbody tr', { hasText: 'Oficinas de Prueba' }).first().click() },
+  'cobros-recibos-nuevo': {
+    path: '/cobros/recibos',
+    run: async (p) => {
+      await p.keyboard.press('F2')
+      await p.getByRole('combobox', { name: 'Cliente' }).fill('C002')
+      await p.getByText('Colegio Imaginario').first().click()
+      await field(p, 'Monto recibido').fill('60')
+      await p.getByText('Repartir al más antiguo').click()
+    },
+  },
+  'cobros-clientes': {
+    run: async (p) => {
+      await p.getByRole('combobox', { name: 'Cliente' }).fill('C002')
+      await p.getByText('Colegio Imaginario').first().click()
+    },
+  },
+  'cobros-reportes-estado-cuenta': {
+    run: async (p) => {
+      await p.getByRole('combobox', { name: 'Cliente' }).fill('C002')
+      await p.getByText('Colegio Imaginario').first().click()
+    },
+  },
   'ayuda-panel': {
     path: '/contabilidad/partidas',
     query: 'id=$ENTRY',
@@ -78,6 +114,20 @@ export const MARKS: Record<string, [selector: string, title: string, text: strin
     ['main th:has-text("Existencia")', 'Existencia', 'Lo que hay ahora en esa bodega.'],
     ['main th:has-text("Costo unitario")', 'Costo unitario', 'Solo se pide en las entradas.'],
     ['[role=toolbar]', 'Grabar', 'Con F10 se graba y se actualizan la existencia y el costo.'],
+  ],
+  'ventas-documentos-nuevo': [
+    ['main >> text=/^Serie$/ >> visible=true', 'Serie', 'Decide si es crédito fiscal, factura o exportación.'],
+    ['main >> text=/^Cliente$/ >> visible=true', 'Cliente', 'Escriba el código, el nombre, el NRC o el NIT. Debajo aparece cuánto debe.'],
+    ['main >> text=/^Forma de pago$/ >> visible=true', 'Forma de pago', 'De contado, o al crédito con su plazo.'],
+    ['[aria-label="Producto línea 1"]', 'Producto', 'Escriba el código o parte del nombre. El precio sale solo.'],
+    ['main th:has-text("Existencia")', 'Existencia', 'Lo que hay ahora en la bodega.'],
+    ['[role=toolbar]', 'Grabar', 'Con F10 se graba, se rebaja el inventario y se envía a Hacienda.'],
+  ],
+  'cobros-recibos-nuevo': [
+    ['main >> text=/^Cliente$/ >> visible=true', 'Cliente', 'Al elegirlo aparece todo lo que debe.'],
+    ['main >> text=/^Monto recibido$/ >> visible=true', 'Monto recibido', 'Todo lo que entregó, aunque una parte quede a su favor.'],
+    ['main >> text=Repartir al más antiguo', 'Repartir', 'Paga primero los documentos que vencen antes.'],
+    ['main th:has-text("Aplicar")', 'Aplicar', 'También puede escribir cuánto va a cada documento.'],
   ],
   'inventario-toma-fisica-hoja': [
     ['main th:has-text("Existencia")', 'Existencia', 'Lo que dice el sistema a la fecha del conteo.'],

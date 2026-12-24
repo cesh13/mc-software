@@ -81,6 +81,9 @@ export function screenBody(h: ScreenHelp, access: Access[]): string {
 // Second pictures: section, picture and caption.
 const EXTRA: [section: string, name: string, alt: string][] = [
   ['inventario-movimientos', 'inventario-movimientos-nuevo', 'Una entrada por compra mientras se escribe'],
+  ['ventas-documentos', 'ventas-documentos-nuevo', 'Un crédito fiscal mientras se escribe'],
+  ['ventas-documentos', 'ventas-documentos-ver', 'Un crédito fiscal ya emitido'],
+  ['cobros-recibos', 'cobros-recibos-nuevo', 'Un pago repartido entre dos facturas'],
   ['inventario-toma-fisica', 'inventario-toma-fisica-hoja', 'Hoja de conteo'],
 ]
 

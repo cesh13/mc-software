@@ -38,7 +38,7 @@ export function AgingScreen() {
       exportDoc={can('ar.report.export') ? doc : undefined}
       filters={<><Field label="A la fecha"><DateInput value={at} onChange={setAt} /></Field><Field label="Contar los días desde"><Select value={base} onChange={(e) => setBase(e.target.value as Base)}>{Object.entries(BASES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field></>}>
       <Table aria-label="Antigüedad de saldos">
-        <thead><tr><Th className="w-20">Código</Th><Th>Cliente</Th>{heads.map((h) => <Th key={h} className="w-24 text-right">{h}</Th>)}</tr></thead>
+        <thead><tr><Th className="w-20">Código</Th><Th className="min-w-[11rem]">Cliente</Th>{heads.map((h) => <Th key={h} className="w-24 text-right">{h}</Th>)}</tr></thead>
         <tbody>
           {rows.map((r) => <tr key={r.partyId}><Td className="font-mono text-xs">{r.code}</Td><Td>{r.name}</Td>{cells(r).map((v, n) => <MoneyTd key={n} value={v} bold={n === heads.length - 1} />)}</tr>)}
           <tr><Td /><Td className="font-semibold">Total</Td>{sums.map((v, n) => <MoneyTd key={n} value={v} bold />)}</tr>

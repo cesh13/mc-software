@@ -55,15 +55,17 @@ export function SaleLines(p: Props) {
     }
   }
 
+  // The column is only there when a product of the sale is kept by lots.
+  const lots = p.lines.some((l) => l.itemId && byId.get(l.itemId)?.tracksLots)
   return (
     <div className="overflow-auto rounded-md border border-gray-200 bg-white">
       <datalist id={listId}>{p.items.map((i) => <option key={i.id} value={i.code}>{i.name}</option>)}</datalist>
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr>
-            <Th className="w-8">#</Th><Th className="w-32">Producto</Th><Th>Descripción</Th><Th className="w-24 text-right">Existencia</Th><Th className="w-24 text-right">Unidades</Th>
-            <Th className="w-24">Lote</Th><Th className="w-28 text-right">{p.type === 'F' ? 'Precio con IVA' : 'Precio sin IVA'}</Th><Th className="w-20 text-right">% Desc.</Th>
-            <Th className="w-28">Impuesto</Th><Th className="w-28 text-right">SubTotal</Th><Th className="w-8" />
+            <Th className="w-8">#</Th><Th className="w-32">Producto</Th><Th className="min-w-[12rem]">Descripción</Th><Th className="w-24 text-right">Existencia</Th><Th className="w-24 text-right">Unidades</Th>
+            {lots && <Th className="w-24">Lote</Th>}<Th className="w-28 text-right">{p.type === 'F' ? 'Precio con IVA' : 'Precio sin IVA'}</Th><Th className="w-20 text-right">% Desc.</Th>
+            <Th className="min-w-[8.5rem]">Impuesto</Th><Th className="w-28 text-right">SubTotal</Th><Th className="w-8" />
           </tr>
         </thead>
         <tbody>
@@ -82,7 +84,7 @@ export function SaleLines(p: Props) {
                   : <span className="text-xs italic text-gray-400">{l.code ? 'Producto no encontrado' : ''}</span>}</Td>
                 <Td className="text-right text-xs tabular-nums text-gray-600">{item && !item.isService && <Stock itemId={item.id} warehouseId={p.warehouseId} />}</Td>
                 <Td>{text('quantity', 'Unidades')}</Td>
-                <Td><Input value={l.lotNo} disabled={!item?.tracksLots} maxLength={40} aria-label={`Lote línea ${n + 1}`} onChange={(e) => update(l.key, { lotNo: e.target.value })} /></Td>
+                {lots && <Td><Input value={l.lotNo} disabled={!item?.tracksLots} maxLength={40} aria-label={`Lote línea ${n + 1}`} onChange={(e) => update(l.key, { lotNo: e.target.value })} /></Td>}
                 <Td>{text('unitPrice', 'Precio')}</Td>
                 <Td>{text('discountPct', 'Descuento')}</Td>
                 <Td>

@@ -198,5 +198,91 @@
    "text": "Crea los ajustes. Hágalo cuando termine de contar."
   }
  ],
- "ayuda-panel": []
+ "ayuda-panel": [],
+ "ventas-documentos": [],
+ "ventas-documentos-nuevo": [
+  {
+   "x": 27,
+   "y": 31.7,
+   "title": "Serie",
+   "text": "Decide si es crédito fiscal, factura o exportación."
+  },
+  {
+   "x": 27,
+   "y": 40.9,
+   "title": "Cliente",
+   "text": "Escriba el código, el nombre, el NRC o el NIT. Debajo aparece cuánto debe."
+  },
+  {
+   "x": 65.5,
+   "y": 40.9,
+   "title": "Forma de pago",
+   "text": "De contado, o al crédito con su plazo."
+  },
+  {
+   "x": 28.6,
+   "y": 72.2,
+   "title": "Producto",
+   "text": "Escriba el código o parte del nombre. El precio sale solo."
+  },
+  {
+   "x": 52.7,
+   "y": 66.1,
+   "title": "Existencia",
+   "text": "Lo que hay ahora en la bodega."
+  },
+  {
+   "x": 27,
+   "y": 24.1,
+   "title": "Grabar",
+   "text": "Con F10 se graba, se rebaja el inventario y se envía a Hacienda."
+  }
+ ],
+ "ventas-documentos-ver": [],
+ "cobros-recibos-nuevo": [
+  {
+   "x": 27,
+   "y": 31.7,
+   "title": "Cliente",
+   "text": "Al elegirlo aparece todo lo que debe."
+  },
+  {
+   "x": 46.3,
+   "y": 43.4,
+   "title": "Monto recibido",
+   "text": "Todo lo que entregó, aunque una parte quede a su favor."
+  },
+  {
+   "x": 27,
+   "y": 66.3,
+   "title": "Repartir",
+   "text": "Paga primero los documentos que vencen antes."
+  },
+  {
+   "x": 92.3,
+   "y": 71.4,
+   "title": "Aplicar",
+   "text": "También puede escribir cuánto va a cada documento."
+  }
+ ],
+ "ventas-productos": [],
+ "ventas-listas-precios": [],
+ "ventas-reportes": [],
+ "ventas-series": [],
+ "ventas-cierre": [],
+ "ventas-configuracion": [],
+ "dte-documentos": [],
+ "dte-establecimientos": [],
+ "dte-configuracion": [],
+ "cobros-recibos": [],
+ "cobros-documentos": [],
+ "cobros-remesas": [],
+ "cobros-clientes": [],
+ "cobros-vendedores": [],
+ "cobros-cierre": [],
+ "cobros-configuracion": [],
+ "cobros-reportes-estado-cuenta": [],
+ "cobros-reportes-antiguedad": [],
+ "cobros-reportes-vencimientos": [],
+ "cobros-reportes-efectivo": []
 }
