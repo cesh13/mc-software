@@ -69,7 +69,7 @@ export function AnnexScreen() {
         {annex.data && <AnnexPreview annex={annex.data} />}
       </div>
       <ConfirmDialog open={ask} title="El archivo tiene errores" confirmLabel="Generar de todos modos" onClose={() => setAsk(false)} onConfirm={() => void generate()}
-        message={`Hacienda puede rechazar el archivo de ${periodLabel(period)}: hay ${blocking} errores por corregir. Lo mejor es corregirlos primero.`} />
+        message={`Hacienda puede rechazar el archivo de ${periodLabel(period)}: quedan errores por corregir (${blocking}). Lo mejor es corregirlos primero.`} />
     </div>
   )
 }

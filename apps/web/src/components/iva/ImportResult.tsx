@@ -7,11 +7,11 @@ import { MoneyTd, Table, Td, Th } from '@/components/ui/table'
 const STATUS = { ok: 'Correcto', repetido: 'Ya estaba', error: 'Con error' } as const
 
 export function ImportResult({ result: r, period }: { result: TaxImportResult; period: string }) {
-  const rest = [r.skipped && `${r.skipped} ya estaban en los libros`, r.failed && `${r.failed} con error no entran`].filter(Boolean).join('; ')
+  const rest = [r.skipped && `Ya estaban en los libros: ${r.skipped}`, r.failed && `Con error, no entran: ${r.failed}`].filter(Boolean).join('. ')
   return (
     <div className="flex flex-col gap-3">
       <Alert kind={r.failed ? 'warning' : r.dryRun ? 'info' : 'success'}>
-        {r.dryRun ? `${r.accepted} documentos se pueden grabar en ${period}.` : `Se grabaron ${r.accepted} documentos.`}{rest && ` ${rest}.`}
+        {r.dryRun ? `Documentos que se pueden grabar en ${period}: ${r.accepted}.` : `Documentos grabados: ${r.accepted}.`}{rest && ` ${rest}.`}
         {r.dryRun && r.accepted > 0 && ' Presione Grabar para guardarlos.'}
       </Alert>
       <Table aria-label="Resultado">

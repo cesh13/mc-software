@@ -13,6 +13,9 @@ import { useTaxQuery } from './use-tax'
 
 type Props = { kind: Kind; d: Draft; set: (d: Draft) => void; readOnly: boolean }
 
+// Where the cursor goes to write the next document.
+export const NUMBER_FIELD = 'iva-numero'
+
 const grid = 'grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2'
 
 // Left side of the capture screens: who, which document, and its classification.
@@ -22,7 +25,7 @@ export function EntryFields({ kind, d, set, readOnly }: Props) {
   const income = useTaxQuery<IncomeCode[]>('/income/codes', {}, kind === 'renta' || kind === 'excluidos')
   const text = (key: TextKey, label: string, max = 100) => (
     <Field label={label}>
-      <Input value={d[key]} maxLength={max} readOnly={readOnly} onChange={(e) => set({ ...d, [key]: e.target.value })} />
+      <Input id={key === 'number' || key === 'controlNo' ? NUMBER_FIELD : undefined} value={d[key]} maxLength={max} readOnly={readOnly} onChange={(e) => set({ ...d, [key]: e.target.value })} />
     </Field>
   )
   const list = (key: TextKey, label: string, options: Record<string, string>, none = '(sin clasificar)') => (

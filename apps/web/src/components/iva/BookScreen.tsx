@@ -10,7 +10,7 @@ import { Field, Select } from '@/components/ui/form'
 import { MoneyTd, Table, Td, Th, rowClass } from '@/components/ui/table'
 import { ReportShell } from '@/components/inventario/ReportShell'
 import { SupplierPicker, noSupplier } from '@/components/terceros/SupplierPicker'
-import { bookDoc, idOf } from './export-docs'
+import { bookDoc, columnsOf, idOf } from './export-docs'
 import { useTaxQuery, useTaxSettings } from './use-tax'
 
 export type LegalBook = Exclude<TaxBook, 'renta_retenida'>
@@ -72,8 +72,7 @@ export function BookScreen({ book }: { book: LegalBook }) {
 function BookTable({ report, rows, partials }: { report: BookReport; rows: BookRow[]; partials: boolean }) {
   const consumer = report.book === 'ventas_consumidor'
   const lead = consumer ? 3 : 5
-  // Columns with nothing in the period only take room, except the usual ones.
-  const columns = report.columns.filter((c) => c.key === 'total' || rows.some((r) => !/^-?0*\.?0*$/.test(r.amounts[c.key]!)))
+  const columns = columnsOf(report, rows)
   return (
     <Table aria-label="Detalle del libro" className="text-xs">
       <thead>

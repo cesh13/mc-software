@@ -72,7 +72,7 @@ export function ImportScreen() {
           <input ref={input} type="file" multiple accept=".json,application/json" className="hidden" aria-label="Archivos JSON"
             onChange={(e) => { void pick(e.target.files); e.target.value = '' }} />
           <span className="text-gray-600">
-            {files.length ? `${files.length} archivos elegidos.` : 'Elija todos los que quiera, recibidos y emitidos: cada uno va a su libro.'}
+            {files.length ? `Archivos elegidos: ${files.length}.` : 'Elija todos los que quiera, recibidos y emitidos: cada uno va a su libro.'}
           </span>
         </div>
       ) : (

@@ -4,26 +4,32 @@ import type { Signer } from './BookScreen'
 const money = (label: string) => ({ label, kind: 'money' as const, blankZero: true })
 export const idOf = (r: BookRow) => r.nrc ?? r.idNumber ?? ''
 
+// The usual columns always print; the others only when they carry something.
+const ALWAYS = ['exemptInternal', 'taxableInternal', 'vatInternal', 'exempt', 'taxable', 'vat', 'gross', 'exports', 'total']
+export const columnsOf = (b: BookReport, rows: BookRow[]) =>
+  b.columns.filter((c) => ALWAYS.includes(c.key) || rows.some((r) => !/^-?0*\.?0*$/.test(r.amounts[c.key] ?? '')))
+
 export function bookDoc(b: BookReport, rows: BookRow[], title: string, subtitle: string, signers: Signer[], partials: boolean): ReportDoc {
   const consumer = b.book === 'ventas_consumidor'
+  const columns = columnsOf(b, rows)
   const lead = consumer
-    ? [{ label: 'Corr.', kind: 'int' as const }, { label: 'Fecha', kind: 'date' as const }, { label: 'Del', kind: 'code' as const }, { label: 'Al', kind: 'code' as const }]
-    : [{ label: 'Corr.', kind: 'int' as const }, { label: 'Fecha', kind: 'date' as const }, { label: 'Comprobante', kind: 'code' as const },
+    ? [{ label: 'Corr.' }, { label: 'Fecha', kind: 'date' as const }, { label: 'Del', kind: 'code' as const }, { label: 'Al', kind: 'code' as const }]
+    : [{ label: 'Corr.' }, { label: 'Fecha', kind: 'date' as const }, { label: 'Comprobante', kind: 'code' as const },
       { label: 'Registro', kind: 'code' as const }, { label: b.book === 'compras' ? 'Nombre del proveedor' : 'Nombre del cliente' }]
   const line = (label: string, amounts: Record<string, string>, style: 'bold' | 'total') =>
-    ({ cells: [label, ...lead.slice(1).map(() => null), ...b.columns.map((c) => amounts[c.key] ?? null)], style })
+    ({ cells: [label, ...lead.slice(1).map(() => null), ...columns.map((c) => amounts[c.key] ?? null)], style })
   const v = b.consumerVat
   return {
     title, subtitle, orientation: 'landscape',
     sections: [
       {
-        columns: [...lead, ...b.columns.map((c) => money(c.label))],
+        columns: [...lead, ...columns.map((c) => money(c.label))],
         rows: [
           ...rows.map((r, n) => ({
             cells: [
               String(n + 1), r.date,
               ...(consumer ? [r.number, r.numberTo ?? r.number] : [`${b.book === 'compras' ? `${r.prefix} ` : ''}${r.number}`, idOf(r), r.name]),
-              ...b.columns.map((c) => r.amounts[c.key] ?? null),
+              ...columns.map((c) => r.amounts[c.key] ?? null),
             ],
           })),
           ...(partials ? [...b.groups.map((g) => line(`Parcial de ${g.label.toLowerCase()}`, g.totals, 'bold')), line('Totales', b.totals, 'total')] : []),

@@ -15,8 +15,8 @@ export function AnnexPreview({ annex }: { annex: AnnexResult }) {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <p className="text-sm text-gray-700">{annex.detail}</p>
-      {errors.length > 0 && <Alert><b>{errors.length} errores por corregir</b>{list(errors)}</Alert>}
-      {warnings.length > 0 && <Alert kind="warning"><b>{warnings.length} avisos para revisar</b>{list(warnings)}</Alert>}
+      {errors.length > 0 && <Alert><b>{errors.length} {errors.length === 1 ? 'error' : 'errores'} por corregir</b>{list(errors)}</Alert>}
+      {warnings.length > 0 && <Alert kind="warning"><b>{warnings.length} {warnings.length === 1 ? 'aviso' : 'avisos'} para revisar</b>{list(warnings)}</Alert>}
       {annex.rows.length === 0 ? <p className="py-6 text-sm text-gray-500">No hay datos para este archivo en el mes.</p> : (
         <>
           {annex.issues.length === 0 && <Alert kind="success">Listo para generar: no se encontraron errores.</Alert>}

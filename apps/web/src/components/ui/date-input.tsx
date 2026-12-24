@@ -128,7 +128,7 @@ export function PeriodInput({
   const set = (y: number, m: number) => onChange(`${y}-${pad(m)}`)
   return (
     <div className="flex gap-2">
-      <Select autoFocus={autoFocus} value={month} onChange={(e) => set(year, Number(e.target.value))}>
+      <Select autoFocus={autoFocus} className="min-w-[8rem]" value={month} onChange={(e) => set(year, Number(e.target.value))}>
         {MONTH_NAMES.map((name, i) => (
           <option key={name} value={i + 1}>{name.charAt(0) + name.slice(1).toLowerCase()}</option>
         ))}

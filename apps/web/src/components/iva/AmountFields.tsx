@@ -11,7 +11,9 @@ type Props = { kind: Kind; amounts: TaxAmounts; total: string; readOnly: boolean
 // Right side: the amounts, with the total the old screen kept in sight.
 export function AmountFields({ kind, amounts, total, readOnly, onChange }: Props) {
   const box = (a: AmountField, label = a.label) => (
-    <MoneyInput aria-label={label} className="w-32" value={amounts[a.key] ?? ZERO} readOnly={readOnly} onChange={(v) => onChange(a.key, v)} />
+    <span className="block w-32">
+      <MoneyInput aria-label={label} value={amounts[a.key] ?? ZERO} readOnly={readOnly} onChange={(v) => onChange(a.key, v)} />
+    </span>
   )
   return (
     <div className="flex flex-col gap-3 rounded-md border border-gray-200 bg-gray-50 p-3">

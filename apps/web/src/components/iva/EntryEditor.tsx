@@ -10,7 +10,7 @@ import { Alert, ConfirmDialog, Loading, PageHeader } from '@/components/ui/feedb
 import { ActionToolbar, type ToolbarHandlers } from '@/components/ui/toolbar'
 import { AmountFields } from './AmountFields'
 import { draftOf, draftOfValues, emptyDraft, toInput, totalOf, withAmount, type Draft } from './draft'
-import { EntryFields } from './EntryFields'
+import { EntryFields, NUMBER_FIELD } from './EntryFields'
 import { readJsonFile, startDate } from './files'
 import { KINDS, type Kind } from './kinds'
 import { TAX_API, useSuggestion, useTaxMutation, useTaxQuery } from './use-tax'
@@ -61,6 +61,7 @@ function Editor({ kind, period, ids, entry, onOpen, onClose }: Props & { entry: 
         // Ready for the next document of the pile, keeping date, type and class.
         setDraft({ ...emptyDraft(kind, d.documentDate), typeCode: d.typeCode, documentClass: d.documentClass })
         setDirty(false); setWarnings([]); setSaved((n) => n + 1)
+        document.getElementById(NUMBER_FIELD)?.focus()
       }
     } catch { /* shown below */ }
   }
