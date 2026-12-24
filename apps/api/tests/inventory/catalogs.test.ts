@@ -69,3 +69,11 @@ test('void in a closed month reverses today and keeps the month untouched', asyn
   const jan = (await get(t, `/reports/stock?at=2025-01-31`)).json
   assert.equal(jan[0].quantity, '2.00000')
 })
+
+test('updating one field of a product leaves the others as they were', async () => {
+  const { t, wh, group, types } = await setup()
+  const x = await item(t, 'P1', group, { unit: 'CAJA', tracksLots: true })
+  await mkDoc(t, types.purchase, wh.a, [{ itemId: x, quantity: '1', unitCost: '1', lotNo: 'L1' }])
+  const r = await patch(t, `/items/${x}`, { minQty: '5' })
+  assert.deepEqual([r.status, r.json.unit, r.json.tracksLots, r.json.minQty], [200, 'CAJA', true, '5.00000'], JSON.stringify(r.json))
+})
