@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "pnpm -w manual && next dev",
+    "build": "pnpm -w manual && next build",
     "start": "next start",
     "type-check": "tsc --noEmit"
   },

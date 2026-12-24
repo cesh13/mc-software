@@ -19,3 +19,6 @@ apps/tray/update.config.json
 # Attachments and backups of a development server
 apps/api/files/
 apps/api/backups/
+
+# User manual, built by `pnpm manual` before every web build
+apps/web/public/manual.html
