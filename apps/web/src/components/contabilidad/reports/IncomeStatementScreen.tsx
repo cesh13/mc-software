@@ -9,6 +9,7 @@ import { ReportFrame, totalRowClass } from './ReportFrame'
 import { LevelSelect } from './params'
 import { StatementTable } from './StatementTable'
 import { useFiscalYearOf, useReport } from './api'
+import { incomeStatementDoc } from './export-docs'
 
 // Estado de resultados from/to month (default: fiscal-year start to the working month).
 export function IncomeStatementScreen() {
@@ -30,6 +31,7 @@ export function IncomeStatementScreen() {
     <ReportFrame
       title="Estado de resultados"
       range={isPeriod(from) ? `De ${periodLabel(from)} a ${periodLabel(to)}` : ''}
+      exportDoc={valid && data ? () => incomeStatementDoc(data, 'Estado de resultados', `De ${periodLabel(from!)} a ${periodLabel(to)}`, level) : null}
       loading={isLoading || (!from && fiscalYear.isLoading)}
       error={error ?? (from ? null : fiscalYear.error)}
       params={

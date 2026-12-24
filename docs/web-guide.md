@@ -35,6 +35,9 @@ Reglas para todo el código de `apps/web`.
 | Ayuda | `src/help/` (textos) y `components/help/` (**?**, panel F1). Ver "Ayuda al usuario" |
 | Mes | `components/ui/month-picker.tsx`: `MonthPicker` (ENERO…DICIEMBRE) |
 | Monto | `components/ui/money-input.tsx`: `MoneyInput` |
+| Exportar a PDF y Excel | `components/ui/export-buttons.tsx`: `ExportButtons`, o `exportDoc` de `ReportFrame` / `ReportShell`. Todo reporte lo lleva. Ver [exportaciones.md](sistema/exportaciones.md) |
+| Archivos adjuntos | `components/ui/attachments.tsx`: `Attachments`. Ver [exportaciones.md](sistema/exportaciones.md) §2 |
+| Descargas | `lib/download.ts`: `downloadFile`, `saveBlob` |
 | Cuentas | `components/contabilidad/AccountPicker.tsx` y `components/contabilidad/coa/use-coa.ts` (`useAccounts()`) |
 
 Pantalla de referencia: `components/contabilidad/coa/CatalogScreen.tsx`.
