@@ -15,3 +15,7 @@ MCERP/
 
 # Update feed URL (per owner, see apps/tray/update.config.example.json)
 apps/tray/update.config.json
+
+# Attachments and backups of a development server
+apps/api/files/
+apps/api/backups/

@@ -7,6 +7,7 @@ import { MoneyTd, Table, Td, Th } from '@/components/ui/table'
 import { ReportFrame, totalRowClass } from './ReportFrame'
 import { usePeriodParam } from './params'
 import { useReport } from './api'
+import { journalDoc } from './export-docs'
 
 type JournalEntry = JournalReport['entries'][number]
 
@@ -62,6 +63,7 @@ export function JournalScreen() {
     <ReportFrame
       title="Libro diario"
       range={periodLabel(period)}
+      exportDoc={data ? () => journalDoc(data, 'Libro diario', periodLabel(period)) : null}
       loading={isLoading}
       error={error}
       empty={data && data.entries.length === 0 ? 'No hay partidas aplicadas en el mes.' : null}

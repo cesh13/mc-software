@@ -3,7 +3,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { apiFetch, errorMessage } from '@/lib/api'
-import { authClient } from '@/lib/auth-client'
+import { useCurrentUser } from '@/lib/session'
+import { moduleDoes, moduleName } from '@/lib/module-names'
 import { Button } from '@/components/ui/button'
 import { Alert, Loading, PageHeader } from '@/components/ui/feedback'
 import { Table, Td, Th, rowClass } from '@/components/ui/table'
@@ -13,11 +14,8 @@ type Module = { id: string; name: string; version: string; isEnabled: boolean; i
 
 export default function SettingsPage() {
   const qc = useQueryClient()
-  const { data: session } = useQuery({
-    queryKey: ['session'],
-    queryFn: () => authClient.getSession(),
-  })
-  const role = (session?.data?.user as { role?: string } | null | undefined)?.role
+  const { user } = useCurrentUser()
+  const role = user?.role
 
   const { data: modules, isLoading, error } = useQuery<Module[]>({
     queryKey: ['modules'],
@@ -32,14 +30,15 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Configuración" />
+      <PageHeader title="Configuración" subtitle="Módulos que se usan en esta instalación y en cada empresa." />
 
       {isLoading && <Loading />}
       {error && <Alert>{errorMessage(error)}</Alert>}
       {toggleModule.error && <Alert>{errorMessage(toggleModule.error)}</Alert>}
 
       <section className="mt-6">
-        <h2 className="mb-3 text-sm font-semibold text-gray-800">Módulos</h2>
+        <h2 className="mb-1 text-sm font-semibold text-gray-800">Módulos de la instalación</h2>
+        <p className="mb-3 text-xs text-gray-500">Paso 1: active los módulos que se usarán. Solo el propietario puede cambiarlos.</p>
         {modules && (
           <Table>
             <thead>
@@ -52,9 +51,10 @@ export default function SettingsPage() {
             <tbody>
               {modules.map((m) => (
                 <tr key={m.id} className={rowClass}>
-                  <Td className="font-medium">
-                    {m.name}
+                  <Td>
+                    <span className="font-medium">{moduleName(m)}</span>
                     {m.isAlwaysOn && <span className="ml-2 text-xs text-gray-400">siempre activo</span>}
+                    <span className="block text-xs text-gray-500">{moduleDoes(m.id)}</span>
                   </Td>
                   <Td>{m.isEnabled ? 'Activo' : 'Inactivo'}</Td>
                   <Td className="text-right">

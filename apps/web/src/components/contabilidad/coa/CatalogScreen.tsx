@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import type { Account } from '@accounting/shared'
+import { ACCOUNT_TYPE_LABELS, type Account } from '@accounting/shared'
 import { errorMessage } from '@/lib/api'
 import { useEmpresa } from '@/lib/empresa'
 import { usePermissions } from '@/lib/permissions'
 import { Button } from '@/components/ui/button'
+import { ExportButtons } from '@/components/ui/export-buttons'
 import { Alert, Loading, PageHeader } from '@/components/ui/feedback'
 import { ActionToolbar } from '@/components/ui/toolbar'
 import { AccountDialog, type AccountDialogState } from './AccountDialog'
@@ -15,6 +16,7 @@ import { DeactivateDialog } from './DeactivateDialog'
 import { RecodeDialog } from './RecodeDialog'
 import { BudgetGroupsDialog } from './BudgetGroupsDialog'
 import { CatalogFilters } from './CatalogFilters'
+import { catalogDoc } from '../reports/export-docs'
 import { useCatalogView } from './use-catalog-view'
 import { useAccounts, useCoaMutations } from './use-coa'
 import { openPrintPreview } from '@/lib/print'
@@ -111,7 +113,7 @@ export function CatalogScreen() {
           </>
         }
       />
-      <div className="mb-3 print:hidden">
+      <div className="mb-3 flex flex-wrap items-center gap-3 print:hidden">
         <ActionToolbar
           shortcuts={!busy}
           actions={{
@@ -128,6 +130,7 @@ export function CatalogScreen() {
             imprimir: openPrintPreview,
           }}
         />
+        <ExportButtons doc={view.rows.length ? () => catalogDoc(view.rows, (a) => ACCOUNT_TYPE_LABELS[a.type]) : null} />
       </div>
       <CatalogFilters
         search={view.search}

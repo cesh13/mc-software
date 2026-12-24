@@ -13,6 +13,7 @@ import { AccountPicker } from '../AccountPicker'
 import { ReportFrame, totalRowClass } from './ReportFrame'
 import { CostCenterSelect } from './params'
 import { useReport } from './api'
+import { ledgerDoc } from './export-docs'
 
 // Libro mayor of one account. Accepts ?accountId=&from=&to=&costCenterId=.
 export function AccountLedgerScreen() {
@@ -37,6 +38,7 @@ export function AccountLedgerScreen() {
     <ReportFrame
       title={title}
       range={datesOk ? `Del ${formatDate(from)} al ${formatDate(to)}` : ''}
+      exportDoc={valid && data ? () => ledgerDoc(data, title, `Del ${formatDate(from)} al ${formatDate(to)}`) : null}
       loading={valid && isLoading}
       error={valid ? error : null}
       params={
