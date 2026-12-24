@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type KeyboardEvent } from 'react'
+import { Fragment, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { errorMessage } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Alert, Dialog } from '@/components/ui/feedback'
@@ -13,6 +13,8 @@ export type FormField =
   | { key: string; label: string; kind: 'select'; options: { value: string; label: string }[]; disabledOnEdit?: boolean; span?: 2 }
   | { key: string; label: string; kind: 'account'; hint?: string; span?: 2 }
   | { key: string; label: string; kind: 'check'; disabledOnEdit?: boolean; span?: 2 }
+  // Several fields drawn by the screen, each with its own <Field>.
+  | { key: string; label: string; kind: 'custom'; keys: string[]; render: (text: (key: string) => string, set: (patch: Values) => void) => ReactNode; span?: 2 }
 
 type Values = Record<string, string | boolean | null>
 
@@ -37,6 +39,10 @@ export function FormDialog(p: {
     setLocalError(null)
     const clean: Values = {}
     for (const f of p.fields) {
+      if (f.kind === 'custom') {
+        for (const k of f.keys) clean[k] = String(values[k] ?? '').trim() || null
+        continue
+      }
       const v = values[f.key]
       clean[f.key] = typeof v === 'string' ? (v.trim() === '' && f.kind !== 'select' ? null : v.trim()) : v ?? null
     }
@@ -71,6 +77,9 @@ export function FormDialog(p: {
         {p.fields.map((f, n) => {
           const cls = f.span === 2 ? 'col-span-2' : undefined
           const locked = 'disabledOnEdit' in f && f.disabledOnEdit && p.editing
+          if (f.kind === 'custom') {
+            return <Fragment key={f.key}>{f.render((k) => String(values[k] ?? ''), (patch) => setValues((cur) => ({ ...cur, ...patch })))}</Fragment>
+          }
           if (f.kind === 'check') {
             return (
               <div key={f.key} className={cls ?? 'col-span-2'}>

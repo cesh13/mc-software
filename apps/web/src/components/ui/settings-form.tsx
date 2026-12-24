@@ -7,12 +7,12 @@ import { usePermissions } from '@/lib/permissions'
 import { useApi, useApiMutation } from '@/lib/use-api'
 import { AccountPicker } from '@/components/contabilidad/AccountPicker'
 import { useEntryTypes } from '@/components/contabilidad/entries/use-gl-setup'
-import { Alert, Loading, PageHeader } from './feedback'
+import { Alert, ConfirmDialog, Loading, PageHeader } from './feedback'
 import { Checkbox, Field, Input, Select } from './form'
 
 export type SettingField = { key: string; label: string; hint?: string } & (
   | { kind: 'account' | 'check' | 'entryType' }
-  | { kind: 'select'; options: { value: string; label: string }[]; none?: string }
+  | { kind: 'select'; options: { value: string; label: string }[]; none?: string; confirm?: { value: string; message: string } }
   | { kind: 'number'; min: number; max: number }
   | { kind: 'money' })
 export type SettingSection = { title: string; fields: SettingField[] }
@@ -47,6 +47,7 @@ export function SettingsForm(p: { namespace: string; title: string; intro?: stri
   const editable = can('core.settings.manage')
   const { list, save, value } = useSettings(p.namespace)
   const types = useEntryTypes()
+  const [ask, setAsk] = useState<{ key: string; value: string; message: string } | null>(null)
   const put = (key: string, v: unknown) => save.mutate({ key, value: v })
 
   function control(f: SettingField) {
@@ -65,7 +66,11 @@ export function SettingsForm(p: { namespace: string; title: string; intro?: stri
     const options = f.kind === 'entryType' ? (types.data ?? []).map((t) => ({ value: t.id, label: `${t.code} - ${t.name}` })) : f.kind === 'select' ? f.options : []
     const none = f.kind === 'entryType' ? '(sin elegir)' : f.kind === 'select' ? f.none : undefined
     return (
-      <Select value={String(v ?? '')} disabled={!editable} onChange={(e) => put(f.key, e.target.value || null)}>
+      <Select value={String(v ?? '')} disabled={!editable} onChange={(e) => {
+        const next = e.target.value || null
+        if (f.kind === 'select' && f.confirm && f.confirm.value === next) setAsk({ key: f.key, value: next, message: f.confirm.message })
+        else put(f.key, next)
+      }}>
         {none !== undefined && <option value="">{none}</option>}
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </Select>
@@ -89,6 +94,8 @@ export function SettingsForm(p: { namespace: string; title: string; intro?: stri
         </section>
       ))}
       {p.children}
+      <ConfirmDialog open={!!ask} title="Confirme el cambio" message={ask?.message ?? ''} confirmLabel="Cambiar" onClose={() => setAsk(null)}
+        onConfirm={() => { if (ask) put(ask.key, ask.value); setAsk(null) }} />
       {!editable && list.data && <Alert kind="info">Solo quien administra la configuración de la empresa puede cambiar estos valores.</Alert>}
     </div>
   )

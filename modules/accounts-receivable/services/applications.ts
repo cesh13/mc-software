@@ -1,6 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm'
 import type { z } from 'zod'
-import { addMoney, compareMoney, formatDmy, toMoney, type applyInput, type Money } from '@accounting/shared'
+import { addMoney, compareMoney, formatDmy, toMoney, type applyInput, type ArApplication, type Money } from '@accounting/shared'
 import { newId, nowIso } from '@accounting/shared/server'
 import { arApplications as a, arDocuments as d, arReceipts as r } from '../schema.js'
 import { auditIn, fail, inTx, periodsOf, today, type Ctx } from '../lib/context.js'
@@ -63,6 +63,14 @@ export function liveApplications(ctx: Ctx, by: { receiptId?: string; creditId?: 
     by.receiptId ? eq(a.receiptId, by.receiptId) : undefined, by.creditId ? eq(a.creditId, by.creditId) : undefined,
     by.documentId ? eq(a.documentId, by.documentId) : undefined,
   )).all()
+}
+
+// What was applied to a document, with the number of each receipt or credit.
+export function applicationsOf(ctx: Ctx, documentId: string): ArApplication[] {
+  return liveApplications(ctx, { documentId }).map((x) => {
+    const number = x.receiptId ? receiptRow(ctx, x.receiptId).number : documentRow(ctx, x.creditId!).number
+    return { id: x.id, date: x.date, amount: x.amount, from: x.receiptId ? 'recibo' : 'abono', number }
+  })
 }
 
 // Undoes applications: the documents owe again from `date`.

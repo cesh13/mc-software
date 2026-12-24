@@ -7,6 +7,7 @@ import type { Empresa } from '@/lib/empresa'
 import { Button } from '@/components/ui/button'
 import { Alert, Dialog, Loading } from '@/components/ui/feedback'
 import { Field, Input } from '@/components/ui/form'
+import { ActivityField, PlaceFields } from '@/components/ui/mh-fields'
 import { useEmpresaProfile, useSaveEmpresaProfile } from './use-empresa-profile'
 
 type Form = Omit<EmpresaProfileInput, 'logoRef'> & { logoRef: string }
@@ -62,17 +63,8 @@ export function EmpresaProfileDialog({ empresa, onClose }: { empresa: Empresa; o
           <Field label="Giro o actividad" className="col-span-2">
             <Input value={form.giro} maxLength={300} onChange={set('giro')} />
           </Field>
-          <Field label="Código de actividad económica">
-            <Input value={form.economicActivityCode} maxLength={20} onChange={set('economicActivityCode')} />
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Departamento">
-              <Input value={form.departmentCode} maxLength={10} onChange={set('departmentCode')} />
-            </Field>
-            <Field label="Municipio">
-              <Input value={form.municipalityCode} maxLength={10} onChange={set('municipalityCode')} />
-            </Field>
-          </div>
+          <ActivityField className="col-span-2" value={form.economicActivityCode} onChange={(economicActivityCode) => setForm({ ...form, economicActivityCode })} />
+          <PlaceFields value={{ ...form, districtCode: form.districtCode ?? '' }} onChange={(patch) => setForm({ ...form, ...patch })} />
           <Field label="Dirección" className="col-span-2">
             <Input value={form.address} maxLength={300} onChange={set('address')} />
           </Field>

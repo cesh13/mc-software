@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { LINE_TAX_LABELS, LINE_TAXES, type SaleItem } from '@accounting/shared'
 import { apiFetch, errorMessage } from '@/lib/api'
 import { useEmpresa } from '@/lib/empresa'
+import { useMhCatalog } from '@/lib/mh-catalog'
 import { usePermissions } from '@/lib/permissions'
 import { useApiMutation } from '@/lib/use-api'
 import { useAccounts } from '@/components/contabilidad/coa/use-coa'
@@ -13,7 +14,7 @@ import { cx } from '@/components/ui/button'
 import { Alert, Loading, PageHeader } from '@/components/ui/feedback'
 import { Field, Input } from '@/components/ui/form'
 import { rowClass, Table, Td, Th } from '@/components/ui/table'
-import { SALES, useMhCatalog, useSaleItems } from './use-sales'
+import { SALES, useSaleItems } from './use-sales'
 
 const SHOWN = 300
 

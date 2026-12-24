@@ -69,6 +69,51 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    title: 'Facturación',
+    moduleId: 'sales',
+    links: [
+      { label: 'Facturas y notas', path: '/ventas/documentos', permission: 'sal.document.view' },
+      { label: 'Productos y precios', path: '/ventas/productos', permission: 'sal.config.view' },
+      { label: 'Listas de precios', path: '/ventas/listas-precios', permission: 'sal.config.view' },
+      { label: 'Reporte de ventas', path: '/ventas/reportes', permission: 'sal.report.view' },
+      { label: 'Series', path: '/ventas/series', permission: 'sal.config.view' },
+      { label: 'Cierre de mes', path: '/ventas/cierre', permission: 'sal.document.view' },
+      { label: 'Configuración', path: '/ventas/configuracion', permission: 'sal.config.manage' },
+    ],
+  },
+  {
+    title: 'Factura electrónica',
+    moduleId: 'dte',
+    links: [
+      { label: 'Documentos electrónicos', path: '/dte/documentos', permission: 'dte.document.view' },
+      { label: 'Establecimientos', path: '/dte/establecimientos', permission: 'dte.settings.view' },
+      { label: 'Configuración', path: '/dte/configuracion', permission: 'dte.settings.view' },
+    ],
+  },
+  {
+    title: 'Cuentas por cobrar',
+    moduleId: 'accounts-receivable',
+    links: [
+      { label: 'Recibos de cobro', path: '/cobros/recibos', permission: 'ar.receipt.view' },
+      { label: 'Documentos por cobrar', path: '/cobros/documentos', permission: 'ar.document.view' },
+      { label: 'Remesas al banco', path: '/cobros/remesas', permission: 'ar.receipt.view' },
+      { label: 'Crédito de clientes', path: '/cobros/clientes', permission: 'ar.terms.view' },
+      { label: 'Vendedores y cobradores', path: '/cobros/vendedores', permission: 'ar.terms.view' },
+      { label: 'Cierre de mes', path: '/cobros/cierre', permission: 'ar.receipt.view' },
+      { label: 'Configuración', path: '/cobros/configuracion', permission: 'ar.terms.manage' },
+    ],
+  },
+  {
+    title: 'Reportes de cobros',
+    moduleId: 'accounts-receivable',
+    links: [
+      { label: 'Estado de cuenta', path: '/cobros/reportes/estado-cuenta', permission: 'ar.report.view' },
+      { label: 'Antigüedad de saldos', path: '/cobros/reportes/antiguedad', permission: 'ar.report.view' },
+      { label: 'Vencidos y por vencer', path: '/cobros/reportes/vencimientos', permission: 'ar.report.view' },
+      { label: 'Cobros en efectivo', path: '/cobros/reportes/efectivo', permission: 'ar.report.view' },
+    ],
+  },
+  {
     title: 'IVA',
     moduleId: 'tax',
     links: [

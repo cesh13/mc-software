@@ -1,5 +1,6 @@
 'use client'
 
+import { useMhCatalog, type CatalogRow } from '@/lib/mh-catalog'
 import type { CustomerTerms, SaleSeries, SaleType, Warehouse } from '@accounting/shared'
 import { formatMoney } from '@/lib/format'
 import { DateInput } from '@/components/ui/date-input'
@@ -7,7 +8,7 @@ import { Field, Input, Select } from '@/components/ui/form'
 import { MoneyInput } from '@/components/ui/money-input'
 import { CustomerPicker } from '@/components/terceros/SupplierPicker'
 import type { SaleForm } from './sale-form'
-import { useMhCatalog, useSalespeople, type CatalogRow } from './use-sales'
+import { useSalespeople } from './use-sales'
 
 type Props = {
   form: SaleForm; type: SaleType | undefined; series: SaleSeries[]; warehouses: Warehouse[]

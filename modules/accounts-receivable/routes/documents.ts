@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { applyInput, isIsoDate, manualDocumentInput, reasonInput } from '@accounting/shared'
 import { requirePermission, type ModuleEnv } from '@accounting/shared/server'
 import { ctxOf } from '../lib/context.js'
-import { applyExisting, liveApplications, releaseOne } from '../services/applications.js'
+import { applyExisting, applicationsOf, releaseOne } from '../services/applications.js'
 import { createManual, listDocuments, voidManual } from '../services/documents.js'
 import { readJson } from './body.js'
 
@@ -23,7 +23,7 @@ router.post('/:id/void', requirePermission('ar.document.void'), async (c) => {
   return c.json({ ok: true })
 })
 
-router.get('/:id/applications', requirePermission('ar.document.view'), (c) => c.json(liveApplications(ctxOf(c), { documentId: c.req.param('id') })))
+router.get('/:id/applications', requirePermission('ar.document.view'), (c) => c.json(applicationsOf(ctxOf(c), c.req.param('id'))))
 router.post('/apply', requirePermission('ar.receipt.create'), async (c) => {
   applyExisting(ctxOf(c), applyInput.parse(await readJson(c)))
   return c.json({ ok: true })

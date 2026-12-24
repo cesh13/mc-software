@@ -20,8 +20,6 @@ export function useSalespeople(inactive = false) {
   const { can } = usePermissions()
   return useApi<Salesperson[]>(`${AR}/salespeople`, { inactive: inactive ? 1 : undefined }, { ...CATALOG, enabled: can('ar.terms.view') })
 }
-export type CatalogRow = { code: string; name: string; parent?: string }
-export const useMhCatalog = (name: string, enabled = true) => useApi<CatalogRow[]>(`/api/mh-catalogs/${name}`, {}, { staleTime: Infinity, enabled })
 
 export const DTE_TONE: Record<DteState, string> = {
   pendiente: 'bg-amber-100 text-amber-900', firmado: 'bg-amber-100 text-amber-900', enviado: 'bg-amber-100 text-amber-900',

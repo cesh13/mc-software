@@ -44,11 +44,12 @@ const PROFILE = {
   departmentCode: '06', municipalityCode: '23', districtCode: '14', address: 'Calle de Prueba 1', phone: '22220000', email: 'empresa@example.com',
 }
 
-export async function setup(o: { ar?: boolean; dte?: boolean } = {}) {
+export async function setup(o: { ar?: boolean; dte?: boolean; tax?: boolean } = {}) {
   const [ar, dte] = [o.ar ?? true, o.dte ?? true]
   const book: Book = { entries: new Map(), voided: [], seals: new Map(), fail: false }
-  const on = ['inventory', ...(ar ? ['accounts-receivable'] : []), ...(dte ? ['dte'] : []), 'sales']
-  const t = await createTestApp({ modules: ['chart-of-accounts', 'general-ledger', 'parties', ...on], extraManifests: [booksModule(book)] })
+  // `tax`: the real VAT module instead of the stand-in.
+  const on = ['inventory', ...(o.tax ? ['tax'] : []), ...(ar ? ['accounts-receivable'] : []), ...(dte ? ['dte'] : []), 'sales']
+  const t = await createTestApp({ modules: ['chart-of-accounts', 'general-ledger', 'parties', ...on], extraManifests: o.tax ? [] : [booksModule(book)] })
   for (const id of on) await ok(t, `/api/empresa-modules/empresa-test/${id}`, { enabled: true }, 'PUT')
   await ok(t, '/api/empresa-profile/empresa-test', PROFILE, 'PUT')
   const a = (code: string, type = 'activo') => account(t, { code, type })
