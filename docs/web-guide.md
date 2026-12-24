@@ -72,6 +72,18 @@ export const bancosHelp: ScreenHelp[] = [
 - `pnpm manual` genera el manual y avisa qué pantallas del menú no tienen ayuda y qué rutas de ayuda no existen.
 - Nombre y descripción del módulo en Configuración: `lib/module-names.ts`.
 
+### Manual de usuario
+
+`pnpm manual` arma `apps/web/public/manual.html`: un solo archivo que abre sin internet y desde la aplicación
+(`/manual.html`). No se guarda en git; se genera solo antes de cada `dev` y `build` de la web.
+
+- **Una pantalla nueva entra sola** al agregar su ayuda y su opción en `lib/nav.ts`. Si falta la ayuda, el comando lo avisa.
+- **Capítulos generales**: un archivo por capítulo en `scripts/manual/guide/`, ordenados por número. Aceptan `**negrita**`,
+  `` `F10` ``, `[[/ruta]]`, `[[/ruta|texto]]`, `{{img:nombre|descripción}}` y listas de pasos con `<ol data-pasos="Título">`.
+  Al terminar un módulo, revise `30-poner-en-marcha`, `40-rutina`, `60-sistema-anterior` y `90-glosario`.
+- **Capturas**: `pnpm build:web` y después `pnpm manual:shots [nombre…]`. Usa una base temporal con datos inventados
+  (`demo-data.mts`); los pasos previos y las marcas numeradas van en `shots-list.mts`. Necesita Playwright con Chromium.
+
 ## Calidad
 
 - Toda query key incluye el id de la empresa (`useEmpresa().empresa.id`).

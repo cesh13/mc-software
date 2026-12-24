@@ -1,35 +1,14 @@
 import { Hono } from 'hono'
 import { eq, inArray } from 'drizzle-orm'
-import { z } from 'zod'
 import { hashPassword } from 'better-auth/crypto'
 import { can } from '@accounting/shared'
 import { RuleError, nowIso, type CurrentUser, type Db } from '@accounting/shared/server'
 import { coreEmpresas, coreUserEmpresas, user as userTable } from '../db/schema.js'
 import { writeAudit } from '../lib/audit.js'
-import { newPassword, setPassword } from '../lib/passwords.js'
+import { setPassword } from '../lib/passwords.js'
 import { loadOverrides } from '../lib/permissions.js'
+import { createInput, grantsInput, passwordInput, patchInput } from '../lib/user-inputs.js'
 import type { PlatformDeps } from '../middleware/module-context.js'
-
-// `admin` and `member` are legacy aliases and are not accepted as input.
-const ASSIGNABLE_ROLES = ['owner', 'supervisor', 'digitador_consulta', 'digitador', 'consulta'] as const
-const roleInput = z.enum(ASSIGNABLE_ROLES, { message: 'Rol no válido.' })
-const empresaIds = z.array(z.string().min(1)).transform((ids) => [...new Set(ids)])
-
-const createInput = z.object({
-  name: z.string().trim().min(1).max(120),
-  email: z.string().trim().toLowerCase().email().max(200),
-  password: newPassword,
-  mustChangePassword: z.boolean().default(false),
-  role: roleInput,
-  empresaIds: empresaIds.default([]),
-})
-const patchInput = z.object({
-  name: z.string().trim().min(1).max(120).optional(),
-  role: roleInput.optional(),
-  banned: z.boolean().optional(),
-})
-const passwordInput = z.object({ password: newPassword, mustChangePassword: z.boolean().default(true) })
-const grantsInput = z.object({ empresaIds })
 
 export type CreateAccountInput = { name: string; email: string; password: string }
 export type CreateAccount = (input: CreateAccountInput) => Promise<{ id: string }>

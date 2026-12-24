@@ -3,6 +3,7 @@ import { contabilidadHelp } from './contabilidad'
 import { inventarioHelp } from './inventario'
 import { planillaHelp } from './planilla'
 import { planillaRegistrosHelp } from './planilla-registros'
+import { reportesInventarioHelp } from './reportes-inventario'
 import { tercerosHelp } from './terceros'
 import type { ScreenHelp } from './types'
 
@@ -15,6 +16,7 @@ export const SCREEN_HELP: ScreenHelp[] = [
   ...inventarioHelp,
   ...planillaHelp,
   ...planillaRegistrosHelp,
+  ...reportesInventarioHelp,
   ...administracionHelp,
 ]
 

@@ -13,6 +13,7 @@ export interface TrayActions {
 }
 
 let tray: Tray | null = null
+let lastBackup: string | null = null
 let cfgRef: Config
 let actionsRef: TrayActions
 
@@ -31,6 +32,15 @@ export function createTray(cfg: Config, actions: TrayActions): void {
   refreshTray()
 }
 
+const formatStamp = (iso: string): string =>
+  new Date(iso).toLocaleString('es-SV', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+
+export function setLastBackup(at: string | null): void {
+  if (at === lastBackup) return
+  lastBackup = at
+  refreshTray()
+}
+
 export function refreshTray(): void {
   if (!tray) return
   const status = getStatus()
@@ -42,6 +52,7 @@ export function refreshTray(): void {
       { label: 'Abrir', enabled: status === 'running', click: actionsRef.open },
       { type: 'separator' },
       { label: statusLine, enabled: false },
+      { label: `Último respaldo: ${lastBackup ? formatStamp(lastBackup) : 'ninguno'}`, enabled: false },
       { label: `Versión ${app.getVersion()}`, enabled: false },
       { label: describeUpdate(update), enabled: false },
       { type: 'separator' },
