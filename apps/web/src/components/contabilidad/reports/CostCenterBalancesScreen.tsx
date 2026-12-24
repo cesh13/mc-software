@@ -11,6 +11,7 @@ import { MoneyTd, Table, Td, Th, rowClass } from '@/components/ui/table'
 import { ReportFrame, totalRowClass } from './ReportFrame'
 import { LevelSelect, indentStyle, usePeriodParam } from './params'
 import { useReport } from './api'
+import { costCenterDoc } from './export-docs-analysis'
 
 // Saldos por centro de costo: accounts down, one column per center.
 export function CostCenterBalancesScreen() {
@@ -33,10 +34,13 @@ export function CostCenterBalancesScreen() {
         (centerId ? `&costCenterId=${encodeURIComponent(centerId)}` : ''),
     )
 
+  const range = saldos === 'mensual' ? `Movimiento de ${periodLabel(period)}` : `Saldo acumulado a ${periodLabel(period)}`
+
   return (
     <ReportFrame
       title="Saldos por centro de costo"
-      range={saldos === 'mensual' ? `Movimiento de ${periodLabel(period)}` : `Saldo acumulado a ${periodLabel(period)}`}
+      range={range}
+      exportDoc={data ? () => costCenterDoc(data, 'Saldos por centro de costo', range, rows, shown) : null}
       loading={isLoading}
       error={error}
       empty={data && data.centers.length === 0 ? 'No hay movimientos con centro de costo hasta este mes.' : null}

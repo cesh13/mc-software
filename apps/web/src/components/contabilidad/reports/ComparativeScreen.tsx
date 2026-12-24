@@ -13,6 +13,7 @@ import { MoneyTd, Table, Td, Th, rowClass } from '@/components/ui/table'
 import { ReportFrame, totalRowClass } from './ReportFrame'
 import { CostCenterSelect, LevelSelect, indentStyle, usePeriodParam } from './params'
 import { useReport } from './api'
+import { comparativeDoc } from './export-docs-analysis'
 
 const TITLES: Record<ComparativeReportKind, string> = {
   comprobacion: 'Balance de comprobación comparativo',
@@ -37,10 +38,13 @@ export function ComparativeScreen() {
     costCenterId: report === 'comprobacion' ? costCenterId : null,
   })
 
+  const range = data ? `${sideLabel(data.current)} contra ${sideLabel(data.base)}` : ''
+
   return (
     <ReportFrame
       title={TITLES[report]}
-      range={data ? `${sideLabel(data.current)} contra ${sideLabel(data.base)}` : ''}
+      range={range}
+      exportDoc={data ? () => comparativeDoc(data, TITLES[report], range, level) : null}
       loading={isLoading}
       error={error}
       empty={data && data.sections.every((s) => !s.rows.length) ? 'No hay saldos en ninguno de los dos períodos.' : null}

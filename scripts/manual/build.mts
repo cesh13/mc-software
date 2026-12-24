@@ -71,3 +71,5 @@ console.log(`Manual: ${sections.length} sections, ${(html.length / 1024 / 1024).
 if (missing.length) console.warn(`Menu options without help, left out of the manual: ${missing.join(', ')}`)
 const stray = SCREEN_HELP.filter((h) => !labelOf(h.path)).map((h) => h.path)
 if (stray.length) console.warn(`Help for routes that are not in the menu: ${stray.join(', ')}`)
+const twice = SCREEN_HELP.map((h) => h.path).filter((p, i, all) => all.indexOf(p) !== i)
+if (twice.length) console.warn(`Routes with two help records, only the last one is used: ${twice.join(', ')}`)
