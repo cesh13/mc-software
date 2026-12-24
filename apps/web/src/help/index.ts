@@ -1,0 +1,24 @@
+import { administracionHelp } from './administracion'
+import { contabilidadHelp } from './contabilidad'
+import { inventarioHelp } from './inventario'
+import { tercerosHelp } from './terceros'
+import type { ScreenHelp } from './types'
+
+export type { HelpTask, ScreenHelp } from './types'
+
+// One file per module. A new module adds its file here; nothing else is needed.
+export const SCREEN_HELP: ScreenHelp[] = [
+  ...contabilidadHelp,
+  ...tercerosHelp,
+  ...inventarioHelp,
+  ...administracionHelp,
+]
+
+const byPath = new Map(SCREEN_HELP.map((h) => [h.path, h]))
+
+export function helpForPath(pathname: string): ScreenHelp | undefined {
+  return byPath.get(pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname)
+}
+
+// Section of the manual (public/manual.html) for a route: '/contabilidad/partidas' → 'contabilidad-partidas'.
+export const manualAnchor = (path: string): string => path.replace(/^\/|\/$/g, '').replace(/\//g, '-')

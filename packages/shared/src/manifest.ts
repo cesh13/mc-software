@@ -1,5 +1,6 @@
 import type { PermissionDef } from './roles.js'
 import type { SettingDef } from './settings.js'
+import type { AttachmentDef } from './files.js'
 // Type-only: erased at runtime, so the browser bundle never loads server code.
 import type { ServiceFactory } from './server/services.js'
 
@@ -27,6 +28,8 @@ export type ModuleManifest = {
   consumes?: { required?: string[]; optional?: string[] }
   // Per-empresa settings this module reads through the `settings` contract.
   settings?: SettingDef[]
+  // Records of this module that accept attached files (docs/sistema/exportaciones.md).
+  attachments?: AttachmentDef[]
   schema: () => Promise<Record<string, unknown>>
   router: () => Promise<unknown>
   pages: () => Promise<Record<string, unknown>>

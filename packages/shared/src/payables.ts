@@ -79,6 +79,8 @@ export const apDocumentInput = apAmounts.extend({
   generationCode: textOrNull(40), controlNo: textOrNull(40), seal: textOrNull(60),
   costLines: z.array(apCostLineInput).max(500).default([]),
   stockLines: z.array(apStockLineInput).max(500).default([]),
+  // Debt that accounting already has when the empresa starts here: it never posts.
+  isOpening: z.boolean().default(false),
   // Post its entry now; otherwise it waits for "Generar provisión".
   post: z.boolean().default(false),
 })
@@ -105,7 +107,7 @@ export type ApDocumentSummary = ApAmounts & {
   total: Money
   // Debit notes, credit notes and payments applied, and what is left to pay today.
   debits: Money; credits: Money; paid: Money; balance: Money
-  posted: boolean; quedanId: string | null; quedanNumber: string | null
+  posted: boolean; isOpening: boolean; hasStock: boolean; quedanId: string | null; quedanNumber: string | null
   status: 'open' | 'voided'; voidReason: string | null; reversedOn: string | null
 }
 export type ApMovement = {
