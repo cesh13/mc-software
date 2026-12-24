@@ -84,7 +84,7 @@ export const DEFAULT_PARAMS: Default[] = [
   { kind: 'salario_minimo', effectiveFrom: '2025-06-01', value: { monthly: '408.80' }, source: 'Decretos Ejecutivos 11 y 12 de 2025, sector comercio, servicios e industria. Otros sectores tienen otro valor.' },
   { kind: 'jornada', effectiveFrom: '2025-01-01', value: { monthDays: 30, dayHours: 8 }, source: 'Sistema anterior: mes de 30 días y 240 horas.' },
   { kind: 'isss', effectiveFrom: '2025-01-01', value: { employeeRate: '3', employerRate: '7.5', monthlyCeiling: '1000.00' }, source: 'Régimen del ISSS; límite de $1,000 al mes.' },
-  { kind: 'afp', effectiveFrom: '2025-01-01', value: { employeeRate: '7.25', employerRate: '8.75', monthlyCeiling: null }, source: 'Ley Integral del Sistema de Pensiones (D.L. 614), sin límite de salario.' },
+  { kind: 'afp', effectiveFrom: '2025-01-01', value: { employeeRate: '7.25', employerRate: '8.75', monthlyCeiling: null }, source: 'Ley Integral del Sistema de Pensiones (D.L. 614), artículos 14 y 16. Falta confirmar si hay salario máximo de cotización.' },
   { kind: 'incaf', effectiveFrom: '2025-01-01', value: { rate: '1', minWorkers: 10, monthlyCeiling: '1000.00' }, source: 'Ley del INCAF (D.L. 893): 1 % patronal desde 10 trabajadores. El límite es el del ISSS, como en el sistema anterior.' },
   {
     kind: 'renta', effectiveFrom: '2025-05-01', source: 'Decreto Ejecutivo 10 del 30/04/2025 (reemplaza al 95 de 2015).',
@@ -101,18 +101,19 @@ export const DEFAULT_PARAMS: Default[] = [
     value: {
       classes: [
         { code: 'HED', name: 'Extra diurna', multiplier: '2' }, { code: 'HEN', name: 'Extra nocturna', multiplier: '2.5' },
-        { code: 'H50', name: 'Recargo 50 %', multiplier: '1.5' }, { code: 'H75', name: 'Recargo 75 %', multiplier: '1.75' },
-        { code: 'HDD', name: 'Diurna en descanso semanal', multiplier: '2' }, { code: 'HDN', name: 'Nocturna en descanso semanal', multiplier: '2.5' },
+        { code: 'H50', name: 'Diurna en descanso semanal (50 %)', multiplier: '1.5' }, { code: 'H75', name: 'Nocturna en descanso semanal (75 %)', multiplier: '1.75' },
+        { code: 'HDD', name: 'Extra diurna en descanso semanal', multiplier: '2' }, { code: 'HDN', name: 'Extra nocturna en descanso semanal', multiplier: '2.5' },
         { code: 'NOC', name: 'Recargo por hora nocturna ordinaria', multiplier: '0.25' },
       ],
     },
   },
   { kind: 'incapacidad', effectiveFrom: '2025-01-01', value: { employerDays: 3, rate: '75' }, source: 'Artículo 307 del Código de Trabajo: 75 % los primeros 3 días; desde el cuarto paga el ISSS.' },
   { kind: 'vacaciones', effectiveFrom: '2025-01-01', value: { days: 15, premiumRate: '30' }, source: 'Artículo 177 del Código de Trabajo.' },
-  { kind: 'aguinaldo', effectiveFrom: '2026-01-01', value: aguinaldo('1500.00'), source: 'Artículos 196 a 202 del Código de Trabajo; exento hasta $1,500 solo en 2026 (D.L. 673).' },
-  { kind: 'aguinaldo', effectiveFrom: '2027-01-01', value: aguinaldo('817.60'), source: 'Artículo 4 de la Ley de Renta: dos salarios mínimos. Revisar si se aprueba otro límite para 2027.' },
+  { kind: 'aguinaldo', effectiveFrom: '2025-06-01', value: aguinaldo('817.60'), source: 'Artículos 196 a 202 del Código de Trabajo; exento hasta dos salarios mínimos.' },
+  { kind: 'aguinaldo', effectiveFrom: '2026-10-01', value: aguinaldo('1500.00'), source: 'Exento hasta $1,500 si se paga del 01/10 al 20/12 de 2026 (D.L. 673, según la prensa). Confirmar su publicación.' },
+  { kind: 'aguinaldo', effectiveFrom: '2026-12-21', value: aguinaldo('817.60'), source: 'Regla permanente: dos salarios mínimos. Revisar si se aprueba otro límite para 2027.' },
   {
-    kind: 'indemnizacion', effectiveFrom: '2025-01-01', source: 'Artículo 58 del Código de Trabajo y Ley de prestación por renuncia voluntaria (D.L. 592).',
+    kind: 'indemnizacion', effectiveFrom: '2025-01-01', source: 'Artículo 58 del Código de Trabajo (confirmar si el tope es de 4 salarios mínimos mensuales o diarios) y Ley de prestación por renuncia voluntaria (D.L. 592).',
     value: { dismissalDays: 30, dismissalMinDays: 15, dismissalCapWages: 4, resignationDays: 15, resignationMinYears: 2, resignationCapWages: 2 },
   },
 ]

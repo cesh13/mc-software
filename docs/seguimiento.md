@@ -30,6 +30,7 @@ Sobrescribe el estado que se deduce de `modulos-y-orden.md` ("(hecho)") y de `fa
 | parties | hecho | Fase 0, paso 9. Pantalla Terceros › Clientes y proveedores (MS-2). |
 | reports | retirado | Deja de ser un módulo (modulos-y-orden §1.4). |
 | inventory | en curso | Piloto de existencias sin facturación (26/11/2026). Ver sistema/inventario-piloto.md. |
+| payroll | en curso | Construido con valores de ley sin confirmar (MS-54). Falta importador y confirmar con el contador. Ver sistema/planilla.md. |
 
 ## Por conseguir
 

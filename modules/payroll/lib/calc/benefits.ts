@@ -86,6 +86,9 @@ export function calcSeverance(i: CalcInput & { meta: SeveranceMeta; lastVacation
   if (m.includeVacation) {
     const from = m.vacationFrom ?? (i.lastVacation ? addDays(i.lastVacation, 1) : e.hireDate)
     const days = daysInclusive(from, m.date)
+    if (days > YEAR + 1) {
+      sheet.warnings.push(`Se están pagando ${days} días de servicio de vacación pendiente. Si ya gozó alguna, indique desde cuándo se le debe.`)
+    }
     const year = daily.mul(p.vacaciones.days).mul(new Decimal(p.vacaciones.premiumRate).div(100).plus(1))
     alimonyBase = alimonyBase.plus(sheet.addKey('VACPROP', year.mul(days).div(YEAR), { quantity: String(days), note: 'días de servicio' }))
   }

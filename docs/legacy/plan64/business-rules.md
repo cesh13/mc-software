@@ -16,6 +16,9 @@ Convenciones: **[V]** verificado en el código fuente; **[D]** verificado en los
 > afirma aquí ningún valor legal actual. Las tasas y topes están en `CONFIG.MEM` (datos del cliente, no copiados); lo que sí se cita son las constantes
 > que el programa trae escritas en el código.
 
+> **Verificado contra el código y los datos el 24/12/2026** (MS-54). Las correcciones están en su lugar, marcadas **(24/12)**; los resultados y lo que
+> quedó sin revisar, en §17.
+
 ## 1. Cómo está armado el sistema
 
 - Aplicación VFP aparte, con login propio (`access.prg` → `intro.spr`), elección de empresa (`selemp.prg`) y menú (`MENU.MPR`, generado de `MENU.MNX`) [V].
@@ -157,7 +160,8 @@ adicionales, ISSS/IVM/FSV/AFP/renta del empleado y del patrono, descuentos, `TOT
 - `cualdia(mes, 1|2, año)` da el primer y el último día del mes; `ultimo(AAAAMM)` el último día; el rango de la 1.ª quincena va del 1 al 15 y el de la 2.ª del 16 al fin de mes [V].
 - Al generar: `sueldo_m = round(salario_m/30 × días, 2)` con **días = 15** para cualquier salario distinto del mínimo. Para quien gana **exactamente `cfg_salmin`**, en la 2.ª quincena los días siguen la longitud del mes:
   31 días → 16; si no, `longitud − 16`. **La pantalla de días trabajados (`plmplan3`) da otro resultado**: 28 → 13, 29 → 14, 30 → 15, 31 → 16. Las dos rutas no coinciden para meses de 30 días
-  (14 vs 15) [V]. Inconsistencia a resolver (pregunta 4.2).
+  (14 vs 15) [V]. **(24/12)** Con la generación, quien gana el mínimo cobra menos en febrero (28 → 12 días). **Nueva plataforma:** 15 días siempre; el decreto de
+  salario mínimo dice que el salario mensual se paga completo sin importar los días del mes.
 - `dias_trab = días del período − días de ausencia` (las ausencias de la quincena de `AUSENCIA.NDIAS`, §7); `dia_s_per` guarda los días sin permiso.
 - Desglose manual de días (`plmplan3`): trabajados + incapacidad + permisos sin pago + permisos con pago + sin trabajar **debe sumar los días del período** o se bloquea Grabar: "NO CUADRAN LOS DIAS !!!" / "LOS DIAS NO CUADRAN" [V].
   `DASUETO` = días pagados por asueto.
@@ -176,10 +180,10 @@ Ver §4.3. `totingreso` suma todos los ingresos de la quincena (fórmula en §6.
 |---|---|---|
 | `h_ext_di` | Diurnas ("100 %") | × 2 |
 | `h_ext_no` | Nocturnas ("125 %") | × 2.5 |
-| `h_ext_50` | "50 %" | × 1.5 |
-| `h_ext_75` | "75 %" | × 1.75 |
-| `h_sext_1` | H. diurna descanso semanal | × 2.0 |
-| `h_sextr_12` | H. extra nocturna descanso semanal | × 2.5 |
+| `h_ext_50` | H. diurna descanso semanal ("50 %") | × 1.5 |
+| `h_ext_75` | H. nocturna descanso semanal ("75 %") | × 1.75 |
+| `h_sext_1` | H. **extra** diurna descanso semanal ("100 %"; el rótulo original repite el de la tercera fila) | × 2.0 |
+| `h_sextr_12` | H. extra nocturna descanso semanal ("125 %") | × 2.5 |
 
 Verificar contra la normativa vigente (los rótulos "100 %/125 %" y los multiplicadores no son coherentes entre sí). En la copia: 8 filas con horas diurnas y 3 con nocturnas [D]; las otras 4 clases no se usan.
 Todas las horas extras entran en el ingreso total, en la base de ISSS y en la de renta. **Nueva plataforma:** multiplicadores como parámetro con vigencia por tipo de hora; recálculo automático al cambiar el salario.
@@ -208,7 +212,7 @@ base_ISSS     = totingreso + masisss − (aguinaldo + indemni + aguindem)
 ```
 
 **Duda [I]:** `dia = round(m.sueldo_m/30, 2)` usa el `sueldo_m` de la fila, que al generar vale el sueldo de **15 días**; dividir ese monto entre 30 daría medio día. Eso afectaría la remuneración de incapacidad y permisos (`rem_inca`, `rem_per`).
-En la copia `DIA_INCAP` ≠ 0 en 3 filas y `REM_INCA` es 0 en todas; `DI_C_PERNP` ≠ 0 en 1 fila [D]. No se pudo confirmar cuál era la intención (pregunta 4.3).
+En la copia `DIA_INCAP` ≠ 0 en 3 filas y `REM_INCA` es 0 en todas; `DI_C_PERNP` ≠ 0 en 1 fila [D]. **(24/12)** Confirmado en el código: el día sale a la mitad. **Nueva plataforma:** salario mensual ÷ 30.
 
 ### 6.2 ISSS (salud), IVM, FSV e INSAFORP
 No se calculan si el empleado es eventual (todo el bloque) ni si `NOISSS`. Con `T2 = cfg_tope × 2` [V]:
@@ -216,6 +220,7 @@ No se calculan si el empleado es eventual (todo el bloque) ni si `NOISSS`. Con `
 - **1.ª quincena (o modo mensual):** si `base_ISSS ≤ T2`: `isss = round(base × tasa_emp, 2)`, `isss_pat = round(base × tasa_pat, 2)`, `insa = round(base × cfg_insafo, 2)`; si no, lo mismo sobre `T2`.
 - **2.ª quincena (acumulado del mes):** `misss1`, `renisss1`, `issspatq1`, `insaq1` son la base y los importes de la 1.ª quincena, copiados al generar. Sea `acum = base_ISSS + misss1`:
   si `acum ≤ T2` el aporte es `tasa × base de esta quincena`; si `acum > T2` el aporte es `round(T2 × tasa, 2) − lo retenido en la 1.ª quincena` (0 si la base de la 1.ª ya alcanzó el tope). Así el mes nunca supera el tope aunque cada quincena se calcule por separado.
+  **(24/12)** Así lo hace el código actual, pero **las planillas guardadas usaron el tope de una quincena ($500) en la 1.ª**, como `calcula09092025.prg`. El total del mes es el mismo.
 - `siisss` = base de ISSS de la fila (para el archivo/planilla de ISSS). Si `base_ISSS ≤ 0` todo es 0.
 - **FSV:** `fsv = round(cfg_fsv/30 × cfg_fsvem % × dias_trab, 2)` y `fsv_pat` igual con la tasa patronal; **no depende de los ingresos**, solo de los días; con `dias_trab = 0` es 0. Se descuenta del empleado (`totdes`) [V].
 - En el caso del régimen que cotiza a IVM por el ISSS (`COTIZAR = 2`) la retención de pensión es `isssivm` (empleado) e `isssivmp` (patrono) con tope `cfg_ivm × 2` (§6.4).
@@ -231,6 +236,7 @@ Qué parte de la incapacidad la paga el ISSS y cuál el patrono, y los días de 
 
 ### 6.4 Pensiones (`COTIZAR`) [V]
 Base: la misma `base_ISSS`. Topes: `cfg_max × 2` (AFP), `cfg_ipfa × 2` (IPFA), `cfg_ivm × 2` (IVM). Redondeo `round(…,2)` en cada importe.
+**(24/12)** Este tope se aplica a **cada quincena, sin acumular** el mes como en el ISSS: el tope mensual efectivo es el doble. **Nueva plataforma:** tope mensual acumulado, igual que ISSS.
 
 | `COTIZAR` | Régimen | Empleado | Patrono |
 |---|---|---|---|
@@ -245,7 +251,8 @@ Notas [V]: el caso 4 compara el tope con `cfg_ipfa2` pero calcula con `cfg_max2`
 ### 6.5 Renta (retención) [V]
 `pa_renta` (base de renta de la fila) =
 `vacindem + aguindemv + ganado + remvac + rem_inca + horas extras (6) + rem_per + vac1 + vac2 + ing_adi + aguinaldov + masrenta − afp_empl − isssivm − isss`,
-donde `aguinaldov = max(0, aguinaldo − cfg_rentag)` (la parte exenta no entra) salvo eventuales (todo el aguinaldo). **El FSV no se resta** de la base. (`aguindemv` tiene una línea escrita como resta sin asignación: nunca toma valor [V].)
+donde `aguinaldov = max(0, aguinaldo − cfg_rentag)` (la parte exenta no entra) salvo eventuales (todo el aguinaldo). **El FSV no se resta** de la base. (`aguindemv` tiene una línea escrita como resta sin asignación: nunca toma valor [V]. **(24/12)** `calcula.ERR` registra el error de compilación de esa línea: el aguinaldo de una liquidación nunca se grava, ni el exceso.
+**Nueva plataforma:** gravar el exceso sobre el monto exento.)
 
 **Tabla:** siete tramos `cfg_rentNa` (desde) ≤ base ≤ `cfg_rentNb` (hasta); `renta = cuota fija (c) + round((base − desde) × % (d), 2)`; el tramo 1 es exento (renta 0). Si la base no cae en ningún tramo, la renta es 0.
 Los límites se comparan con `>=` y `<=` sobre un valor **sin redondear**; si los tramos configurados dejan un hueco (p. ej. entre 472.00 y 472.01), una base intermedia queda sin tramo y paga 0 [I].
@@ -289,6 +296,8 @@ Todo se hace sobre el `mesact` (7 caracteres) y por quincena. Estados implícito
 ### 8.1 Generar (`plgplan1`, "Generación")
 Por General / Centro de costo / Empleado / Empresa. Crea una fila por cada empleado activo: `FECHALI` vacía y `FINACTIVO` vacío o posterior al inicio del período [V]. Copia del maestro: centro de costo, división, patrono, seguro, plan juvenil,
 seguro familiar, horas (`VALOR`), ejecutivo, "oficial" (1 o 2). Si ya existe y **no** está cerrada pregunta "YA EXISTEN DATOS PARA LA FECHA SELECCIONADA" (`verifica.spr`) y, si se acepta, **borra y recrea**; si está cerrada: "NO PUEDE GENERAR PLANILLA, YA FUE CERRADA" [V].
+**(24/12)** Esa revisión solo protege General, C. Costo y Empresa. Con **Empleado** borra primero las filas del empleado y sigue, aunque la quincena esté cerrada.
+**Nueva plataforma:** se valida el estado de la corrida antes de cualquier cambio.
 Además: trae vacaciones de la quincena (`vac1`/`vac2`, `ava2`), la indemnización (2.ª quincena), el aguinaldo (diciembre 2.ª), los valores de la 1.ª quincena para el tope de ISSS (2.ª quincena), el recalculo semestral de `RECORI` (junio/diciembre) y las ausencias (§7).
 
 ### 8.2 Novedades (`plmplan1`, "Modificación de Planilla")
@@ -332,7 +341,7 @@ período, días, ingresos (sueldo, horas extras, otros), descuentos (ISSS salud 
 ### 9.2 Aguinaldo (`plagui01`, tabla `AGUINALD`, año)
 - Se genera una fila por empleado activo que no tenga `NOAGUINALD` ("Generar Planilla"; pasos aparte: imprimir planilla, recibos, carta, exentos/gravados). Si ya existen filas del año, **las borra y regenera** [V].
 - Antigüedad a la fecha de corte **12 de diciembre**, contada desde `FECHAAG` (+1 día): menos de 1 año → `salario_m/30 × 15 / 365 × días`; 1 a <3 años → **15** días de salario; 3 a <10 años → **19** días; 10 años o más → **21** días (`aguinaldo = round(salario_m/30 × días, 2)`) [V]. (En los recibos de honorarios los tramos son 10/15/18/21: no coincide, pregunta 5.3.)
-- `PROCU`: retención de procuraduría del **30 %** del aguinaldo (`vprocu`) [V].
+- `PROCU`: retención de procuraduría del **30 %** del aguinaldo (`vprocu`) [V]. **(24/12)** Coincide con la retención a obligados por cuota alimenticia que la prensa atribuye al D.L. 140 (no se leyó el decreto).
 - Para comisionistas el salario base es el promedio de junio a noviembre con la misma tabla de 13 días por quincena (§9.1).
 - Renta del aguinaldo (si se marca "Aplicar Renta" y `aguinaldo ≥ cfg_rentag`): base = salario mensual menos ISSS (con su tope ×2) y menos la pensión del régimen que cotiza; `renta = rentaag(base)` (tabla × 2), `rentaa = rentaag(base + aguinaldo − cfg_rentag)`;
   `renagui = rentaa − renta`; `liquido = aguinaldo − renagui − vprocu`. Eventuales: `rentaa = aguinaldo × cfg_rentae %`. Si no, renta 0 [V].
@@ -344,7 +353,7 @@ período, días, ingresos (sueldo, horas extras, otros), descuentos (ISSS salud 
 - **Indemnización:** *retiro voluntario* (`retvolunta`): si `tlaboral ≥ 730` días: según el sueldo respecto al mínimo (`cfg_salmin`): ≤ mínimo → `round(cfg_salmin/2, 2) × round(tlaboral/365, 2)`; entre 1× y 2× el mínimo → `round(sueldom/2, 2) × años`; > 2× el mínimo → `cfg_salmin × años`; si no llega a 730 días → 0.
   *Despido / otros:* `inder = min(sueldom, cfg_maxi)`; `indemi = round(tlaboral/365 × inder, 2)`; si trabajó menos de un año y `sueldom < cfg_maxi`, el mínimo es medio sueldo [V].
 - **Vacación proporcional:** `diasv = fechali − ultvaca + 1`; `montova = (sueldom/2 + sueldom/2 × 30 %) × diasv/365` [V]. **Aguinaldo proporcional:** días por antigüedad 15/19/21 (o `15/365` si menos de un año, con mínimo 15); en diciembre (12-dic a 31-dic) la proporción se cuenta desde el 12 de diciembre, si no desde el 1 de enero; `montoa = (round(sueldom/30 × días, 2) × días_proporcionales) / 365` [V].
-- ISSS y pensión sobre `montova + sueldop` con los mismos topes; renta: base `montova + (montoa − afp_empl) + sueldop`, mismas tablas (o tasa plana para eventuales). `procu` = 30 % del total si `PROCU`. `totalin = indemi + montova + montoa`; `totalde = isss + afp_empl + renta + …` [V].
+- ISSS y pensión sobre `montova + sueldop` con `cfg_tope` y `cfg_max` **sin multiplicar por 2** (24/12: no son los topes de la planilla; el ISSS queda sobre $500 como máximo); renta: base `montova + (montoa − afp_empl) + sueldop`, tabla quincenal (o tasa plana para eventuales), sin restar el ISSS ni la parte exenta del aguinaldo (24/12). `procu` = 30 % del total si `PROCU`. `totalin = indemi + montova + montoa`; `totalde = isss + afp_empl + renta + …` [V].
 - Estados de cada liquidación (`AUTORIZADA`, `GENERADA`, `APROBADAR`, `APLICADAP`) y **pago en cuotas** (`PINDEMNI`: número de cuota, valor, fecha, cheque) con reportes de cuotas, carta y cálculo. Se imprime constancia con fecha obligatoria: "Debe digitar la Fecha de la impresion de constancia".
   Las 16 liquidaciones de la copia son de 2016–2017, ninguna autorizada ni generada ni aplicada [D]. La planilla trae el monto en la 2.ª quincena del mes y lo "paga" aparte (§6.6).
 - **Nueva plataforma:** liquidación como corrida propia con causa de terminación (renuncia, despido, mutuo acuerdo…), fórmulas parametrizadas con vigencia, estado y aprobación.
@@ -420,7 +429,7 @@ Si ya existe el mes pregunta "PLANILLA YA FUE GENERADA, DESEA HACERLO DE NUEVO" 
 | 95 | 2 | días de cotización |
 | 97 | 2 | horas (8) |
 | 99 | 2 | días de vacación |
-| 101 | 2 | código de observación |
+| 101 | 2 | código de observación (24/12: siempre se escribe `00`) |
 
 `pldisco2` ("Generación de Planilla Única") es otra variante sin revisión de permisos [V]. `plmisss`/`plmisss2` permiten agregar o corregir empleados a mano en `PLISSS`; `plriss01` imprime la planilla. **Nueva plataforma:** validar este layout con el formato vigente del ISSS antes de implementarlo (pregunta 8.2).
 
@@ -474,3 +483,26 @@ Si ya existe el mes pregunta "PLANILLA YA FUE GENERADA, DESEA HACERLO DE NUEVO" 
 - Sin validación de que `salneto` ≥ 0 ni de que los topes no se excedan en total del año.
 - Doble "verdad" del acumulado de renta: `RENTA`, `RENTAPL` y `RECORI` se llenan por procesos distintos.
 - Sin validación de cuadre de la partida de planilla (§11).
+
+## 17. Verificación del 24/12/2026
+
+Se revisaron cálculo, renta, aguinaldo, liquidación, generación, cierre, horas extras, días, archivo de ISSS y partida, y se contaron las 495 filas vivas de
+`PLANILLA` (2021-07 a 2023-07). **Sin revisar:** vacaciones, honorarios, préstamos, F910, renta mensual, planilla de AFP, constancias, recursos humanos y reportes.
+
+| Regla | Resultado [D] |
+|---|---|
+| AFP del trabajador = 7.25 % de la base | 495 de 495 |
+| Renta = tabla quincenal sobre la base (sin junio ni diciembre, 2.ª quincena) | 451 de 451 |
+| Recálculo de junio (tabla del 1.er semestre − retenido) | 22 de 22 |
+| Recálculo de diciembre (tabla anual − retenido − renta del aguinaldo) | 19 de 19 |
+| ISSS del mes = 3 % hasta $1,000 | 218 de 227 empleados-mes |
+| Neto = ingresos − descuentos − horas descontadas | 493 de 495 |
+| Base de renta = ingresos − ISSS − AFP | 480 de 495; el resto tiene conceptos que afectan la base |
+| Aguinaldo de 15 días, o proporcional con menos de un año | 7 de 7 (ninguno con más de 3 años) |
+
+- El programa actual **no** es el que calculó las planillas guardadas (§6.2). La paridad del ISSS se compara **por mes**; AFP, renta y neto, por quincena.
+- La AFP patronal siguió en 7.75 % en las 145 filas de 2023 con AFP, aunque el D.L. 614 la fijó en 8.75 %.
+- `CONFIG.MEM` trae una tabla de renta anterior a la vigente (primer tramo quincenal hasta $236.00; hoy $275.00).
+- En la copia no hay jubilados, exentos de ISSS, procuraduría ni "No recalcular": esas ramas solo están verificadas en el código.
+
+Los valores legales encontrados, con su fuente y su estado, están en [planilla.md](../../sistema/planilla.md) §3.
