@@ -22,5 +22,13 @@ export const coaAccountsRef = sqliteTable('coa_accounts', {
   level: integer('level').notNull(),
   isDetail: integer('is_detail', { mode: 'boolean' }).notNull(),
   requiresCostCenter: integer('requires_cost_center', { mode: 'boolean' }).notNull(),
+  budgetGroupId: text('budget_group_id'),
   isActive: integer('is_active', { mode: 'boolean' }).notNull(),
+})
+
+export const coaBudgetGroupsRef = sqliteTable('coa_budget_groups', {
+  id: text('id').primaryKey(),
+  empresaId: text('empresa_id').notNull(),
+  code: text('code').notNull(),
+  name: text('name').notNull(),
 })

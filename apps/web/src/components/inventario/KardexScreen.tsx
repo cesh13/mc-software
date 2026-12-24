@@ -10,6 +10,7 @@ import { Field, Input, Select } from '@/components/ui/form'
 import { MoneyTd, Table, Td, Th } from '@/components/ui/table'
 import { lastDay } from './DocumentsScreen'
 import { formatCost, formatQty } from './format'
+import { kardexDoc } from './export-docs'
 import { ReportShell } from './ReportShell'
 import { useCatalog, useItems, useReport } from './use-inventory'
 
@@ -26,9 +27,10 @@ export function KardexScreen() {
   const report = useReport<Kardex>('kardex', { itemId: item?.id, from, to, warehouseId: warehouseId || undefined }, !!item && !!from && !!to)
   const k = report.data
   const costs = !!k && k.opening.value !== ''
+  const subtitle = k ? `${k.item.code} ${k.item.name} · ${formatDate(from)} al ${formatDate(to)}` : ''
   return (
     <ReportShell
-      title="Kárdex" subtitle={k ? `${k.item.code} ${k.item.name} · ${formatDate(from)} al ${formatDate(to)}` : ''}
+      title="Kárdex" subtitle={subtitle} exportDoc={k ? () => kardexDoc(k, 'Kárdex', subtitle) : null}
       loading={report.isLoading && !!item} error={report.error} empty={!k}
       emptyMessage={item ? undefined : 'Elija un producto.'}
       filters={
