@@ -1,4 +1,3 @@
-import { reportesInventarioHelp } from './reportes-inventario'
 import type { ScreenHelp } from './types'
 
 const INACTIVOS = 'Muestra también los registros desactivados, en gris. Elija uno y use **Reactivar** para volver a usarlo.'
@@ -235,5 +234,4 @@ export const inventarioHelp: ScreenHelp[] = [
     tips: ['Los movimientos grabados mientras la contabilización está apagada no generan partida después.'],
     related: ['/inventario/tipos-movimiento', '/contabilidad/tipos-partida'],
   },
-  ...reportesInventarioHelp,
 ]

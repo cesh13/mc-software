@@ -58,6 +58,9 @@ export const NAV: NavGroup[] = [
     links: [
       { label: 'Existencias', path: '/inventario/reportes/existencias', permission: 'inv.report.view' },
       { label: 'Kárdex', path: '/inventario/reportes/kardex', permission: 'inv.report.view' },
+      { label: 'Kárdex resumido', path: '/inventario/reportes/kardex-resumido', permission: 'inv.report.view' },
+      { label: 'Advertencias de existencia', path: '/inventario/reportes/advertencias', permission: 'inv.report.view' },
+      { label: 'Vencimientos por lote', path: '/inventario/reportes/vencimientos', permission: 'inv.report.view' },
       { label: 'Valorización', path: '/inventario/reportes/valorizacion', permission: 'inv.cost.view' },
     ],
   },
