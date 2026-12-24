@@ -23,6 +23,7 @@ Referencias: [modulos-y-orden.md](modulos-y-orden.md) §1.3 y §2, [contratos.md
 | Cierre | Cierre y reapertura del mes de inventario (con motivo y bitácora) | Inventario › Cierre de mes |
 | Carga inicial | Productos e inventario inicial pegando filas desde Excel; revisión previa; todo o nada | Inventario › Importar |
 | Reportes | Existencias a una fecha (por bodega y lote, con aviso bajo el mínimo), kárdex por producto, valorización por producto y por cuenta, con el saldo contable de cada cuenta y su diferencia | Reportes de inventario |
+| Migración desde INV64 | Catálogos y todo el kárdex con su costo ya fijado, meses cerrados y reporte de diferencias contra los saldos guardados. Los documentos importados se consultan pero no se anulan (se corrigen con un ajuste) | Administración › Migración, o `pnpm --filter @accounting/api legacy:import-inventory` |
 | Permisos | 18 permisos `inv.*`; **ver costos** (`inv.cost.view`) no viene en ningún paquete: solo el propietario o quien lo reciba | Usuarios |
 
 ### Cómo se activa para una empresa
@@ -77,8 +78,8 @@ Referencias: [modulos-y-orden.md](modulos-y-orden.md) §1.3 y §2, [contratos.md
 
 - **Datos del cliente:** rubro, cantidad de productos y bodegas, si usa lotes, qué sistema usa hoy y cómo
   exportar sus productos y existencias.
-- **Importador desde INV64** (`ARTICULO`, `BODEGAS`, `TABLA`, `CONCEPTO`, `MOVIMIEN`) si el cliente viene de ese
-  sistema; hoy la carga es por Excel.
+- **Importador desde INV64:** construido y probado contra la copia real (§5). Falta el botón *Aplicar* de la pantalla de
+  Migración (MS-23); mientras tanto la carga definitiva es por línea de comandos.
 - **Cuadre con fechas pasadas:** si se anula un documento cuyo mes de inventario está cerrado pero el mes contable
   sigue abierto, el inventario se reversa hoy y la partida se anula en su mes; la valorización a una fecha
   intermedia muestra esa diferencia. Conviene cerrar los dos meses juntos.
@@ -88,3 +89,37 @@ Referencias: [modulos-y-orden.md](modulos-y-orden.md) §1.3 y §2, [contratos.md
 - **Residuo de valor:** si se anula una entrada cuyo producto ya tuvo salidas a otro promedio, puede quedar un
   valor con existencia cero. Se ve en la valorización; corregir con un ajuste. Revisar si conviene un ajuste
   automático.
+
+## 5. Migración desde INV64
+
+Código en `tools/legacy-import/src/inventory/`. Orden: Contabilidad, Clientes y proveedores, Inventario (para enlazar
+cuentas y proveedores). No crea partidas: ya están en CONTAC. Se puede repetir: agrega solo los documentos nuevos;
+con *Reemplazar* borra lo importado antes (no los catálogos) y lo vuelve a cargar. Se niega si la empresa ya tiene un
+inventario inicial capturado aquí, porque la historia duplicaría las existencias.
+
+### Correspondencia de conceptos
+
+La tabla vive en `concepts.ts`. INV64 busca siempre la primera fila de un código, así que esa da el nombre y la clase.
+
+| INV64 | Movimientos en la copia | Tipo nuevo | Clase | Estado |
+|---|---|---|---|---|
+| `II` (dos filas: INV.INICIAL / INICIAL) | 514 | `II` entrada | Inventario inicial | Confirmar que ambas significan lo mismo (MS-5) |
+| `EC` (ENT. POR COMPRA / ENTRA X CAMBIO, con clave) | 1,104 | `EC` entrada | Compra | **Por confirmar** cuántas son cambios y no compras (MS-5) |
+| `CO` | 4,528 | `CO` entrada | Compra | — |
+| `SV` (dos filas VENTAS) | 159,376 | `SV` salida | Venta | Confirmar (MS-5) |
+| `ED` (DEVOL./NC / DEVOLUCION) | 2,440 | `ED` entrada | Otro | Confirmar (MS-5) |
+| `AI`, `EA` | 386 y 724 | `AI`, `EA` entrada | Ajuste | — |
+| `SA` | 868 | `SA` salida | Ajuste | — |
+| `SC`, `PD`, `NA` | 102, 575 y 1 | igual código | Otro | — |
+| `$M` | 3,756 | `MM` salida | Otro | El código nuevo no admite `$` |
+| Transferencias, con cualquier concepto | 86 pares | `TR` transferencia | Transferencia | INV 34 |
+| Concepto usado al revés (`AI` de salida, `SA` de entrada) | 1 y 1 | `AIS`, `SAE` | Otro/Ajuste | — |
+| `DE` (no está en el catálogo) | 1 | `DE` entrada | Otro | Decidir a cuál corresponde |
+
+### Resultado con la copia real (24/12/2026)
+
+645 productos, 60,370 documentos y 174,549 movimientos en unos 17 segundos. Contra las cifras guardadas:
+**21 productos** con otra existencia (los mismos de data-model §3.3), **15** con otro costo promedio y 74 sin existencia
+que conservan un valor (69 de ellos, menos de 1.00). No se corrigen: aparecen como hallazgos en la pantalla de Migración.
+Los números repetidos del sistema anterior (1,120) llevan `/2`, `/3`…; los documentos nuevos empiezan en `000001` y
+saltan los números ya usados.

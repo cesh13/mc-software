@@ -128,6 +128,8 @@ export type InvDocument = {
   entry: { entryId: string; number: string; period: string } | null
   // Module that owns the document (contract `stock`); null for inventory's own.
   source: string | null
+  // Came from the legacy system: read-only, its entry is in the imported accounting.
+  imported: boolean
   lines: InvDocumentLine[]
 }
 export type InvDocumentSummary = Omit<InvDocument, 'lines' | 'entry'> & { lineCount: number }
