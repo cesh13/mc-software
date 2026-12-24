@@ -1,11 +1,14 @@
 import { administracionHelp } from './administracion'
+import { cobrosHelp } from './cobros'
 import { contabilidadHelp } from './contabilidad'
+import { dteHelp } from './dte'
 import { inventarioHelp } from './inventario'
 import { ivaHelp } from './iva'
 import { planillaHelp } from './planilla'
 import { planillaRegistrosHelp } from './planilla-registros'
 import { reportesInventarioHelp } from './reportes-inventario'
 import { tercerosHelp } from './terceros'
+import { ventasHelp } from './ventas'
 import type { ScreenHelp } from './types'
 
 export type { HelpTask, ScreenHelp } from './types'
@@ -15,6 +18,9 @@ export const SCREEN_HELP: ScreenHelp[] = [
   ...contabilidadHelp,
   ...tercerosHelp,
   ...inventarioHelp,
+  ...ventasHelp,
+  ...dteHelp,
+  ...cobrosHelp,
   ...ivaHelp,
   ...planillaHelp,
   ...planillaRegistrosHelp,
