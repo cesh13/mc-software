@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch, errorMessage } from '@/lib/api'
 import { useEmpresa } from '@/lib/empresa'
+import { moduleDoes, moduleName } from '@/lib/module-names'
 import { Button } from '@/components/ui/button'
 import { Alert, Loading } from '@/components/ui/feedback'
 import { Table, Td, Th, rowClass } from '@/components/ui/table'
@@ -29,7 +30,8 @@ export function EmpresaModules() {
     <section className="mt-8">
       <h2 className="mb-1 text-sm font-semibold text-gray-800">Módulos de {empresa.name}</h2>
       <p className="mb-3 text-xs text-gray-500">
-        Solo aparecen los módulos activos en la instalación. Después de activar uno arriba, reinicie el servicio del servidor.
+        Paso 2: elija cuáles usa esta empresa. Solo aparecen los que ya están activos en la instalación; si acaba de
+        activar uno arriba, reinicie antes el servidor.
       </p>
       {list.isLoading && <Loading />}
       {(list.error ?? toggle.error) != null && <div className="mb-2"><Alert>{errorMessage(list.error ?? toggle.error)}</Alert></div>}
@@ -40,7 +42,7 @@ export function EmpresaModules() {
           <tbody>
             {rows.map((m) => (
               <tr key={m.id} className={rowClass}>
-                <Td className="font-medium">{m.name}</Td>
+                <Td><span className="font-medium">{moduleName(m)}</span><span className="block text-xs text-gray-500">{moduleDoes(m.id)}</span></Td>
                 <Td>{m.active ? 'Activo' : 'Inactivo'}</Td>
                 <Td className="text-right">
                   <Button size="sm" variant={m.active ? 'danger' : 'primary'} disabled={toggle.isPending}
