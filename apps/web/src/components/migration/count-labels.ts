@@ -9,5 +9,8 @@ export const COUNT_LABELS: Record<string, string> = {
   persons: 'Personas naturales', companies: 'Empresas (personas jurídicas)', inactive: 'Inactivos',
   withoutTaxId: 'Sin NRC, NIT ni DUI', codesGeneratedNoLegacyCode: 'Código generado (sin código anterior)',
   codesGeneratedCodeTaken: 'Código generado (código anterior ocupado)', uniones: 'Filas unidas en un tercero',
+  fa_categories: 'Clasificaciones de activos', fa_locations: 'Áreas de activos', fa_custodians: 'Responsables de activos',
+  fa_assets: 'Activos', fa_depreciation_runs: 'Meses depreciados', fa_depreciation_lines: 'Cuotas de depreciación',
+  partidas_enlazadas: 'Partidas enlazadas',
 }
 export const countLabel = (key: string) => COUNT_LABELS[key] ?? key
