@@ -1,6 +1,7 @@
 import { newId } from '../contac/context.js'
 import type { SqlHandle } from '../contac/types.js'
 import { mergeGroup, type Group, type MergedParty } from './merge.js'
+import { PARKED, type Previous } from './replace.js'
 import type { LegacyRef, PartiesImportReport } from './types.js'
 
 type ExistingRow = {
@@ -25,25 +26,10 @@ export const refKey = (r: LegacyRef): string => `${r.table}|${r.key}`
 
 const parseRefs = (raw: string | null): LegacyRef[] => (raw ? (JSON.parse(raw) as LegacyRef[]) : [])
 
-// The one place parties are physically deleted: wiping a previous *import* so
-// it can be repeated. Parties captured in the platform (they have a 'crear'
-// audit row) stay; if the import had joined legacy rows to them, those refs go.
-export function wipeImported(db: SqlHandle, empresaId: string, now: string): { deleted: number; detached: number } {
-  const detached = db
-    .prepare(
-      `UPDATE pty_parties SET legacy_refs = NULL, updated_at = ?
-       WHERE empresa_id = ? AND legacy_refs IS NOT NULL AND id IN (
-         SELECT entity_id FROM core_audit_log WHERE module = 'parties' AND action = 'crear' AND entity = 'tercero')`,
-    )
-    .run(now, empresaId) as { changes: number }
-  const deleted = db.prepare('DELETE FROM pty_parties WHERE empresa_id = ? AND legacy_refs IS NOT NULL').run(empresaId) as { changes: number }
-  return { deleted: deleted.changes, detached: detached.changes }
-}
-
 export function loadExisting(db: SqlHandle, empresaId: string): Existing {
   const rows = db
-    .prepare('SELECT id, code, nrc, nit, legacy_refs, is_customer, is_supplier FROM pty_parties WHERE empresa_id = ? ORDER BY is_active DESC, code')
-    .all(empresaId) as ExistingRow[]
+    .prepare('SELECT id, code, nrc, nit, legacy_refs, is_customer, is_supplier FROM pty_parties WHERE empresa_id = ? AND substr(code, 1, 1) <> ? ORDER BY is_active DESC, code')
+    .all(empresaId, PARKED) as ExistingRow[]
   const out: Existing = { byNrc: new Map(), byNit: new Map(), codes: new Set(), refs: new Set() }
   for (const r of rows) {
     out.codes.add(r.code)
@@ -76,7 +62,7 @@ function tally(report: PartiesImportReport, p: MergedParty, kind: string): void 
   if (!p.nrc && !p.nit && !p.dui) c.withoutTaxId++
 }
 
-type WriteCtx = { db: SqlHandle; empresaId: string; now: string; existing: Existing; report: PartiesImportReport }
+type WriteCtx = { db: SqlHandle; empresaId: string; now: string; existing: Existing; report: PartiesImportReport; previous: Previous }
 
 function joinExisting(ctx: WriteCtx, row: ExistingRow, p: MergedParty, g: Group): void {
   const refs = [...parseRefs(row.legacy_refs), ...p.refs]
@@ -89,6 +75,17 @@ function joinExisting(ctx: WriteCtx, row: ExistingRow, p: MergedParty, g: Group)
   ctx.report.mergesSummary.intoExisting++
 }
 
+const UPDATE = ['code', 'name', 'trade_name', 'kind', 'is_customer', 'is_supplier', 'nit', 'nrc', 'dui', 'passport', 'foreign_id', 'is_foreign',
+  'economic_activity_code', 'email', 'phone', 'address', 'department_code', 'municipality_code', 'is_active', 'legacy_refs', 'created_at', 'updated_at']
+  .map((c) => `${c} = excluded.${c}`).join(', ')
+
+// The id this party had in the import being replaced, used once.
+function previousId(previous: Previous, refs: LegacyRef[]): string | undefined {
+  const id = refs.map((r) => previous.byRef.get(refKey(r))).find((x) => x && previous.parked.has(x))
+  if (id) previous.parked.delete(id)
+  return id
+}
+
 function insert(ctx: WriteCtx, p: MergedParty): void {
   const code = pickCode(p, ctx.existing.codes, ctx.report)
   ctx.existing.codes.add(code)
@@ -98,10 +95,11 @@ function insert(ctx: WriteCtx, p: MergedParty): void {
       `INSERT INTO pty_parties (id, empresa_id, code, name, trade_name, kind, is_customer, is_supplier, nit, nrc, dui,
         passport, foreign_id, is_foreign, economic_activity_code, email, phone, address, department_code,
         municipality_code, is_active, legacy_refs, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET ${UPDATE}`,
     )
     .run(
-      newId(), ctx.empresaId, code, p.name, p.tradeName, kind, p.isCustomer ? 1 : 0, p.isSupplier ? 1 : 0,
+      previousId(ctx.previous, p.refs) ?? newId(), ctx.empresaId, code, p.name, p.tradeName, kind, p.isCustomer ? 1 : 0, p.isSupplier ? 1 : 0,
       p.nit, p.nrc, p.dui, p.passport, p.foreignId, p.isForeign ? 1 : 0, p.economicActivityCode, p.email,
       p.phone, p.address, p.departmentCode, p.municipalityCode, p.isActive ? 1 : 0, JSON.stringify(p.refs),
       ctx.now, ctx.now,

@@ -23,13 +23,18 @@ export function vote(votes: Votes, key: string, value: string): void {
 export const provisionKey = (supplier: unknown, type: unknown, number: unknown, isNote: boolean): string =>
   `${isNote ? 'N|' : ''}${[supplier, type, number].map(upper).join('|')}`
 
-// PROVISIO lines by document.
+// PROVISIO lines by document. ORIGEN does not tell notes from purchases (newer versions
+// of the program write 0 in both), so a line is a note's only if NCREDEB has it and QUEDAN does not.
 export function readProvisionLines(ctx: BankCtx): Map<string, ProvisionLine[]> {
   const out = new Map<string, ProvisionLine[]>()
+  const keys = (table: string) => new Set([...ctx.src.rows(table)].map((r) => provisionKey(r['provedor'], r['tipcomp'], r['comprob'], false)))
+  const purchases = keys('QUEDAN')
+  const notes = keys('NCREDEB')
   for (const r of ctx.src.rows('PROVISIO')) {
     const amount = dec(r['cargo']).minus(dec(r['abono']))
     if (amount.isZero()) continue
-    const key = provisionKey(r['provedor'], r['doc'], r['numero'], String(r['origen'] ?? '1') !== '1')
+    const plain = provisionKey(r['provedor'], r['doc'], r['numero'], false)
+    const key = provisionKey(r['provedor'], r['doc'], r['numero'], notes.has(plain) && !purchases.has(plain))
     const code = upper(r['cta'])
     out.set(key, [...(out.get(key) ?? []), { accountId: ctx.accounts.get(code), code, center: upper(r['ccosto']), detail: str(r['concepto']), amount }])
   }

@@ -3,6 +3,7 @@ import { importBudgetGroups, importCatalog } from './catalog.js'
 import { budgetRows, importBudgets } from './budgets.js'
 import { idsInPlace, importEmpresas, prepareEmpresa } from './empresa.js'
 import { importEntries, numberWidths } from './entries.js'
+import { releaseDepreciationEntries, relinkDepreciationEntries } from '../fixed-assets/relink.js'
 import { importCostCenters, importEntryTypes, importFiscalYears, importPeriods } from './setup.js'
 import { loadSource } from './source.js'
 import { newReport, type ImportOptions, type ImportReport, type SqlHandle } from './types.js'
@@ -21,6 +22,7 @@ export function importContac(db: SqlHandle, options: ImportOptions): ImportRepor
     const previousAccounts = idsInPlace(db, 'coa_accounts', empresaId)
     const previousTypes = idsInPlace(db, 'gl_entry_types', empresaId)
     const previousCenters = idsInPlace(db, 'gl_cost_centers', empresaId)
+    const depreciations = options.replace ? releaseDepreciationEntries(db, empresaId) : []
     prepareEmpresa(db, empresaId, report.empresa.siglas, options.replace === true, report)
     const ctx: Ctx = {
       db, report, src, empresaId, userId, now,
@@ -37,6 +39,7 @@ export function importContac(db: SqlHandle, options: ImportOptions): ImportRepor
     const fiscalYears = importFiscalYears(ctx, years)
     importPeriods(ctx, stats)
     importBudgets(ctx, budgets, fiscalYears)
+    if (options.replace) relinkDepreciationEntries(db, empresaId, depreciations, { userId, now })
     db.prepare(
       `INSERT INTO core_audit_log (id, empresa_id, user_id, at, module, action, entity, entity_id, detail)
        VALUES (?, ?, ?, ?, 'legacy-import', 'importar', 'contac', ?, ?)`,

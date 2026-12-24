@@ -76,4 +76,16 @@ Administración › Migración o con `pnpm --filter @accounting/api legacy:impor
 - **Repetir.** *Reemplazar* borra lo importado y lo vuelve a cargar; se niega si ya hay trabajo hecho aquí. Reimportar Contabilidad
   quita también lo importado de Bancos y Cuentas por pagar, y avisa que hay que volver a traerlo.
 
-**Está probado solo con datos inventados.** Falta correrlo en la copia real desde la PC de Cesar y revisar los hallazgos.
+### Prueba con la copia real (24/12/2026)
+
+En una base desechable, con la copia anterior solo leída. Tarda menos de un segundo después de Contabilidad y Terceros.
+
+- **Entró:** 2,690 de 2,691 movimientos (el otro está vacío), 204 de 204 comprobantes, 6 de 8 notas (2 son de proveedores que no existen),
+  161 de 162 abonos. El sentido y el monto coinciden con la línea de la partida en todos los movimientos enlazados a una línea.
+- **Las tres cuentas bancarias no cuadran con Contabilidad**, y la diferencia queda explicada al centavo. Lo principal: 1,066 líneas del
+  banco sin movimiento. Las remesas con varios depósitos guardaron en Bancos solo uno (524 líneas en 215 partidas), y 314 partidas
+  (441 líneas) se hicieron directo en Contabilidad. Cuadran cuando se decida cómo traer esas líneas.
+- **193 de 204 comprobantes tienen el mismo saldo.** En 7 de los otros 11 el saldo anterior es mayor que el total: vale el calculado.
+- **28 proveedores** no cuadran con su cuenta contable; lo revisa el contador.
+- **Corregido:** compras tomadas por notas (`PROVISIO.ORIGEN` vale 0 en las dos), montos iguales a la suma de varias líneas marcados como
+  distintos, la cuenta de un solo proveedor propuesta como cuenta general, y *Reemplazar* con todos los módulos ya importados.

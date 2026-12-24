@@ -66,7 +66,7 @@ export function importBanking(db: SqlHandle, options: BankingImportOptions): Ban
       importQuedans(ctx, docs.values())
       importProvisions(ctx, docs.values(), votes)
       importPayments(ctx, payments, docs, bankDocs)
-      proposeSettings(ctx, votes)
+      proposeSettings(ctx, votes, payableOf)
       checkPayablesParity(ctx, docs.values(), payableOf)
     }
     db.prepare(

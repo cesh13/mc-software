@@ -27,6 +27,8 @@ const mov = (type: string, number: string, day: string, amount: string, entry: [
   ['001-1', type, number, '202401', `202401${day}`, amount, x.who ?? 'Beneficiario', x.concept ?? 'Pago', entry[0], entry[1], '2', x.printed ?? false, false, x.supplier ?? '']
 
 export const EXTRA_MOVEMENT = mov('1', '999', '28', '1.00', ['EG', '000099'])
+// The 500 and the 30 of one entry, in a single movement.
+export const SUMMED_MOVEMENT = mov('2', '79', '11', '530.00', ['IN', '000001'])
 
 // A synthetic CONTAC folder with Bancos and Cuentas por pagar (invented data).
 // Bank account 001-1 opens with 1,000.00 and its movements are, by the ledger:
@@ -95,7 +97,7 @@ export function writeBanking(root: string, extra: Cell[][] = []): void {
   ]))
   writeDbf(at('PROVISIO'), [C('provedor', 10), C('doc', 4), C('numero', 20), C('cta', 14), C('concepto', 100), N('cargo'), N('abono'), C('ccosto', 3), N('origen', 1, 0)], rows([
     ['P01', 'CCF', 'A-1', '41', 'Compra A-1', '100.00', '0', '', '1'], ['P01', 'CCF', 'A-1', '113', 'IVA A-1', '13.00', '0', '', '1'], ['P01', 'CCF', 'A-1', '211', 'CCF A-1', '0', '113.00', '', '1'],
-    ['P01', 'CCF', 'A-2', '41', 'Compra A-2', '50.00', '0', '', '1'], ['P01', 'CCF', 'A-2', '211', 'CCF A-2', '0', '50.00', '', '1'],
+    ['P01', 'CCF', 'A-2', '41', 'Compra A-2', '50.00', '0', '', '0'], ['P01', 'CCF', 'A-2', '211', 'CCF A-2', '0', '50.00', '', '0'], // ORIGEN 0 is a purchase too
     ['P02', 'CCF', 'B-1', '41', 'Compra B-1', '190.00', '0', '', '1'], ['P02', 'CCF', 'B-1', '21', 'CCF B-1', '0', '200.00', '', '1'], // does not add up
     ['P03', 'CCF', 'Z-1', '41', 'Sin documento', '1.00', '0', '', '1'],
   ]))

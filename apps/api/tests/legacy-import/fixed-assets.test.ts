@@ -29,7 +29,8 @@ async function setup() {
   const sources = () => t.sqlite.prepare(
     "SELECT period, source FROM gl_journal_entries WHERE legacy_ref LIKE '%|05|%' ORDER BY period",
   ).all() as { period: string; source: string }[]
-  return { t, run, get, sources, empresaId, done: () => rmSync(root, { recursive: true, force: true }) }
+  const again = () => importContac(db, { sourceDir: path.join(root, 'CONTAC'), siglas: 'TS', replace: true })
+  return { t, run, get, sources, again, empresaId, done: () => rmSync(root, { recursive: true, force: true }) }
 }
 
 test('imports catalogs, assets and runs, and reports what does not match', async () => {
@@ -80,6 +81,24 @@ test('repeating needs replace, gives the same result, and is refused after nativ
     assert.deepEqual(s.sources().map((x) => x.source), ['activo_fijo', 'importado', 'importado'])
     s.t.sqlite.prepare("UPDATE fa_depreciation_runs SET legacy_key = NULL WHERE period = '2024-02'").run()
     assert.throws(() => s.run(true), /ya generó depreciaciones/)
+  } finally {
+    s.done()
+  }
+})
+
+test('the ledger can be imported again under the imported depreciations', async () => {
+  const s = await setup()
+  try {
+    s.run()
+    const linked = () => s.t.sqlite.prepare(
+      `SELECT r.period, e.legacy_ref = r.legacy_key AS same, e.source_ref = r.id AS owned FROM fa_depreciation_runs r
+       JOIN gl_journal_entries e ON e.id = r.entry_id ORDER BY r.period`,
+    ).all()
+    const before = linked()
+    assert.ok(before.length > 0)
+    s.again()
+    assert.deepEqual(linked(), before)
+    assert.deepEqual(s.sources().map((x) => x.source), ['activo_fijo', 'importado', 'importado'])
   } finally {
     s.done()
   }

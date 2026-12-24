@@ -7,7 +7,7 @@ import { importBanking, importContac, importParties, runImporters, type SqlHandl
 import { createTestApp } from '../../src/testing/test-app.js'
 import * as ap from '../accounts-payable/helpers.js'
 import { activate, get, ok, post } from '../banking/helpers.js'
-import { writeBanking } from './banking-fixture.js'
+import { SUMMED_MOVEMENT, writeBanking } from './banking-fixture.js'
 
 const NOW = '2026-12-24T00:00:00.000Z'
 
@@ -58,6 +58,17 @@ test('bank movements take their direction from the ledger and own only the entri
   }
 })
 
+test('a movement that adds up several bank lines of its entry has no other amount', async () => {
+  const s = await setup()
+  try {
+    writeBanking(s.dir, [SUMMED_MOVEMENT])
+    const r = s.run()
+    assert.deepEqual(r.warnings['monto_distinto']?.messages, ['202401 001-1 2 78: 45.00 / 40.00'])
+  } finally {
+    s.done()
+  }
+})
+
 test('supplier documents, notes, quedans, provisions and payments keep the legacy balances', async () => {
   const s = await setup()
   try {
@@ -79,7 +90,7 @@ test('supplier documents, notes, quedans, provisions and payments keep the legac
     ])
     assert.deepEqual(['nota_sin_documento', 'comprobante_repetido', 'comprobante_sin_proveedor', 'abono_sin_comprobante', 'abono_sin_cheque', 'provision_sin_documento', 'costo_sin_detalle', 'provision_distinta', 'documento_en_dos_partidas']
       .map((k) => r.warnings[k]?.count ?? 0), [1, 1, 1, 1, 1, 1, 1, 1, 0])
-    assert.deepEqual(r.settings, ['tipo de partida: DI', 'cuenta de proveedores: 211', 'cuenta de IVA crédito fiscal: 113'])
+    assert.deepEqual(r.settings, ['tipo de partida: DI', 'cuenta de proveedores: 21', 'cuenta de IVA crédito fiscal: 113'])
   } finally {
     s.done()
   }
@@ -122,6 +133,13 @@ test('it refuses to run twice, replaces on request and gives way to a new import
     assert.deepEqual(s.rows('SELECT id FROM gl_entry_types ORDER BY id'), types)
     assert.equal(s.rows('SELECT id FROM bnk_documents').length, 0)
     assert.deepEqual(s.run().parity, first.parity)
+
+    // Customers and suppliers too, with the documents that use them in place.
+    const parties = () => s.rows('SELECT id, code, name, legacy_refs FROM pty_parties ORDER BY code')
+    const before = parties()
+    importParties(s.db, { sourceRoot: s.dir, siglas: 'TS', replace: true })
+    assert.deepEqual(parties(), before)
+    assert.equal(s.rows('PRAGMA foreign_key_check').length, 0)
   } finally {
     s.done()
   }

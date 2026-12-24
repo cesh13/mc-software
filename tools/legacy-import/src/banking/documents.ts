@@ -29,7 +29,8 @@ function bankLine(ctx: BankCtx, entry: GlEntry | null, account: BankAccountInfo,
   if (exact) direction = net(exact).isPos() ? 'in' : 'out'
   else if (!sum.isZero()) direction = sum.isPos() ? 'in' : 'out'
   else if (entry && value !== ZERO) note(ctx.report, 'sin_linea_banco', label)
-  if (!exact && lines.length) note(ctx.report, 'monto_distinto', `${label}: ${value} / ${toMoney(sum.abs())}`)
+  // Several bank lines can add up to the movement: then nothing differs.
+  if (!exact && lines.length && !sum.abs().equals(value)) note(ctx.report, 'monto_distinto', `${label}: ${value} / ${toMoney(sum.abs())}`)
   if (exact) used.add(exact.id)
   return { exact, direction }
 }
