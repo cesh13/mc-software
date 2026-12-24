@@ -77,7 +77,7 @@ export function updateAccount(
   const acct = byId.get(id)
   if (!acct) accountNotFound()
   if (input.code !== undefined && input.code !== acct.code) {
-    throw new RuleError('El código de una cuenta no se puede cambiar.', 400, 'code_immutable')
+    throw new RuleError('El código no se cambia aquí: use "Cambiar código" en el catálogo de cuentas.', 400, 'code_immutable')
   }
   const children = childrenIndex(rows)
   const activeChildren = (children.get(id) ?? []).filter((r) => r.isActive)

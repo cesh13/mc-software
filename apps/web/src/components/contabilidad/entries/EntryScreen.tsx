@@ -78,11 +78,16 @@ export function EntryScreen() {
           title="Elaboración de partidas"
           subtitle={`${empresa.name} · ${periodLabel(period)}`}
           actions={
-            showApply && (
-              <Button variant="primary" disabled={s.applying} onClick={() => void s.applyEntry()}>
-                Aplicar
-              </Button>
-            )
+            <>
+              {!editing && perm.renumber && entry?.editable && (
+                <Button onClick={() => openDialog('renumber')}>Cambiar número</Button>
+              )}
+              {showApply && (
+                <Button variant="primary" disabled={s.applying} onClick={() => void s.applyEntry()}>
+                  Aplicar
+                </Button>
+              )}
+            </>
           }
         />
         <div className="mb-3 flex flex-wrap items-center gap-3">
