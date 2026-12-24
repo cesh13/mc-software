@@ -1,13 +1,16 @@
 import type { PermissionDef } from './roles.js'
 import type { SettingDef } from './settings.js'
 // Type-only: erased at runtime, so the browser bundle never loads server code.
-import type { ServiceFactory } from './server/services.js'
+import type { ServiceContext, ServiceFactory } from './server/services.js'
 
 export type NavItem = {
   label: string
   path: string
   icon: string
 }
+
+// Background work: runs every `everyMs` for each empresa where the module is active.
+export type JobDef = { id: string; everyMs: number; load: () => Promise<(ctx: ServiceContext) => Promise<void>> }
 
 export type ModuleManifest = {
   id: string
@@ -27,6 +30,7 @@ export type ModuleManifest = {
   consumes?: { required?: string[]; optional?: string[] }
   // Per-empresa settings this module reads through the `settings` contract.
   settings?: SettingDef[]
+  jobs?: JobDef[]
   schema: () => Promise<Record<string, unknown>>
   router: () => Promise<unknown>
   pages: () => Promise<Record<string, unknown>>

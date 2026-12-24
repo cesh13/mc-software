@@ -44,6 +44,7 @@ export const coreEmpresaProfile = sqliteTable('core_empresa_profile', {
   economicActivityCode: text('economic_activity_code').notNull().default(''),
   departmentCode: text('department_code').notNull().default(''),
   municipalityCode: text('municipality_code').notNull().default(''),
+  districtCode: text('district_code').notNull().default(''),
   address: text('address').notNull().default(''),
   phone: text('phone').notNull().default(''),
   email: text('email').notNull().default(''),
@@ -214,3 +215,19 @@ export const coreMigrationDecisions = sqliteTable('core_migration_decisions', {
   decidedBy: text('decided_by').notNull(),
   decidedAt: text('decided_at').notNull(),
 })
+
+// Credentials and certificates of modules, encrypted (core/secrets.ts).
+export const coreSecrets = sqliteTable(
+  'core_secrets',
+  {
+    empresaId: text('empresa_id')
+      .notNull()
+      .references(() => coreEmpresas.id),
+    name: text('name').notNull(),
+    // iv.tag.data in base64, AES-256-GCM.
+    value: text('value').notNull(),
+    updatedBy: text('updated_by').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.empresaId, t.name] })],
+)

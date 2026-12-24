@@ -14,6 +14,8 @@ export const empresaProfileInput = z.object({
   economicActivityCode: text(20),
   departmentCode: text(10),
   municipalityCode: text(10),
+  // District (CAT-008), required by the electronic documents since normativa 2.0.
+  districtCode: text(10),
   address: text(300),
   phone: text(30),
   email: z.string().trim().max(120).email('El correo no es válido.').or(z.literal('')).default(''),

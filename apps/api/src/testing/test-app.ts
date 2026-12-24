@@ -7,6 +7,8 @@ import { fileURLToPath } from 'url'
 import { nowIso, type CurrentUser, type Db } from '@accounting/shared/server'
 import * as schema from '../db/schema.js'
 import { registerCoreServices } from '../core/index.js'
+import { initSecrets } from '../core/secrets.js'
+import { runJobs } from '../lib/jobs.js'
 import { loadModules } from '../lib/module-loader.js'
 import { EMPRESA_HEADER, handleError, type PlatformDeps } from '../middleware/module-context.js'
 import { createEmpresasRoute } from '../routes/empresas.js'
@@ -56,6 +58,7 @@ export async function createTestApp(opts: {
   const db = drizzle(raw, { schema }) as unknown as Db
   migrate(db, { migrationsFolder: path.join(here, '..', 'db', 'migrations') })
 
+  initSecrets('test-key')
   const empresaId = 'empresa-test'
   const now = nowIso()
   db.insert(schema.coreEmpresas)
@@ -122,5 +125,8 @@ export async function createTestApp(opts: {
     return { status: res.status, json }
   }
 
-  return { app, db, sqlite, empresaId, loaded, catalog, directory, request }
+  // One round of the background jobs, for every active empresa.
+  const jobs = (only?: string) => runJobs({ db: deps.db, catalog, directory }, only)
+
+  return { app, db, sqlite, empresaId, loaded, catalog, directory, request, jobs }
 }

@@ -352,20 +352,14 @@ export interface Stock {
 recepciones y maquila, solo lectura y enlace).
 
 ```ts
-export interface ChargeRequest {
-  source: 'ventas'; sourceRef: string;          // sal_documents.id
-  partyId: string; kind: 'invoice' | 'debit_note' | 'credit_note';
-  taxKind: 'C' | 'F' | 'E'; number: string; date: string; dueDate: string | null;
-  amounts: { taxable: string; exempt: string; vat: string; vatWithheld: string; total: string };
-  appliesToSourceRef?: string;                   // notas: documento de venta original
-  salespersonId?: string | null;
-}
-
-export interface Receivables {
-  createCharge(tx: Tx, req: ChargeRequest): { arDocumentId: string };
-  voidCharge(tx: Tx, ref: { source: 'ventas'; sourceRef: string }, reason: string): void;
-  balance(db: Db | Tx, q: { arDocumentId?: string; partyId?: string; at?: string }): string;
-  linkDeposit(tx: Tx, q: { collectionBatchId?: string; checkIds?: string[]; bankDocumentId: string }): void;
+// receivables: construido (24/12/2026). Formas en packages/shared/src/receivables.ts, interfaz `Receivables` en
+// packages/shared/src/server/sales-contracts.ts. El servicio queda ligado al contexto (§0.1): los métodos no reciben tx.
+interface Receivables {
+  createCharge(req: ChargeRequest): { arDocumentId: string; receiptId: string | null };  // idempotente por source+sourceRef
+  voidCharge(ref, opts: { date: string; reason: string }): void;   // 'has_applications' si ya se cobró
+  balance(q: { sourceRef?: string; partyId?: string; at?: string }): Money;
+  terms(partyId): CustomerTerms;  accountFor(partyId): string;     // condiciones y cuenta de control del cliente
+  creditCheck(q: { partyId; amount; date }): CreditCheck;          // 'ok' | 'aviso' | 'bloqueo' con mensajes
 }
 
 export interface PaymentApplication { apDocumentId: string; amount: string }
@@ -378,6 +372,9 @@ export interface Payables {
 }
 ```
 
+- **Contado:** `createCharge` con `cash` crea el recibo aplicado en el mismo acto (CXC 25); el recibo sí contabiliza
+  (`source = 'cxc'`) y se deshace al anular la venta. Una venta de contado sin cliente registrado no pasa por CxC: la partida
+  de la venta va directo a caja.
 - El cargo **no contabiliza** (lo hizo la partida de la venta, modulos-y-orden §2.2); guarda `source`/`sourceRef` y CxC
   no permite modificarlo a mano (se anula desde la venta). `voidCharge` falla con `TIENE_APLICACIONES` si ya hay cobros:
   primero se revierten (P8).
@@ -458,61 +455,24 @@ referencia no tiene constructor, `dte/open-questions.md` 7), `tax` sería un ter
 
 ### 6.1 Forma
 
+**Construido (24/12/2026).** Formas en `packages/shared/src/dte.ts`, interfaz `Dte` en
+`packages/shared/src/server/sales-contracts.ts`. Un solo servicio `dte`:
+
 ```ts
-export type DteType = '01' | '03' | '05' | '06' | '11' | '14';   // los que implementa la solución de referencia
-export type DteState =
-  | 'pendiente'                 // grabado en la transacción local; sin firmar
-  | 'firmado'                   // JSON firmado, aún sin transmitir
-  | 'enviado'                   // transmitido, respuesta no recibida (tiempo de espera): se reconsulta, no se reenvía a ciegas
-  | 'aceptado'                  // Hacienda lo recibió y devolvió sello
-  | 'rechazado'                 // Hacienda lo rechazó: se guarda el motivo
-  | 'contingencia'              // emitido en contingencia, pendiente de reportar
-  | 'invalidacion_pendiente'    // evento de invalidación solicitado, sin respuesta
-  | 'invalidado'                // invalidación aceptada
-  | 'descartado';               // nunca transmitido ni aceptado; su número queda consumido
-
-export interface DteIssueRequest {
-  source: 'ventas' | 'cxp'; sourceRef: string;       // sal_documents.id / ap_documents.id
-  dteType: DteType;
-  establishmentId: string; posId: string;            // dte_establishments / punto de venta
-  issueDate: string; issueTime: string;              // fijos desde aquí: no cambian en los reintentos
-  receptor: DteReceptor;                             // instantánea (nombre, identificadores, dirección, correo), no referencia viva
-  lines: DteLine[];                                  // importes en decimal exacto (texto); ya calculados por el emisor
-  summary: DteSummary;                               // totales, descuentos, retenciones, forma de pago, condición
-  reference?: { dteDocumentId: string };             // 05/06: DTE que se corrige o se debita
-  export?: DteExportData;                            // 11
-  notes?: string[];                                  // apéndices; los campos solo de presentación no viajan a Hacienda
-}
-
-export interface DteStatus {
-  state: DteState; controlNo: string; generationCode: string; seal: string | null;
-  rejection: { code: string | null; message: string } | null;      // último rechazo de Hacienda, visible al usuario
-  issuedAt: string; acceptedAt: string | null; attempts: number; nextAttemptAt: string | null;
-  files: { kind: 'pdf' | 'json' | 'qr'; fileId: string }[];
-  mode: 'normal' | 'contingencia';
-}
-
-type DteRef = { source: 'ventas' | 'cxp'; sourceRef: string };
-
-/** Parte síncrona: se llama DENTRO de la transacción del emisor. */
-export interface Dte {
-  issue(tx: Tx, req: DteIssueRequest): { dteDocumentId: string; controlNo: string; generationCode: string };
-  replace(tx: Tx, req: DteIssueRequest): { dteDocumentId: string };   // solo en 'pendiente', 'firmado' o 'rechazado'
-  discard(tx: Tx, ref: DteRef, reason: string): void;                 // documento nunca aceptado que se anula
-  requestInvalidation(tx: Tx, ref: DteRef,
-    req: { kind: string; reason: string; responsible: UserRef; replacementSourceRef?: string }): void;
-  enterContingency(tx: Tx, req: { establishmentId: string; reason: string }): void;   // supervise
-  leaveContingency(tx: Tx, req: { establishmentId: string }): void;
-  status(db: Db | Tx, ref: DteRef): DteStatus | null;
-}
-
-/** Parte asíncrona: la llaman la ruta del emisor DESPUÉS de confirmar y el trabajador; nunca dentro de una transacción. */
-export interface DteDelivery {
-  transmit(ref: DteRef, opts: { waitMs: number }): Promise<DteStatus>;   // firma, envía y espera hasta waitMs
-  reconcile(ref: DteRef): Promise<DteStatus>;                            // consulta a Hacienda; no reenvía
-  runPending(): Promise<{ processed: number }>;                          // un ciclo del trabajador
+interface Dte {
+  // Dentro de la transacción del emisor, sin red:
+  issue(req: DteIssueRequest): { dteDocumentId; controlNo; generationCode };   // idempotente por source+sourceRef
+  discard(ref, reason): void;                                    // nunca aceptado por Hacienda
+  requestInvalidation(ref, req: { kind: '1'|'2'|'3'; reason; replacement?; requester? }): void;
+  status(ref): DteStatus | null;
+  // Fuera de toda transacción:
+  transmit(ref, opts?: { waitMs }): Promise<DteStatus>;
+  reconcile(ref): Promise<DteStatus>;
 }
 ```
+
+Contingencia, establecimientos y credenciales se manejan desde las pantallas del módulo (`/api/dte`). La corrección de un
+rechazado se hace anulando la venta y emitiendo otra (número nuevo, §6.10 (2)); `replace` queda para cuando se decida.
 
 **Tablas** (todas con `empresa_id`; dinero en decimal exacto, no en enteros): `dte_documents` (estado, `control_no`
 único por empresa + ambiente, `generation_code`, sello, fechas, totales, JSON armado, JSON firmado, respuesta de Hacienda),

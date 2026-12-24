@@ -84,6 +84,8 @@ const fields = {
   address: optionalText('La dirección', 250),
   departmentCode: optionalText('El código de departamento', 4),
   municipalityCode: optionalText('El código de municipio', 4),
+  districtCode: optionalText('El código de distrito', 4),
+  countryCode: optionalText('El código de país', 4),
 }
 
 const code = z
@@ -128,6 +130,8 @@ export const partyUpdate = z.object({
   address: fields.address,
   departmentCode: fields.departmentCode,
   municipalityCode: fields.municipalityCode,
+  districtCode: fields.districtCode,
+  countryCode: fields.countryCode,
 })
 export type PartyUpdate = z.input<typeof partyUpdate>
 
@@ -168,6 +172,8 @@ export type Party = {
   address: string | null
   departmentCode: string | null
   municipalityCode: string | null
+  districtCode: string | null
+  countryCode: string | null
   isActive: boolean
   legacyRefs: PartyLegacyRef[]
   createdAt: string
@@ -182,9 +188,16 @@ export type PartyInfo = Pick<
   'id' | 'code' | 'name' | 'kind' | 'nit' | 'nrc' | 'dui' | 'isCustomer' | 'isSupplier' | 'isForeign' | 'isLargeTaxpayer' | 'isActive'
 >
 
+// What an electronic document says about its receiver.
+export type PartyFiscal = PartyInfo & Pick<
+  Party,
+  'tradeName' | 'passport' | 'foreignId' | 'economicActivityCode' | 'email' | 'phone' | 'address' | 'departmentCode' | 'municipalityCode' | 'districtCode' | 'countryCode'
+>
+
 // Bound to one empresa by its factory. `db` is a Drizzle handle or a transaction.
 export interface PartiesLookup<D = unknown> {
   get(db: D, id: string): PartyInfo | null
+  fiscal(db: D, id: string): PartyFiscal | null
   byNrc(db: D, nrc: string): PartyInfo | null
   search(db: D, q: string): PartyInfo[]
 }

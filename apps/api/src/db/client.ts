@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { mkdirSync } from 'fs'
 import path from 'path'
 import { getCipherKey } from './cipher.js'
+import { initSecrets } from '../core/secrets.js'
 import * as schema from './schema.js'
 
 let _db: ReturnType<typeof drizzle> | null = null
@@ -17,6 +18,7 @@ export async function openDatabase() {
   if (_db) return _db
 
   const key = await getCipherKey()
+  initSecrets(key)
   const dataDir = getDataDir()
   mkdirSync(dataDir, { recursive: true })
   const dbPath = path.join(dataDir, 'accounting.db')
