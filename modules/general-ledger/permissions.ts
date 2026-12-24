@@ -11,6 +11,7 @@ export const GL_PERMISSIONS: PermissionDef[] = [
   P('gl.entry.apply', 'Aplicar un borrador', 'Elaboración de partidas', ['capture']),
   P('gl.entry.unapply', 'Regresar a borrador una partida aplicada', 'Elaboración de partidas', ['supervise']),
   P('gl.entry.void', 'Anular partidas', 'Elaboración de partidas', ['capture']),
+  P('gl.entry.renumber', 'Cambiar el número de una partida', 'Elaboración de partidas', ['supervise']),
   P('gl.entry_type.view', 'Consultar tipos de partida', 'Tipos de partida', ['capture', 'reports']),
   P('gl.entry_type.manage', 'Agregar, modificar y desactivar tipos de partida', 'Tipos de partida', ['capture']),
   P('gl.cost_center.view', 'Consultar centros de costo', 'Centros de costo', ['capture', 'reports']),
@@ -21,6 +22,8 @@ export const GL_PERMISSIONS: PermissionDef[] = [
   P('gl.period.close', 'Cerrar mes', 'Cierre de mes', ['supervise']),
   P('gl.period.reopen', 'Abrir mes cerrado', 'Cierre de mes', ['supervise']),
   P('gl.annual_close.run', 'Cierre anual', 'Cierre anual', ['supervise']),
+  P('gl.budget.view', 'Consultar presupuestos', 'Presupuestos', ['capture', 'reports']),
+  P('gl.budget.manage', 'Capturar y copiar presupuestos', 'Presupuestos', ['capture']),
   P('gl.report.view', 'Reportes contables', 'Reportes', ['reports']),
   P('gl.report.export', 'Imprimir y exportar reportes', 'Reportes', ['reports']),
 ]
