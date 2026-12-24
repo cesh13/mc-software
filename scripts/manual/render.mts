@@ -82,6 +82,8 @@ export function screenBody(h: ScreenHelp, access: Access[]): string {
 const EXTRA: [section: string, name: string, alt: string][] = [
   ['inventario-movimientos', 'inventario-movimientos-nuevo', 'Una entrada por compra mientras se escribe'],
   ['inventario-toma-fisica', 'inventario-toma-fisica-hoja', 'Hoja de conteo'],
+  ['activo-fijo-activos', 'activo-fijo-activos-ficha', 'La ficha de un activo'],
+  ['activo-fijo-depreciacion', 'activo-fijo-depreciacion-nueva', 'La vista previa antes de contabilizar'],
 ]
 
 // Gives every task an anchor and the title the reader sees above its steps.

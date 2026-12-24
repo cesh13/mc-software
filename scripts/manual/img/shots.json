@@ -194,5 +194,17 @@
  "ayuda-panel": [],
  "inventario-reportes-kardex-resumido": [],
  "inventario-reportes-advertencias": [],
- "inventario-reportes-vencimientos": []
+ "inventario-reportes-vencimientos": [],
+ "activo-fijo-activos": [],
+ "activo-fijo-depreciacion": [],
+ "activo-fijo-clasificaciones": [],
+ "activo-fijo-areas": [],
+ "activo-fijo-responsables": [],
+ "activo-fijo-configuracion": [],
+ "activo-fijo-reportes-listado": [],
+ "activo-fijo-reportes-cuadro": [],
+ "activo-fijo-reportes-depreciaciones": [],
+ "activo-fijo-reportes-conciliacion": [],
+ "activo-fijo-activos-ficha": [],
+ "activo-fijo-depreciacion-nueva": []
 }

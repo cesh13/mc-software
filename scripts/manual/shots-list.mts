@@ -44,6 +44,11 @@ export const PREPARE: Record<string, Prepare> = {
       await p.keyboard.press('F10')
     },
   },
+  'activo-fijo-activos-ficha': {
+    path: '/activo-fijo/activos',
+    run: (p) => p.getByRole('table', { name: 'Activos' }).getByText('COM-001').click(),
+  },
+  'activo-fijo-depreciacion-nueva': { path: '/activo-fijo/depreciacion', run: (p) => p.keyboard.press('F2') },
   'ayuda-panel': {
     path: '/contabilidad/partidas',
     query: 'id=$ENTRY',

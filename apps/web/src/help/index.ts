@@ -13,8 +13,8 @@ export const SCREEN_HELP: ScreenHelp[] = [
   ...contabilidadHelp,
   ...tercerosHelp,
   ...inventarioHelp,
-  ...activoFijoHelp,
   ...reportesInventarioHelp,
+  ...activoFijoHelp,
   ...administracionHelp,
 ]
 
