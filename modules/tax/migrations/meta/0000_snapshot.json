@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "28af41a5-6b09-4e02-84fb-32d3ef881a98",
+  "id": "0b9bfc5a-6b63-43c9-84b3-f3b6cb50f297",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "tax_entries": {
@@ -209,6 +209,14 @@
         },
         "vat_advance": {
           "name": "vat_advance",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'0.00'"
+        },
+        "vat_withheld_full": {
+          "name": "vat_withheld_full",
           "type": "text",
           "primaryKey": false,
           "notNull": true,

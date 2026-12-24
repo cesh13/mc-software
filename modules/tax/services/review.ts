@@ -5,6 +5,7 @@ import {
 import { taxRatesAt } from '@accounting/shared/server'
 import { settingsOf, type Ctx } from '../lib/context.js'
 import type { EntryRow } from './entries-read.js'
+import { LATE_MONTHS } from './checks.js'
 import { idPair } from './annexes/format.js'
 import { CLASSIFIED_SINCE } from './annexes/purchases.js'
 
@@ -28,7 +29,7 @@ export function reviewEntry(ctx: Ctx, r: EntryRow): TaxIssue[] {
   if (r.book === 'compras' && r.period >= CLASSIFIED_SINCE && (!r.costClass || !r.sector || !r.costType)) {
     add('Falta clasificar: costo o gasto, sector y tipo.')
   }
-  if (r.book === 'compras' && periodOfDate(r.documentDate) < addMonths(r.period, -3)) {
+  if (r.book === 'compras' && periodOfDate(r.documentDate) < addMonths(r.period, -LATE_MONTHS)) {
     add('El documento tiene más de tres meses de antigüedad: confirme si todavía da derecho a crédito fiscal.', false)
   }
 

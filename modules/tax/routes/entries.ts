@@ -1,11 +1,12 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { dteImportInput, taxClassifyInput, taxEntryInput, taxImportInput, taxListQuery, taxRatesAtQuery, taxVoidInput } from '@accounting/shared'
+import { dteImportInput, taxClassifyInput, taxEntryInput, taxImportInput, taxListQuery, taxRatesAtQuery, taxReassignInput, taxVoidInput } from '@accounting/shared'
 import { requirePermission, taxRatesAt, type ModuleEnv } from '@accounting/shared/server'
 import { ctxOf, settingsOf } from '../lib/context.js'
 import { importDtes, readDte } from '../services/dte-import.js'
 import { getEntry, lastClassification, listEntries } from '../services/entries-read.js'
 import { classify, createManual, updateManual, voidManual } from '../services/entries-write.js'
+import { reassignParty } from '../services/reassign.js'
 import { importSheet } from '../services/sheet-import.js'
 import { readJson } from './body.js'
 
@@ -37,6 +38,9 @@ router.post('/classify', requirePermission('tax.entry.update'), async (c) => {
   const { ids, ...values } = taxClassifyInput.parse(await readJson(c))
   return c.json({ changed: classify(ctxOf(c), ids, values) })
 })
+
+router.post('/reassign', requirePermission('tax.entry.reassign'), async (c) =>
+  c.json(reassignParty(ctxOf(c), taxReassignInput.parse(await readJson(c)))))
 
 const readInput = z.object({ period: dteImportInput.shape.period, document: z.unknown() })
 // Reads one DTE to fill the capture screen; saves nothing.

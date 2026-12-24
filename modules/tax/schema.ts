@@ -40,6 +40,7 @@ export const taxEntries = sqliteTable('tax_entries', {
   vatPerceived: amount('vat_perceived'),
   vatWithheld: amount('vat_withheld'),
   vatAdvance: amount('vat_advance'),
+  vatWithheldFull: amount('vat_withheld_full'),
   cotrans: amount('cotrans'),
   fovial: amount('fovial'),
   otherTaxes: amount('other_taxes'),

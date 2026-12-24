@@ -1,6 +1,6 @@
 import { and, eq, ne, type SQL } from 'drizzle-orm'
 import {
-  TAX_BOOK_LABELS, isZeroMoney, periodLabel, periodOfDate, taxDocumentType, type TaxBook, type TaxEntrySource,
+  TAX_BOOK_LABELS, addMonths, isZeroMoney, periodLabel, periodOfDate, taxDocumentType, type TaxBook, type TaxEntrySource,
 } from '@accounting/shared'
 import { RuleError } from '@accounting/shared/server'
 import { taxEntries as e } from '../schema.js'
@@ -19,6 +19,25 @@ export function assertPeriod(book: TaxBook, period: string, documentDate: string
     if (month > period) throw new RuleError('La fecha del documento no puede ser mayor que el mes del libro.', 400, 'date_after_period')
   } else if (month !== period) {
     throw new RuleError(`El documento es de ${periodLabel(month)}: debe ir en el libro de ese mes.`, 400, 'period_mismatch')
+  }
+}
+
+// Months a purchase can wait before losing the crédito fiscal (art. 63 Ley de IVA).
+export const LATE_MONTHS = 3
+
+// Local date of the server, which runs in the office of the empresa.
+function today(): string {
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+// What is typed or loaded here. Documents of other modules were checked there.
+export function assertCaptureDate(ctx: Ctx, v: EntryValues): void {
+  if (v.documentDate > today()) throw new RuleError('La fecha del documento no puede ser futura.', 400, 'future_date')
+  if (v.book === 'compras' && periodOfDate(v.documentDate) < addMonths(v.period, -LATE_MONTHS) && !ctx.can('tax.entry.late')) {
+    throw new RuleError(
+      `El documento tiene más de ${LATE_MONTHS} meses y ya no da derecho a crédito fiscal. Pida a un supervisor que lo registre si corresponde.`, 409, 'too_late')
   }
 }
 

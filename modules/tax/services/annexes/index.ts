@@ -10,9 +10,10 @@ import { annex3, annex5 } from './purchases.js'
 import { annex1, annex2 } from './sales.js'
 import type { Annex } from './types.js'
 import { annexVoided } from './voided.js'
-import { annex10, annex6, annex7, annex8, annex9 } from './withholdings.js'
+import { annex6, annex7, annex8 } from './withholdings.js'
+import { annex10, annex11, annex12, annex9 } from './withholdings-made.js'
 
-const ANNEXES: Annex[] = [annex1, annex2, annex3, annex5, annex6, annex7, annex8, annex9, annex10, annexVoided]
+const ANNEXES: Annex[] = [annex1, annex2, annex3, annex5, annex6, annex7, annex8, annex9, annex10, annex11, annex12, annexVoided]
 
 export const listAnnexes = (): AnnexInfo[] => ANNEXES.map(({ id, label, detail }) => ({ id, label, detail }))
 

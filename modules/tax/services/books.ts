@@ -23,6 +23,7 @@ const COLUMNS: Record<TaxBook, Column[]> = {
     { key: 'other', label: 'Fovial, Cotrans y otros', of: ['fovial', 'cotrans', 'otherTaxes'] },
     { key: 'perceived', label: 'Percibido', of: ['vatPerceived'] },
     { key: 'withheld', label: 'Retenido', of: ['vatWithheld'] },
+    { key: 'withheldFull', label: 'Retención 13 %', of: ['vatWithheldFull'] },
     { key: 'advance', label: 'Anticipo a cuenta', of: ['vatAdvance'] },
     { key: 'excluded', label: 'Sujetos excluidos', of: ['excludedAmount'] },
     { key: 'total', label: 'Total', of: ['total'] },
@@ -104,6 +105,9 @@ export function bookReport(ctx: Ctx, book: TaxBook, q: z.output<typeof taxRangeQ
     ? consumerDays(entries).map((d) => lineOf(d.first, d.last, d.rows, columns))
     : entries.map((r) => lineOf(r, r, [r], columns))
   const keys = columns.map((c) => c.key)
+  // The book of contribuyentes also closes with the consumidor final block.
+  const consumer = book === 'ventas_consumidor' ? entries
+    : book === 'ventas_contribuyente' && !q.partyId ? entriesOf(ctx, 'ventas_consumidor', q.from, q.to) : null
   const groups = (book === 'compras' ? PURCHASE_GROUPS : book === 'renta_retenida' ? [] : SALE_GROUPS)
     .map((g): BookGroup => {
       const own = entries.filter((r) => groupOf(r) === g.key)
@@ -113,7 +117,7 @@ export function bookReport(ctx: Ctx, book: TaxBook, q: z.output<typeof taxRangeQ
   return {
     book, from: q.from, to: q.to, columns: columns.map(({ key, label }) => ({ key, label })), rows, groups,
     totals: addAll(rows.map((r) => r.amounts), keys),
-    consumerVat: book === 'ventas_consumidor'
-      ? { vatRate: settingsOf(ctx).get<string>('tax', 'vatRate', `${q.to}-01`), ...consumerVat(ctx, entries) } : null,
+    consumerVat: consumer
+      ? { vatRate: settingsOf(ctx).get<string>('tax', 'vatRate', `${q.to}-01`), ...consumerVat(ctx, consumer) } : null,
   }
 }

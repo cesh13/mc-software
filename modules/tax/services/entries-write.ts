@@ -6,12 +6,12 @@ import {
 import { RuleError, newId, nowIso } from '@accounting/shared/server'
 import { taxEntries as e } from '../schema.js'
 import { auditIn, inTx, partiesOf, periodsOf, type Ctx } from '../lib/context.js'
-import { assertContent, assertNotDuplicate, assertPeriod, type EntryValues } from './checks.js'
+import { assertCaptureDate, assertContent, assertNotDuplicate, assertPeriod, type EntryValues } from './checks.js'
 import { findRow, type EntryRow } from './entries-read.js'
 
 const ENTITY = 'renglon_iva'
 // Entries owned by another module are changed there.
-const OWN: readonly TaxEntrySource[] = ['manual', 'archivo', 'importado']
+export const OWN_SOURCES: readonly TaxEntrySource[] = ['manual', 'archivo', 'importado']
 
 // Request → row: fills the snapshot from the party and adds up the total.
 export function toValues(ctx: Ctx, v: TaxEntryValues, glEntryId: string | null = null): EntryValues {
@@ -40,6 +40,7 @@ export function toValues(ctx: Ctx, v: TaxEntryValues, glEntryId: string | null =
 function assertValid(ctx: Ctx, v: EntryValues, source: TaxEntrySource, exceptId?: string): void {
   periodsOf(ctx).assertOpen(v.period, ['tax'])
   assertPeriod(v.book, v.period, v.documentDate)
+  if (OWN_SOURCES.includes(source)) assertCaptureDate(ctx, v)
   assertContent(v)
   assertNotDuplicate(ctx, v, source, exceptId)
 }
@@ -90,7 +91,7 @@ export function voidRow(ctx: Ctx, row: EntryRow, kind: TaxVoidKind, reason: stri
 function ownRow(ctx: Ctx, id: string): EntryRow {
   const row = findRow(ctx, id)
   if (row.status === 'anulado') throw new RuleError('El documento está anulado; no se puede modificar.', 409, 'already_voided')
-  if (!OWN.includes(row.sourceModule)) {
+  if (!OWN_SOURCES.includes(row.sourceModule)) {
     throw new RuleError('El documento viene de otro módulo: cámbielo o anúlelo en el documento de origen.', 409, 'entry_from_other_module')
   }
   return row

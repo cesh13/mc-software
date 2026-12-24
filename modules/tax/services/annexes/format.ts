@@ -26,10 +26,17 @@ export function idPair(r: EntryRow): { nit: string; dui: string } {
 
 type Doc = { resolution: string; series: string; number: string }
 
-// A DTE is identified by control number, reception seal and generation code.
-export const docOf = (r: EntryRow): Doc => r.documentClass === DTE_CLASS
-  ? { resolution: noDash(r.controlNo), series: noDash(r.seal), number: noDash(r.generationCode) }
-  : { resolution: noDash(r.resolution), series: noDash(r.series), number: noDash(r.number) }
+// A DTE is identified by control number, reception seal and generation code. The
+// manual swaps the first and the last for documents before November 2022.
+const DTE_ORDER_SINCE = '2022-11-01'
+
+export function docOf(r: EntryRow): Doc {
+  if (r.documentClass !== DTE_CLASS) {
+    return { resolution: noDash(r.resolution), series: noDash(r.series), number: noDash(r.number) }
+  }
+  const [resolution, number] = r.documentDate < DTE_ORDER_SINCE ? [r.generationCode, r.controlNo] : [r.controlNo, r.generationCode]
+  return { resolution: noDash(resolution), series: noDash(r.seal), number: noDash(number) }
+}
 
 export const withholdingDoc = (r: EntryRow): Doc & { date: string } => ({
   resolution: noDash(r.withholdingResolution), series: noDash(r.withholdingSeries), number: noDash(r.withholdingNumber),

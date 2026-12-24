@@ -1,7 +1,8 @@
 // Response contracts of the VAT books, annexes and imports. Browser-safe.
 import { z } from 'zod'
 import { isIsoDate, isPeriod, type Period } from './period.js'
-import { TAX_BOOKS, type TaxBook, type TaxEntryValues } from './tax.js'
+import { TAX_BOOKS, type TaxBook } from './tax.js'
+import type { TaxEntryValues } from './tax-requests.js'
 import type { Money } from './money.js'
 
 const period = z.string().refine(isPeriod, 'Período inválido (AAAA-MM).')
@@ -22,7 +23,8 @@ export type BookReport = {
   book: TaxBook; from: Period; to: Period
   columns: { key: string; label: string }[]
   rows: BookRow[]; groups: BookGroup[]; totals: Record<string, Money>
-  // Consumidor final only: VAT is calculated once on the total of each month.
+  // Both sales books: the VAT of consumidor final is calculated once on the
+  // total of each month; the book of contribuyentes closes with it.
   consumerVat: { vatRate: string; gross: Money; net: Money; vat: Money } | null
 }
 

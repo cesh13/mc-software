@@ -27,6 +27,7 @@ CREATE TABLE `tax_entries` (
 	`vat_perceived` text DEFAULT '0.00' NOT NULL,
 	`vat_withheld` text DEFAULT '0.00' NOT NULL,
 	`vat_advance` text DEFAULT '0.00' NOT NULL,
+	`vat_withheld_full` text DEFAULT '0.00' NOT NULL,
 	`cotrans` text DEFAULT '0.00' NOT NULL,
 	`fovial` text DEFAULT '0.00' NOT NULL,
 	`other_taxes` text DEFAULT '0.00' NOT NULL,

@@ -10,6 +10,8 @@ export const TAX_PERMISSIONS: PermissionDef[] = [
   { id: 'tax.entry.create', label: 'Registrar documentos y leer archivos', group: ENTRIES, packages: ['capture'] },
   { id: 'tax.entry.update', label: 'Modificar y clasificar documentos', group: ENTRIES, packages: ['capture'] },
   { id: 'tax.entry.void', label: 'Anular documentos de los libros', group: ENTRIES, packages: ['supervise'] },
+  { id: 'tax.entry.late', label: 'Registrar compras con más de tres meses', group: ENTRIES, packages: ['supervise'] },
+  { id: 'tax.entry.reassign', label: 'Cambiar NRC o NIT en documentos registrados', group: ENTRIES, packages: ['supervise'] },
   { id: 'tax.income_code.manage', label: 'Mantener códigos de ingreso de renta', group: ENTRIES, packages: ['supervise'] },
   { id: 'tax.book.view', label: 'Ver libros, renta retenida y resumen del mes', group: REPORTS, packages: ['reports'] },
   { id: 'tax.annex.view', label: 'Revisar anexos para Hacienda', group: REPORTS, packages: ['reports'] },
