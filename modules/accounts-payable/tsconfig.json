@@ -5,6 +5,6 @@
     "declaration": false,
     "declarationMap": false
   },
-  "include": ["*.ts", "schema/**/*.ts", "services/**/*.ts", "routes/**/*.ts"],
+  "include": ["lib/**/*.ts", "*.ts", "schema/**/*.ts", "services/**/*.ts", "routes/**/*.ts"],
   "exclude": ["node_modules", "drizzle.config.ts"]
 }
