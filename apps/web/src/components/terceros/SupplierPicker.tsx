@@ -12,11 +12,16 @@ import { useParties, usePartySearch } from './use-parties'
 export type SupplierValue = { text: string; party: Party | null }
 export const noSupplier: SupplierValue = { text: '', party: null }
 
-const filterOf = (q: string) => ({ q: q || undefined, role: 'supplier' as const, limit: 20 })
+type Role = 'supplier' | 'customer'
+const NOUN: Record<Role | 'any', string> = { supplier: 'proveedor', customer: 'cliente', any: 'cliente o proveedor' }
 
 // Supplier lookup by code, name, NRC or NIT, with the keys of AccountPicker:
 // arrows and Enter pick, Esc closes the list, leaving the field picks an exact code.
-export function SupplierPicker({ value, onChange }: { value: SupplierValue; onChange: (v: SupplierValue) => void }) {
+// `role` "customer" lists customers; "any", every party.
+export function SupplierPicker({ value, onChange, role = 'supplier', disabled }: {
+  value: SupplierValue; onChange: (v: SupplierValue) => void; role?: Role | 'any'; disabled?: boolean
+}) {
+  const filterOf = (text: string) => ({ q: text || undefined, role: role === 'any' ? undefined : role, limit: 20 })
   const listId = useId()
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
@@ -73,7 +78,8 @@ export function SupplierPicker({ value, onChange }: { value: SupplierValue; onCh
     <div className="relative">
       <input
         role="combobox"
-        aria-label="Proveedor"
+        aria-label={NOUN[role].charAt(0).toUpperCase() + NOUN[role].slice(1)}
+        disabled={disabled}
         aria-expanded={open}
         aria-controls={listId}
         aria-autocomplete="list"
@@ -91,7 +97,7 @@ export function SupplierPicker({ value, onChange }: { value: SupplierValue; onCh
         onBlur={() => void resolveExact()}
       />
       <p className={cx('mt-0.5 min-h-[1rem] truncate text-xs', !value.party && typed && !open ? 'text-red-700' : 'text-gray-600')}>
-        {value.party ? value.party.name : typed && !open ? 'Elija un proveedor de la lista.' : ''}
+        {value.party ? value.party.name : typed && !open ? `Elija un ${NOUN[role]} de la lista.` : ''}
       </p>
       {open && (
         <ul id={listId} role="listbox" className="absolute left-0 right-0 z-20 mt-0.5 max-h-56 overflow-auto rounded-md border border-gray-300 bg-white py-1 text-sm shadow-lg">

@@ -3,6 +3,9 @@ import { bancosHelp } from './bancos'
 import { contabilidadHelp } from './contabilidad'
 import { cuentasPorPagarHelp } from './cuentas-por-pagar'
 import { inventarioHelp } from './inventario'
+import { ivaHelp } from './iva'
+import { planillaHelp } from './planilla'
+import { planillaRegistrosHelp } from './planilla-registros'
 import { reportesInventarioHelp } from './reportes-inventario'
 import { tercerosHelp } from './terceros'
 import type { ScreenHelp } from './types'
@@ -16,6 +19,9 @@ export const SCREEN_HELP: ScreenHelp[] = [
   ...bancosHelp,
   ...cuentasPorPagarHelp,
   ...inventarioHelp,
+  ...ivaHelp,
+  ...planillaHelp,
+  ...planillaRegistrosHelp,
   ...reportesInventarioHelp,
   ...administracionHelp,
 ]

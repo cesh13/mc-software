@@ -1,6 +1,7 @@
 import { TAX_NS } from '../tax-settings.js'
 import type { TaxRates } from '../tax-calc.js'
-import type { TaxBook, TaxEntryRequest, TaxSource, TaxVoidKind } from '../tax.js'
+import type { TaxBook, TaxSource, TaxVoidKind } from '../tax.js'
+import type { TaxEntryRequest } from '../tax-requests.js'
 import type { SettingsService } from './contracts.js'
 
 export type TaxSourceRef = { sourceModule: TaxSource; sourceRef: string }
