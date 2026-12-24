@@ -62,6 +62,32 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    title: 'Planilla',
+    moduleId: 'payroll',
+    links: [
+      { label: 'Planillas', path: '/planilla/planillas', permission: 'pay.run.view' },
+      { label: 'Aguinaldo', path: '/planilla/aguinaldo', permission: 'pay.run.view' },
+      { label: 'Liquidaciones', path: '/planilla/liquidaciones', permission: 'pay.run.view' },
+      { label: 'Empleados', path: '/planilla/empleados', permission: 'pay.employee.view' },
+      { label: 'Descuentos y préstamos', path: '/planilla/descuentos', permission: 'pay.recurring.view' },
+      { label: 'Ausencias e incapacidades', path: '/planilla/ausencias', permission: 'pay.employee.view' },
+      { label: 'Vacaciones', path: '/planilla/vacaciones', permission: 'pay.employee.view' },
+      { label: 'Descuentos de ley', path: '/planilla/reportes/descuentos-ley', permission: 'pay.report.view' },
+      { label: 'Archivos ISSS, AFP y renta', path: '/planilla/archivos', permission: 'pay.export.run' },
+    ],
+  },
+  {
+    title: 'Configuración de planilla',
+    moduleId: 'payroll',
+    links: [
+      { label: 'Parámetros de ley', path: '/planilla/parametros', permission: 'pay.config.view' },
+      { label: 'Ingresos y descuentos', path: '/planilla/conceptos', permission: 'pay.config.view' },
+      { label: 'Departamentos', path: '/planilla/departamentos', permission: 'pay.config.view' },
+      { label: 'Puestos', path: '/planilla/puestos', permission: 'pay.config.view' },
+      { label: 'Cuentas contables', path: '/planilla/cuentas', permission: 'pay.config.view' },
+    ],
+  },
+  {
     title: 'Administración',
     links: [
       { label: 'Empresas', path: '/empresas', permission: 'core.empresas.manage' },
