@@ -47,7 +47,7 @@ export default function TopBar() {
         ) : (
           <span className="text-sm font-semibold text-gray-900">{empresa.name}</span>
         )}
-        <span className="rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+        <span className="whitespace-nowrap rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
           Mes de trabajo: {periodLabel(period)}
         </span>
       </div>
