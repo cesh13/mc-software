@@ -52,13 +52,13 @@ export function EntryScreen() {
   const canWrite = perm.create && !monthClosed
   const actions = editing
     ? {
-        agregar: undefined, buscar: undefined, eliminar: undefined, modificar: undefined, anterior: undefined,
+        agregar: undefined, buscar: undefined, anular: undefined, modificar: undefined, anterior: undefined,
         siguiente: undefined, grabar: saver.saving ? undefined : grabar, cancelar: s.cancel, copiar: undefined, imprimir: undefined,
       }
     : {
         agregar: canWrite ? s.startAdd : undefined,
         buscar: () => openDialog('search'),
-        eliminar: perm.void && !monthClosed && entry?.isActive ? () => openDialog('void') : undefined,
+        anular: perm.void && !monthClosed && entry?.isActive ? () => openDialog('void') : undefined,
         modificar: perm.update && entry?.editable ? s.startEdit : undefined,
         anterior: entry?.prevId ? () => s.open(entry.prevId!) : undefined,
         siguiente: entry?.nextId ? () => s.open(entry.nextId!) : undefined,
@@ -79,11 +79,16 @@ export function EntryScreen() {
           title="Elaboración de partidas"
           subtitle={`${empresa.name} · ${periodLabel(period)}`}
           actions={
-            showApply && (
-              <Button variant="primary" disabled={s.applying} onClick={() => void s.applyEntry()}>
-                Aplicar
-              </Button>
-            )
+            <>
+              {!editing && perm.renumber && entry?.editable && (
+                <Button onClick={() => openDialog('renumber')}>Cambiar número</Button>
+              )}
+              {showApply && (
+                <Button variant="primary" disabled={s.applying} onClick={() => void s.applyEntry()}>
+                  Aplicar
+                </Button>
+              )}
+            </>
           }
         />
         <div className="mb-3 flex flex-wrap items-center gap-3">

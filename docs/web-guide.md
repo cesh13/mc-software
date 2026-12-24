@@ -30,7 +30,7 @@ Reglas para todo el código de `apps/web`.
 | Rutas del menú | `lib/nav.ts` (cada pantalla vive en la ruta que ahí aparece) |
 | Botones y campos | `components/ui/button.tsx` (`Button`, `cx`), `form.tsx` (`Input`, `Select`, `Field`, `Checkbox`, `inputClass`) |
 | Diálogos y avisos | `components/ui/feedback.tsx`: `Alert`, `Dialog`, `ConfirmDialog`, `PageHeader`, `Loading` |
-| Barra de acciones | `components/ui/toolbar.tsx`: `ActionToolbar` (Agregar F2, Buscar F3, Modificar F4, Copiar F6, Eliminar F8, Imprimir F9, Grabar F10, Cancelar Esc, Anterior/Siguiente Re Pág/Av Pág). Un handler `undefined` deshabilita el botón. |
+| Barra de acciones | `components/ui/toolbar.tsx`: `ActionToolbar` (Agregar F2, Buscar F3, Modificar F4, Copiar F6, Eliminar o Anular F8, Imprimir F9, Grabar F10, Cancelar Esc, Anterior/Siguiente Re Pág/Av Pág). Un handler `undefined` deshabilita el botón. |
 | Tablas | `components/ui/table.tsx`: `Table`, `Th`, `Td`, `MoneyTd`, `rowClass`, `selectedRowClass` |
 | Mes | `components/ui/month-picker.tsx`: `MonthPicker` (ENERO…DICIEMBRE) |
 | Monto | `components/ui/money-input.tsx`: `MoneyInput` |
