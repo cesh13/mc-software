@@ -7,6 +7,8 @@ import { checkContacParity } from '../contac/parity.js'
 import type { SqlHandle } from '../contac/types.js'
 import { importParties } from '../parties/import.js'
 import { importInventory } from '../inventory/import.js'
+import { importBanking } from '../banking/import.js'
+import { bankingFindings } from './banking-findings.js'
 import { inventoryFindings } from './inventory-findings.js'
 import { contacFindings, partiesFindings } from './findings.js'
 
@@ -79,6 +81,20 @@ export const IMPORTERS: LegacyImporter[] = [
             count: 1, samples: [err.message], recommendation: 'Resuelva lo que indica el mensaje y repita la prueba.',
           }],
         }
+      }
+    },
+  },
+  {
+    // Over the ledger's entries and the suppliers; its data is in CONTAC too.
+    id: 'banking', label: 'Bancos y Cuentas por pagar', dependsOn: ['contac', 'parties'], modules: ['BANCOC'],
+    run(db, opts) {
+      try {
+        const report = importBanking(db, { sourceRoot: opts.root, siglas: opts.siglas, replace: opts.replace, userId: opts.userId, now: opts.now })
+        return { counts: report.counts, findings: bankingFindings(report) }
+      } catch (err) {
+        const f = refused(err, 'banking:ya_importado')
+        if (f) return { counts: {}, findings: [f] }
+        throw err
       }
     },
   },

@@ -14,6 +14,7 @@
     "legacy:import": "tsx src/cli/import-contac.ts",
     "legacy:import-parties": "tsx src/cli/import-parties.ts",
     "legacy:import-inventory": "tsx src/cli/import-inventory.ts",
+    "legacy:import-banking": "tsx src/cli/import-banking.ts",
     "type-check:tests": "tsc -p tsconfig.test.json"
   },
   "dependencies": {

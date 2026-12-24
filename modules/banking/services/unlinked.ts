@@ -14,12 +14,13 @@ export function unlinkedLines(ctx: Ctx, accountId: string, from: string, to: str
   // Accounts that share the ledger account explain each other's lines.
   const siblings = bankAccounts.rows(ctx).filter((a) => a.glAccountId === account.glAccountId).map((a) => a.id)
   const lines = ledgerOf(ctx).movements([account.glAccountId], from > account.openingDate ? from : nextDay(account.openingDate), to)
-    .filter((l) => l.source !== SOURCE)
-  const docs = ctx.db.select({ entryId: d.glEntryId, lineId: d.glLineId, a: d.accountId, b: d.destAccountId })
+  const docs = ctx.db.select({ entryId: d.glEntryId, owns: d.ownsEntry, lineId: d.glLineId, a: d.accountId, b: d.destAccountId })
     .from(d).where(and(eq(d.empresaId, ctx.empresaId), eq(d.status, 'issued'), inArray(d.origin, ['enlazado', 'importado']))).all()
   const linked = new Set(docs.map((x) => x.lineId).filter(Boolean))
   const entries = new Set(docs.filter((x) => !x.lineId && (siblings.includes(x.a) || (x.b && siblings.includes(x.b)))).map((x) => x.entryId))
-  return lines.filter((l) => !linked.has(l.lineId) && !entries.has(l.entryId)).map((l) => ({
+  // An imported movement explains its own line only: the legacy entry may have more.
+  const partial = new Set(docs.filter((x) => x.owns && x.lineId).map((x) => x.entryId))
+  return lines.filter((l) => l.source !== SOURCE || partial.has(l.entryId)).filter((l) => !linked.has(l.lineId) && !entries.has(l.entryId)).map((l) => ({
     lineId: l.lineId, entryId: l.entryId, date: l.date, period: l.period, entryTypeCode: l.entryTypeCode, number: l.number,
     concept: l.concept, detail: l.detail, source: l.source, in: l.debit, out: l.credit,
   }))

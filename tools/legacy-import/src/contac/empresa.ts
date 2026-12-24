@@ -1,10 +1,10 @@
+import { wipeImportedBanking } from '../banking/state.js'
 import { newId } from './context.js'
 import { int, str, type LegacyTables } from './source.js'
+import { ImportRefusedError } from '../common/refused.js'
 import { bump, warn, type ImportReport, type SqlHandle } from './types.js'
 
-export class ImportRefusedError extends Error {
-  readonly code = 'ya_importado'
-}
+export { ImportRefusedError }
 
 // Legacy EMPRESAS.moneda code → ISO 4217. Only the code seen in real data (2) is mapped;
 // its meaning could not be confirmed in the FoxPro sources, so it is always reported.
@@ -90,10 +90,10 @@ export function importEmpresas(
   return targetId
 }
 
-// Code → id of the accounts in place. A replace gives them the same ids again, so
-// what other modules point to (a product's account) survives it.
-export function accountIds(db: SqlHandle, empresaId: string): Map<string, string> {
-  const rows = db.prepare('SELECT id, code FROM coa_accounts WHERE empresa_id = ?').all(empresaId) as { id: string; code: string }[]
+// Code → id of a catalog in place. A replace gives the rows the same ids again, so
+// what other modules point to (a product's account, a cheque's entry type) survives it.
+export function idsInPlace(db: SqlHandle, table: 'coa_accounts' | 'gl_entry_types' | 'gl_cost_centers', empresaId: string): Map<string, string> {
+  const rows = db.prepare(`SELECT id, code FROM ${table} WHERE empresa_id = ?`).all(empresaId) as { id: string; code: string }[]
   return new Map(rows.map((r) => [r.code, r.id]))
 }
 
@@ -107,6 +107,11 @@ export function prepareEmpresa(db: SqlHandle, empresaId: string, siglas: string,
   if (used.length === 0) return
   if (!replace) {
     throw new ImportRefusedError(`La empresa ${siglas} ya tiene datos contables (${used.join(', ')}). Use --replace para reemplazar la importación anterior.`)
+  }
+  // Bancos and Cuentas por pagar describe these entries: their import goes with them.
+  const wiped = wipeImportedBanking(db, empresaId)
+  if (wiped) {
+    warn(report, 'bancos_por_reimportar', `Se quitaron ${wiped.bank} movimientos bancarios y ${wiped.payables} comprobantes importados: vuelva a importar Bancos y Cuentas por pagar.`)
   }
   const manual = db
     .prepare("SELECT COUNT(*) AS n FROM gl_journal_entries WHERE empresa_id = ? AND source <> 'importado'")

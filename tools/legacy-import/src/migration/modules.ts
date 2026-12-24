@@ -30,10 +30,10 @@ export const MODULES: ModuleSpec[] = [
     id: 'BANCOC', label: 'Bancos y Cuentas por pagar', folders: ['CONTAC'], dataDirs: ['dbf', ''],
     tables: [
       { name: 'MOVIBAN', required: true }, { name: 'DETABANK', required: true }, { name: 'CTABANCO', required: true },
-      { name: 'BANCOS' }, { name: 'PROVEDOR' }, { name: 'QUEDAN' }, { name: 'NCREDEB' }, { name: 'MOVQUE' }, { name: 'PROVISIO' },
+      { name: 'BANCOS' }, { name: 'TMOV' }, { name: 'PROVEDOR' }, { name: 'COMPROB' }, { name: 'QUEDAN' }, { name: 'NCREDEB' }, { name: 'MOVQUE' }, { name: 'PROVISIO' },
     ],
     probe: { table: 'MOVIBAN' },
-    importer: null,
+    importer: 'banking',
   },
   {
     id: 'cxc64', label: 'Cuentas por cobrar', folders: ['cxc64'], dataDirs: ['DBF', ''],

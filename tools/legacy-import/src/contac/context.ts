@@ -13,8 +13,10 @@ export type Ctx = {
   entryTypes: Map<string, string>
   costCenters: Map<string, string>
   budgetGroups: Map<string, string>
-  // Ids the accounts had before a replace: other modules point to them.
+  // Ids they had before a replace: other modules point to them.
   previousAccounts: Map<string, string>
+  previousTypes: Map<string, string>
+  previousCenters: Map<string, string>
 }
 
 export const newId = (): string => randomUUID()
@@ -55,7 +57,7 @@ export function ensureAccount(ctx: Ctx, code: string): string {
 export function ensureEntryType(ctx: Ctx, code: string, width = 6): string {
   const known = ctx.entryTypes.get(code)
   if (known) return known
-  const id = newId()
+  const id = ctx.previousTypes.get(code) ?? newId()
   const stored = code === '' ? '??' : code
   ctx.db
     .prepare(
@@ -72,7 +74,7 @@ export function ensureEntryType(ctx: Ctx, code: string, width = 6): string {
 export function ensureCostCenter(ctx: Ctx, code: string): string {
   const known = ctx.costCenters.get(code)
   if (known) return known
-  const id = newId()
+  const id = ctx.previousCenters.get(code) ?? newId()
   ctx.db
     .prepare(
       `INSERT INTO gl_cost_centers (id, empresa_id, code, name, is_active, created_at, updated_at)

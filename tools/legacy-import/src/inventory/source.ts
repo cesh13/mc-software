@@ -6,7 +6,7 @@ import { findFile, openDbf } from '../dbf/index.js'
 import { str, type Row } from '../contac/source.js'
 import { note, type InventoryImportReport, type LegacyMovement } from './types.js'
 
-function childDir(dir: string, name: string): string | null {
+export function childDir(dir: string, name: string): string | null {
   if (!existsSync(dir)) return null
   const hit = readdirSync(dir, { withFileTypes: true }).find((e) => e.isDirectory() && e.name.toLowerCase() === name)
   return hit ? path.join(dir, hit.name) : null
@@ -24,7 +24,8 @@ export type Reader = {
   rows(name: string, required?: boolean): Generator<Row & { recno: number }>
 }
 
-export function openSource(dir: string, report: InventoryImportReport): Reader {
+type SourceReport = Pick<InventoryImportReport, 'warnings' | 'source'>
+export function openSource(dir: string, report: SourceReport): Reader {
   return {
     *rows(name, required = false) {
       const file = findFile(dir, `${name}.dbf`)

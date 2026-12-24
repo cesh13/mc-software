@@ -64,7 +64,8 @@ function settle(ctx: Ctx, id: string, typeCode: string, input: Pick<Input, 'paym
     })
   }
   const entry = postEntry(ctx, doc, input.lines, debits, replace)
-  ctx.db.update(d).set({ glEntryId: entry.entryId }).where(eq(d.id, id)).run()
+  // Posted here, an imported document is one of ours, and its old ledger line is gone.
+  ctx.db.update(d).set({ glEntryId: entry.entryId, origin: 'bancos', glLineId: null }).where(eq(d.id, id)).run()
 }
 
 const fieldsOf = (input: Input) => ({
