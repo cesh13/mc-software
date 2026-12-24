@@ -16,6 +16,7 @@ import { EMPRESA_HEADER, handleError, type PlatformDeps } from '../middleware/mo
 import { createEmpresasRoute } from '../routes/empresas.js'
 import { createEmpresaProfileRoute } from '../routes/empresa-profile.js'
 import { createAuditRoute } from '../routes/audit.js'
+import { createMhCatalogsRoute } from '../routes/mh-catalogs.js'
 import { createExportsRoute } from '../routes/exports.js'
 import { createFilesRoute } from '../routes/files.js'
 import { createMigrationRoute } from '../routes/migration.js'
@@ -91,6 +92,7 @@ export async function createTestApp(opts: {
   app.route('/api/empresas', createEmpresasRoute(deps))
   app.route('/api/empresa-profile', createEmpresaProfileRoute(deps))
   app.route('/api/audit', createAuditRoute(deps))
+  app.route('/api/mh-catalogs', createMhCatalogsRoute(deps))
   app.route('/api/exports', createExportsRoute(deps))
   app.route('/api/files', createFilesRoute(deps))
   app.route('/api/users', createUsersRoute(deps, { createAccount: opts.createAccount }))
