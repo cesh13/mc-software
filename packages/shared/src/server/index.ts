@@ -6,6 +6,7 @@ import type { ServiceRegistry } from './services.js'
 
 export * from './services.js'
 export * from './contracts.js'
+export * from './tax-books.js'
 
 // Server-only helpers for modules. The web app must never import this file.
 

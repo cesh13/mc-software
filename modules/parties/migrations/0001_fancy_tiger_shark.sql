@@ -1,0 +1,1 @@
+ALTER TABLE `pty_parties` ADD `is_large_taxpayer` integer DEFAULT false NOT NULL;
