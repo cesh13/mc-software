@@ -3,6 +3,7 @@ import type { ScreenHelp } from './types'
 const NIVEL = 'Hasta qué nivel del catálogo se muestra. Con 1 o 2 obtiene un resumen; con **Todos** llega a las cuentas de detalle.'
 const APLICADAS = 'Solo cuentan las partidas aplicadas. Los borradores y las anuladas no suman.'
 const IMPRIMIR = 'Abre una vista previa. Desde ahí se manda a la impresora o se guarda como PDF.'
+const EXPORTAR = 'Descarga lo que está en pantalla. En Excel los montos quedan como números, listos para sumar.'
 
 // Search by amount, budget, imports, comparative reports and statement formats.
 export const analisisContableHelp: ScreenHelp[] = [
@@ -128,7 +129,7 @@ export const analisisContableHelp: ScreenHelp[] = [
       'Hasta nivel': NIVEL,
     },
     columns: { Variación: 'Mes elegido menos el mes con que se compara.', '%': 'Variación en porcentaje. Una raya indica que antes no había saldo.' },
-    buttons: { Imprimir: IMPRIMIR },
+    buttons: { Imprimir: IMPRIMIR, 'PDF y Excel': EXPORTAR },
     tips: [APLICADAS],
     related: ['/contabilidad/reportes/balance-general', '/contabilidad/reportes/estado-resultados'],
   },
@@ -140,7 +141,7 @@ export const analisisContableHelp: ScreenHelp[] = [
       Saldos: '**Acumulados** muestra el saldo al final del mes. **Mensuales** muestra solo lo que se movió en ese mes.',
       'Hasta nivel': NIVEL,
     },
-    buttons: { Imprimir: IMPRIMIR },
+    buttons: { Imprimir: IMPRIMIR, 'PDF y Excel': EXPORTAR },
     tips: [APLICADAS, 'Solo incluye movimientos con centro de costo, por eso una cuenta que agrupa a otras puede mostrar menos que en el balance de comprobación.'],
     related: ['/contabilidad/centros-costo', '/contabilidad/reportes/balance-comprobacion'],
   },
@@ -157,7 +158,7 @@ export const analisisContableHelp: ScreenHelp[] = [
       Ejecutado: 'Qué porcentaje del presupuesto se ha usado.',
       'Presup. del año': 'Presupuesto de todo el año, no solo de los meses elegidos.',
     },
-    buttons: { Imprimir: IMPRIMIR },
+    buttons: { Imprimir: IMPRIMIR, 'PDF y Excel': EXPORTAR },
     tips: [APLICADAS],
     related: ['/contabilidad/presupuesto', '/contabilidad/catalogo'],
   },

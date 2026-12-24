@@ -21,6 +21,7 @@ import { createPermissionsRoute } from '../routes/permissions.js'
 import { createEmpresaSettingsRoute } from '../routes/empresa-settings.js'
 import { createEmpresaModulesRoute } from '../routes/empresa-modules.js'
 import type { ModuleManifest } from '@accounting/shared'
+import { createAccountRoute } from '../routes/account.js'
 import { createUsersRoute, type CreateAccount } from '../routes/users.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -91,6 +92,12 @@ export async function createTestApp(opts: {
   app.route('/api/exports', createExportsRoute(deps))
   app.route('/api/files', createFilesRoute(deps))
   app.route('/api/users', createUsersRoute(deps, { createAccount: opts.createAccount }))
+  app.route('/api/account', createAccountRoute(deps, {
+    resolveSession: async (h) => {
+      const user = await deps.resolveUser(h)
+      return user && { user, token: h.get('x-test-session') ?? '' }
+    },
+  }))
   app.route('/api/permissions', createPermissionsRoute(deps))
   app.route('/api/migration', createMigrationRoute(deps))
   app.route('/api/empresa-settings', createEmpresaSettingsRoute(deps))
