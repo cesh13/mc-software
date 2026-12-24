@@ -1,11 +1,12 @@
 import { eq } from 'drizzle-orm'
-import { RuleError, newId, nowIso } from '@accounting/shared/server'
+import { RuleError, nowIso } from '@accounting/shared/server'
 import type { EntrySaveResult, entryInput } from '@accounting/shared'
 import type { z } from 'zod'
 import { glJournalEntries as e, glJournalLines as l } from '../schema.js'
 import { totalsOf } from '../lib/cents.js'
 import { auditIn, inTx, type Ctx } from '../lib/context.js'
-import { validateLines, type NormalizedLine } from './entry-lines.js'
+import { insertEntry, insertLines } from './entry-insert.js'
+import { validateLines } from './entry-lines.js'
 import { getEntry, loadEntry, type EntryRow } from './entry-detail.js'
 import { activeEntryType, assertDateInPeriod, assertEditable, unbalancedError } from './entry-rules.js'
 import { assertPeriodOpen } from './periods.js'
@@ -13,14 +14,6 @@ import { assignNumber, isNumberTaken, padNumber } from './numbering.js'
 import { getEntryType } from './entry-types.js'
 
 export type EntryData = z.output<typeof entryInput>
-
-export function insertLines(ctx: Ctx, entryId: string, lines: NormalizedLine[]): void {
-  // Chunked to stay below SQLite's bound-parameter limit.
-  for (let i = 0; i < lines.length; i += 500) {
-    const chunk = lines.slice(i, i + 500)
-    ctx.db.insert(l).values(chunk.map((line) => ({ id: newId(), entryId, ...line }))).run()
-  }
-}
 
 // Snapshot stored in the audit trail before an entry changes.
 export function snapshot(ctx: Ctx, row: EntryRow) {
@@ -48,25 +41,10 @@ export function createEntry(ctx: Ctx, input: EntryData): EntrySaveResult {
     if (input.status === 'aplicada' && !totals.balanced) throw unbalancedError(totals)
 
     const { number, reassigned } = assignNumber(tx, input.period, type, input.number)
-    const id = newId()
-    const now = nowIso()
-    tx.db.insert(e)
-      .values({
-        id,
-        empresaId: ctx.empresaId,
-        period: input.period,
-        entryTypeId: type.id,
-        number,
-        date: input.date,
-        concept: input.concept,
-        status: input.status,
-        source: 'manual',
-        createdBy: ctx.userId,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .run()
-    insertLines(tx, id, lines)
+    const id = insertEntry(tx, {
+      period: input.period, entryTypeId: type.id, number, date: input.date, concept: input.concept,
+      status: input.status, source: 'manual', lines,
+    })
     auditIn(tx, 'crear', 'journal_entry', id, {
       period: input.period, type: type.code, number, status: input.status, totals,
     })
