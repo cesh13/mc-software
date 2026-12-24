@@ -149,6 +149,7 @@ cerrado. Detalle en [modulos-y-orden.md §3](modulos-y-orden.md#3-orden-de-const
 | [docs/architecture.md](../architecture.md) | Despliegue servidor/clientes en red local |
 | [docs/module-guide.md](../module-guide.md) | Cómo se construye un módulo (reglas, contexto, pruebas) |
 | [docs/web-guide.md](../web-guide.md) | Cómo se construyen las pantallas |
+| [planilla.md](planilla.md) | Módulo de planilla: alcance, reglas, valores de ley y su fuente, archivos |
 | [docs/legacy/README.md](../legacy/README.md) | Cómo se lee el legado, decisiones tomadas, progreso por módulo |
 | [docs/legacy/REPORTE.md](../legacy/REPORTE.md) | Estado, paridad, supuestos S1–S19, bloqueos |
 | [docs/legacy/PREGUNTAS.md](../legacy/PREGUNTAS.md) | Las preguntas al negocio, priorizadas, con propuesta |

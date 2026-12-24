@@ -9,7 +9,7 @@ const MODULES: Record<string, { name: string; does: string }> = {
   'accounts-payable': { name: 'Cuentas por pagar', does: 'Lo que la empresa debe a sus proveedores.' },
   'accounts-receivable': { name: 'Cuentas por cobrar', does: 'Lo que los clientes deben a la empresa.' },
   'fixed-assets': { name: 'Activo fijo', does: 'Bienes de la empresa y su depreciación.' },
-  payroll: { name: 'Planilla', does: 'Sueldos y descuentos de los empleados.' },
+  payroll: { name: 'Planilla', does: 'Empleados, planillas, aguinaldo, vacaciones y liquidaciones.' },
   reports: { name: 'Reportes', does: 'Reportes generales.' },
 }
 

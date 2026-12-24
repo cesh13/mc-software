@@ -38,7 +38,7 @@ Marcas: **[V]** código, **[D]** datos, **[I]** inferido. Nada de lo legal está
 
 3.4 **Regularización de junio y diciembre.** En la 2.ª quincena de junio y de diciembre el cálculo usa otra tabla (1.er y 2.º semestre) con el acumulado del año (`RECORI`) y resta lo retenido; en diciembre resta además la renta del aguinaldo [V]. Hay inconsistencias de programación: en el tramo 7 se mezclan variables de tablas distintas [V]. *Propuesta:* reemplazar por un **ajuste anual explícito** (acumulado del año − retenido), con la tabla vigente, y migrar `RECORI` como acumulado inicial. ¿Es esa la intención de negocio? ¿Qué se hace con empleados que entran a mitad de año o vienen de otro empleo (`INGRESOG`/`RENTAG`)?
 
-3.5 **¿Es `calcula.prg` la versión que cuadra con lo que se paga hoy?** En `fuente` hay varias versiones del cálculo (`calcula2`, `calculaold`, `calculaback`, `calcula09092025`, `rescalcula`) que no están en el proyecto. *Propuesta:* comparar el resultado de `calcula.prg` con `PLANILLA` ya cerrada (las 48 quincenas) como primera prueba de paridad.
+3.5 **¿Es `calcula.prg` la versión que cuadra con lo que se paga hoy?** En `fuente` hay varias versiones del cálculo (`calcula2`, `calculaold`, `calculaback`, `calcula09092025`, `rescalcula`) que no están en el proyecto. *Propuesta:* comparar el resultado de `calcula.prg` con `PLANILLA` ya cerrada (las 48 quincenas) como primera prueba de paridad. **(24/12)** No es la versión que calculó las planillas guardadas: el ISSS de la 1.ª quincena se topó en $500, como en `calcula09092025.prg`. El total del mes coincide.
 
 3.6 **INSAFORP.** Se calcula como tasa patronal sobre la misma base y tope que el ISSS salud y entra en las provisiones contables; no hay umbral por número de empleados ni exenciones [V]. *Propuesta:* que el contador confirme el umbral y la base; modelar como aporte patronal con vigencia.
 
@@ -50,11 +50,11 @@ Marcas: **[V]** código, **[D]** datos, **[I]** inferido. Nada de lo legal está
 
 ## 4. Días, horas extras e incapacidad
 
-4.1 **Horas extras.** Seis clases con multiplicadores escritos en la pantalla (×2, ×2.5, ×1.5, ×1.75, ×2.0, ×2.5) y rótulos "100 %/125 %/50 %/75 %" que no coinciden con ellos; la hora ordinaria es salario/240 [V]. *Propuesta:* un catálogo `pay_overtime_rates` con vigencia; que el cliente diga qué clases usa y cómo deben llamarse. Sin uso en la copia salvo 2 clases.
+4.1 **Horas extras.** Seis clases con multiplicadores escritos en la pantalla (×2, ×2.5, ×1.5, ×1.75, ×2.0, ×2.5) y rótulos "100 %/125 %/50 %/75 %" que no coinciden con ellos; la hora ordinaria es salario/240 [V]. *Propuesta:* un catálogo `pay_overtime_rates` con vigencia; que el cliente diga qué clases usa y cómo deben llamarse. Sin uso en la copia salvo 2 clases. **(24/12)** Los rótulos completos son: descanso semanal diurna (50 %) y nocturna (75 %), extra diurna (100 %) y extra nocturna (125 %) en descanso semanal. Cargados así como parámetro sin confirmar.
 
-4.2 **Días de la 2.ª quincena para quien gana el mínimo.** La generación (con `cfg_q`) da 16 / 14 / 12… días según el mes y la pantalla de días trabajados da 16 / 15 / 14 / 13 [V]. *Propuesta:* un solo criterio parametrizado; ¿cuál es el correcto? ¿Y por qué solo quienes ganan **exactamente** el mínimo?
+4.2 **Días de la 2.ª quincena para quien gana el mínimo.** La generación (con `cfg_q`) da 16 / 14 / 12… días según el mes y la pantalla de días trabajados da 16 / 15 / 14 / 13 [V]. *Propuesta:* un solo criterio parametrizado; ¿cuál es el correcto? ¿Y por qué solo quienes ganan **exactamente** el mínimo? **(24/12)** El decreto de salario mínimo paga el salario mensual completo sin importar los días del mes: se construyó con 15 días siempre.
 
-4.3 **Valor del día para incapacidad y permisos.** `dia = sueldo de la fila / 30`, pero esa fila trae el sueldo de **15 días**: el valor del día saldría a la mitad [I]. En la copia `REM_INCA` es 0 aunque hay 3 filas con días de incapacidad. *Propuesta:* usar `salario mensual / 30`; ¿cómo se pagan hoy las incapacidades (ISSS, patrono, ambos)? ¿Se descuentan del sueldo?
+4.3 **Valor del día para incapacidad y permisos.** `dia = sueldo de la fila / 30`, pero esa fila trae el sueldo de **15 días**: el valor del día saldría a la mitad [I]. En la copia `REM_INCA` es 0 aunque hay 3 filas con días de incapacidad. *Propuesta:* usar `salario mensual / 30`; ¿cómo se pagan hoy las incapacidades (ISSS, patrono, ambos)? ¿Se descuentan del sueldo? **(24/12)** Confirmado que el día salía a la mitad; se construyó con salario mensual / 30.
 
 4.4 **Modo "mensual" (`cfg_q` falso).** La 1.ª quincena queda como anticipo de 15 días y la 2.ª paga el resto. *Propuesta:* soportar `pay_frequency = mensual` con anticipo como concepto; ¿lo usa algún cliente?
 
@@ -72,7 +72,7 @@ Marcas: **[V]** código, **[D]** datos, **[I]** inferido. Nada de lo legal está
 
 5.5 **Provisiones mensuales de aguinaldo, vacaciones e indemnización.** El módulo no las calcula; las cuentas `CTAAGUI`, `CTAVACA`, `CTAINDEM` existen pero la partida de planilla no las usa [V]. *Propuesta:* decidir si la nueva plataforma las contabiliza (cálculo mensual por empleado) o si se registran al pagar.
 
-5.6 **Retención de procuraduría (30 %).** Aplica a aguinaldo e indemnización de empleados marcados [V]. ¿Qué es exactamente y a quién aplica? ¿Hay otros embargos u órdenes de descuento (judiciales, pensión alimenticia, sindicato) que hoy se meten como "otros descuentos"?
+5.6 **Retención de procuraduría (30 %).** Aplica a aguinaldo e indemnización de empleados marcados [V]. ¿Qué es exactamente y a quién aplica? ¿Hay otros embargos u órdenes de descuento (judiciales, pensión alimenticia, sindicato) que hoy se meten como "otros descuentos"? **(24/12)** Coincide con la retención del 30 % del aguinaldo a obligados por cuota alimenticia (D.L. 140, según la prensa; falta leer el decreto).
 
 ## 6. Acceso y control
 

@@ -3,6 +3,8 @@ import { administracionHelp } from './administracion'
 import { contabilidadHelp } from './contabilidad'
 import { inventarioHelp } from './inventario'
 import { ivaHelp } from './iva'
+import { planillaHelp } from './planilla'
+import { planillaRegistrosHelp } from './planilla-registros'
 import { reportesInventarioHelp } from './reportes-inventario'
 import { tercerosHelp } from './terceros'
 import type { ScreenHelp } from './types'
@@ -15,6 +17,8 @@ export const SCREEN_HELP: ScreenHelp[] = [
   ...tercerosHelp,
   ...inventarioHelp,
   ...ivaHelp,
+  ...planillaHelp,
+  ...planillaRegistrosHelp,
   ...reportesInventarioHelp,
   ...activoFijoHelp,
   ...administracionHelp,
