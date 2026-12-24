@@ -44,7 +44,7 @@ Estado del código al 2026-11-10. Ninguno bloquea el trabajo de CONTAC.
 | 6 | ~~Selección de modo en el instalador~~ **Cambió:** el instalador es único y de un clic; el modo se elige en el primer arranque y se cambia desde el menú | `apps/tray` | Hecho (distinto) |
 | 7 | Regla de firewall para el puerto en modo servidor. **Pendiente:** el instalador es por usuario (sin administrador), así que Windows pregunta la primera vez que el servidor escucha; se acepta en la prueba | NSIS | Instalador |
 | 7b | ~~Actualizaciones automáticas~~ **Hecho:** `electron-updater` con feed estático genérico (`scripts/publish-update.ps1`). **Pendiente:** firma de código y feed por HTTPS | `apps/tray`, `scripts` | Hecho (sin firma) |
-| 8 | Respaldo diario automático de la BD (copia cifrada) | `apps/api` | Después de CONTAC |
+| 8 | ~~Respaldo diario automático de la BD (copia cifrada)~~ **Hecho** (MS-18), con restauración: [respaldos.md](sistema/respaldos.md). Falta la llave de recuperación | `apps/api` | Hecho |
 
 ## Decisión abierta: la llave de cifrado bajo un servicio
 

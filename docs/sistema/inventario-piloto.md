@@ -23,6 +23,7 @@ Referencias: [modulos-y-orden.md](modulos-y-orden.md) §1.3 y §2, [contratos.md
 | Cierre | Cierre y reapertura del mes de inventario (con motivo y bitácora) | Inventario › Cierre de mes |
 | Carga inicial | Productos e inventario inicial pegando filas desde Excel; revisión previa; todo o nada | Inventario › Importar |
 | Reportes | Existencias a una fecha (por bodega y lote, con aviso bajo el mínimo), kárdex por producto, valorización por producto y por cuenta, con el saldo contable de cada cuenta y su diferencia | Reportes de inventario |
+| Reportes de período y avisos | Kárdex resumido con resumen por tipo (`kardex3`, `inrmovi1`), advertencias de existencia: mínimo, máximo, cero, negativa y sin salidas (`inrexis1`), vencimientos por lote (`inrvence`). Mínimo y máximo se comparan contra la suma de todas las bodegas, como antes. Con impresión, PDF y Excel | Inventario › Reportes |
 | Migración desde INV64 | Catálogos y todo el kárdex con su costo ya fijado, meses cerrados y reporte de diferencias contra los saldos guardados. Los documentos importados se consultan pero no se anulan (se corrigen con un ajuste) | Administración › Migración, o `pnpm --filter @accounting/api legacy:import-inventory` |
 | Permisos | 18 permisos `inv.*`; **ver costos** (`inv.cost.view`) no viene en ningún paquete: solo el propietario o quien lo reciba | Usuarios |
 

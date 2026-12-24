@@ -86,8 +86,8 @@ Implementado en `apps/api/src/db/schema-core.ts`, `modules/chart-of-accounts/sch
 - `gl_periods` usa una columna `period` (`AAAA-MM`) en vez de `year` + `month`. Un mes sin
   fila está abierto.
 - `gl_entry_types.number_width`: ancho del correlativo (6; `CP` usa 7).
-- `gl_statement_layouts` / `gl_statement_lines` **no se crearon**: esperan la pregunta 8 y la
-  extracción de los `.frx`.
+- `gl_statement_layouts` / `gl_statement_lines` se reemplazaron por una sola tabla, `gl_statement_templates`
+  (nombre, modelo y renglones en JSON validado): el formato siempre se lee y se graba completo.
 - `core_empresas.moneda` guarda un código ISO (por defecto `USD`). En el legado `moneda` es un
   código numérico (se observó el valor `2`); el importador debe traducirlo.
 - La configuración contable por empresa (cuentas de IVA, tasas) aún no tiene tabla.

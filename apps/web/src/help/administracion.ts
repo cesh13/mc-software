@@ -100,8 +100,37 @@ export const administracionHelp: ScreenHelp[] = [
     related: ['/usuarios'],
   },
   {
+    path: '/respaldos',
+    summary: 'Las copias de seguridad de todo el sistema: todas las empresas, los usuarios y los archivos adjuntos. Se hace una sola cada día.',
+    tasks: [
+      { title: 'Hacer un respaldo ahora', steps: ['Presione **Respaldar ahora** y espere el aviso de que quedó hecho y comprobado.'], note: 'Hágalo antes de un cambio grande, como un cierre anual.' },
+      {
+        title: 'Guardar los respaldos en otro disco',
+        steps: ['Conecte el disco o la memoria USB en la PC servidor.', 'En **Carpeta de los respaldos** escriba la ruta, por ejemplo E:\\Respaldos.', 'Presione **Grabar** y después **Respaldar ahora** para probar.'],
+        note: 'Si ese día el disco no está conectado, el sistema avisa en Inicio y vuelve a intentar cada media hora.',
+      },
+      {
+        title: 'Volver a un respaldo anterior',
+        steps: ['Pida a todos que terminen lo que están haciendo.', 'Presione **Restaurar** en el respaldo que quiere.', 'Escriba RESTAURAR y confirme. El sistema se reinicia.', 'Inicie sesión de nuevo.'],
+        note: 'Lo registrado después de ese respaldo deja de verse. Antes de restaurar se guarda otro respaldo, así que puede regresar.',
+      },
+    ],
+    fields: {
+      Hora: 'A esta hora se hace el respaldo. Si la PC servidor estaba apagada, se hace al encenderla.',
+      'Días que se conservan': 'Se guardan todos los respaldos de estos últimos días. Los más viejos se borran solos.',
+      'Meses que se conservan': 'Además, se guarda el último respaldo de cada uno de estos meses.',
+      'Carpeta de los respaldos': 'Ruta en la PC servidor. Lo más seguro es otro disco. Para llevarse los respaldos, copie la carpeta completa.',
+    },
+    columns: {
+      Tipo: 'Automático es el de cada día. Antes de restaurar y Antes de importar los hace el sistema para poder regresar.',
+      Adjuntos: 'Archivos adjuntos que había en ese momento.',
+    },
+    tips: ['Los respaldos están cifrados y por ahora solo se abren en la misma PC servidor y con el mismo usuario de Windows.'],
+    related: ['/migracion', '/bitacora'],
+  },
+  {
     path: '/migracion',
-    summary: 'Revisa una copia de los datos del sistema anterior y prueba cómo quedarían importados, sin tocar los datos reales. Es para quien hace la instalación.',
+    summary: 'Revisa una copia de los datos del sistema anterior y prueba cómo quedarían importados. Cuando todo está bien, los pasa a los datos reales. Es para quien hace la instalación.',
     tasks: [
       {
         title: 'Probar la importación',
@@ -111,6 +140,11 @@ export const administracionHelp: ScreenHelp[] = [
           'Revise los hallazgos. En los marcados **Decidir** o **Bloquea** elija qué se hará y escriba una nota.',
         ],
       },
+      {
+        title: 'Pasar los datos al sistema de verdad',
+        steps: ['Abra el resultado de una prueba que terminó bien.', 'Resuelva los hallazgos que **bloquean** y acepte los de **decidir**.', 'Presione **Aplicar** y confirme.'],
+        note: 'Primero se hace un respaldo. Si algo falla no queda nada a medias, y desde Respaldos se puede regresar.',
+      },
     ],
     fields: {
       Carpeta: 'Ruta en la PC servidor, por ejemplo D:\\MCERP. Solo se lee, nunca se modifica.',
@@ -118,6 +152,6 @@ export const administracionHelp: ScreenHelp[] = [
       'Reemplazar la importación anterior': 'Prueba como si se volviera a importar encima de lo ya importado.',
     },
     tips: ['La prueba trabaja sobre una copia: la información real no cambia.'],
-    related: ['/contabilidad/reportes/revision-catalogo'],
+    related: ['/respaldos', '/contabilidad/reportes/revision-catalogo'],
   },
 ]

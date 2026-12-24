@@ -9,6 +9,7 @@ import {
   costCenterBalancesQuery,
   incomeStatementQuery,
   journalQuery,
+  statementReportQuery,
   trialBalanceQuery,
 } from '@accounting/shared'
 import { ctxOf } from '../lib/context.js'
@@ -18,6 +19,7 @@ import { balanceSheet, incomeStatement, journal } from '../services/statements.j
 import { budgetReport } from '../services/budget-report.js'
 import { comparative } from '../services/comparative.js'
 import { costCenterBalances } from '../services/cost-center-balances.js'
+import { statementReport } from '../services/statement-report.js'
 import { applyAnnualClose, previewAnnualClose } from '../services/annual-close.js'
 
 const router = new Hono<ModuleEnv>()
@@ -40,6 +42,7 @@ router.get('/reports/income-statement', (c) => {
 })
 
 router.get('/reports/budget', (c) => c.json(budgetReport(ctxOf(c), budgetReportQuery.parse(c.req.query()))))
+router.get('/reports/statement', (c) => c.json(statementReport(ctxOf(c), statementReportQuery.parse(c.req.query()))))
 router.get('/reports/comparative', (c) => c.json(comparative(ctxOf(c), comparativeQuery.parse(c.req.query()))))
 router.get('/reports/cost-center-balances', (c) =>
   c.json(costCenterBalances(ctxOf(c), costCenterBalancesQuery.parse(c.req.query()))),

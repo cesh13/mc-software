@@ -85,11 +85,22 @@ export const reportesContablesHelp: ScreenHelp[] = [
   {
     path: '/contabilidad/reportes/estado-resultados',
     summary: 'Muestra los ingresos, los gastos y la utilidad o pérdida entre dos meses. Al abrirlo va desde el inicio del ejercicio hasta el mes de trabajo.',
-    tasks: [{ title: 'Ver el resultado de un solo mes', steps: ['Ponga el mismo mes en **Desde** y en **Hasta**.'] }],
-    fields: { 'Hasta nivel': NIVEL },
+    tasks: [
+      { title: 'Ver el resultado de un solo mes', steps: ['Ponga el mismo mes en **Desde** y en **Hasta**.'] },
+      {
+        title: 'Presentarlo con renglones propios',
+        steps: ['Defina un formato en **Formatos de resultados**.', 'Elija ese formato aquí.', 'En **Columnas** elija el período, mes por mes o contra el año anterior.'],
+      },
+    ],
+    fields: {
+      'Hasta nivel': NIVEL,
+      Formato: '**Por catálogo** lista las cuentas de ingresos y gastos. Los demás son los formatos que definió su empresa.',
+      Columnas: 'Muestra solo el total, un mes por columna, o los mismos meses del año anterior al lado.',
+      'Ver cuentas': 'Muestra debajo de cada renglón las cuentas que lo forman.',
+    },
     buttons: { Imprimir: IMPRIMIR, 'PDF y Excel': EXPORTAR },
     tips: [APLICADAS, 'La partida del cierre anual no se incluye, para que el año cerrado siga mostrando sus ingresos y gastos.'],
-    related: ['/contabilidad/reportes/balance-general'],
+    related: ['/contabilidad/reportes/balance-general', '/contabilidad/reportes/formatos-resultados', '/contabilidad/reportes/comparativos'],
   },
   {
     path: '/contabilidad/reportes/descuadradas',

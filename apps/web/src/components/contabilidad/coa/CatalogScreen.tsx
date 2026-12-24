@@ -64,13 +64,8 @@ export function CatalogScreen() {
   }, [codeParam, accounts.data, reveal, select])
 
   function openAdd() {
-    const parent = !selected
-      ? null
-      : selected.isDetail
-        ? selected.parentId
-          ? accounts.byId.get(selected.parentId) ?? null
-          : null
-        : selected
+    // Under the selected account, or beside it when it is a detail account.
+    const parent = selected?.isDetail ? accounts.byId.get(selected.parentId ?? '') ?? null : selected
     setDialog({ mode: 'add', parent })
   }
   const openEdit = (a: Account | null) => {
@@ -120,13 +115,10 @@ export function CatalogScreen() {
             agregar: can('coa.account.create') ? openAdd : undefined,
             buscar: () => searchRef.current?.focus(),
             modificar: can('coa.account.update') && selected ? () => openEdit(selected) : undefined,
-            eliminar:
-              can('coa.account.deactivate') && selected?.isActive
-                ? () => {
-                    setAccountActive.reset()
-                    setConfirm(selected)
-                  }
-                : undefined,
+            eliminar: can('coa.account.deactivate') && selected?.isActive ? () => {
+              setAccountActive.reset()
+              setConfirm(selected)
+            } : undefined,
             imprimir: openPrintPreview,
           }}
         />
@@ -146,7 +138,7 @@ export function CatalogScreen() {
       {accounts.error && <Alert>{errorMessage(accounts.error)}</Alert>}
       {setAccountActive.error && !confirm && <Alert>{errorMessage(setAccountActive.error)}</Alert>}
       {accounts.data?.length === 0 && (
-        <p className="py-6 text-sm text-gray-500">El catálogo está vacío. Use Agregar para crear la primera cuenta.</p>
+        <p className="py-6 text-sm text-gray-500">El catálogo está vacío. Use Agregar para crear la primera cuenta, o cárguelo desde un archivo en Contabilidad › Importar.</p>
       )}
       {!!accounts.data?.length && view.rows.length === 0 && (
         <p className="py-6 text-sm text-gray-500">Ninguna cuenta coincide con la búsqueda.</p>
