@@ -52,3 +52,12 @@ export function totalsOf(lines: { debit: string; credit: string }[]) {
     balanced: debit === credit,
   }
 }
+
+// part / |whole| × 100 with two decimals, half away from zero; null when whole is zero.
+export function percentOf(part: bigint, whole: bigint): string | null {
+  if (whole === 0n) return null
+  const den = whole < 0n ? -whole : whole
+  const abs = part < 0n ? -part : part
+  const pct = (abs * 10000n * 2n + den) / (den * 2n)
+  return centsToMoney(part < 0n ? -pct : pct)
+}

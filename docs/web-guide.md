@@ -30,13 +30,47 @@ Reglas para todo el código de `apps/web`.
 | Rutas del menú | `lib/nav.ts` (cada pantalla vive en la ruta que ahí aparece) |
 | Botones y campos | `components/ui/button.tsx` (`Button`, `cx`), `form.tsx` (`Input`, `Select`, `Field`, `Checkbox`, `inputClass`) |
 | Diálogos y avisos | `components/ui/feedback.tsx`: `Alert`, `Dialog`, `ConfirmDialog`, `PageHeader`, `Loading` |
-| Barra de acciones | `components/ui/toolbar.tsx`: `ActionToolbar` (Agregar F2, Buscar F3, Modificar F4, Copiar F6, Eliminar F8, Imprimir F9, Grabar F10, Cancelar Esc, Anterior/Siguiente Re Pág/Av Pág). Un handler `undefined` deshabilita el botón. |
+| Barra de acciones | `components/ui/toolbar.tsx`: `ActionToolbar` (Agregar F2, Buscar F3, Modificar F4, Copiar F6, Eliminar o Anular F8, Imprimir F9, Grabar F10, Cancelar Esc, Anterior/Siguiente Re Pág/Av Pág). Un handler `undefined` deshabilita el botón. |
 | Tablas | `components/ui/table.tsx`: `Table`, `Th`, `Td`, `MoneyTd`, `rowClass`, `selectedRowClass` |
+| Ayuda | `src/help/` (textos) y `components/help/` (**?**, panel F1). Ver "Ayuda al usuario" |
 | Mes | `components/ui/month-picker.tsx`: `MonthPicker` (ENERO…DICIEMBRE) |
 | Monto | `components/ui/money-input.tsx`: `MoneyInput` |
+| Exportar a PDF y Excel | `components/ui/export-buttons.tsx`: `ExportButtons`, o `exportDoc` de `ReportFrame` / `ReportShell`. Todo reporte lo lleva. Ver [exportaciones.md](sistema/exportaciones.md) |
+| Archivos adjuntos | `components/ui/attachments.tsx`: `Attachments`. Ver [exportaciones.md](sistema/exportaciones.md) §2 |
+| Descargas | `lib/download.ts`: `downloadFile`, `saveBlob` |
 | Cuentas | `components/contabilidad/AccountPicker.tsx` y `components/contabilidad/coa/use-coa.ts` (`useAccounts()`) |
 
 Pantalla de referencia: `components/contabilidad/coa/CatalogScreen.tsx`.
+
+## Ayuda al usuario
+
+Los textos de ayuda viven en un solo lugar, `src/help/`, un archivo por módulo. De ahí salen los botones
+**?**, el panel de ayuda (F1), las descripciones de Inicio y el manual (`/manual.html`).
+
+Para una pantalla nueva **no hay que tocar sus componentes**: basta un registro con su ruta del menú.
+
+```ts
+// src/help/bancos.ts, y agregarlo a SCREEN_HELP en src/help/index.ts
+import type { ScreenHelp } from './types'
+
+export const bancosHelp: ScreenHelp[] = [
+  {
+    path: '/bancos/cuentas',                      // igual que en lib/nav.ts
+    summary: 'Las cuentas bancarias de la empresa.',  // la primera frase sale en Inicio
+    tasks: [{ title: 'Agregar una cuenta', steps: ['Presione **Agregar** (`F2`).', '…'] }],
+    fields: { 'Cuenta contable': 'Cuenta del catálogo donde se registra este banco.' },
+    tips: ['…'],
+  },
+]
+```
+
+- **`fields` usa la etiqueta exacta** de `Field` o `Checkbox`: con eso aparece el **?** junto al campo, también dentro
+  de los diálogos. Si dos campos de la misma pantalla comparten etiqueta y significan cosas distintas, pasar `help="…"` al `Field`.
+- `PageHeader` muestra el **?** de la pantalla solo si hay registro para la ruta. `columns` y `buttons` salen en el panel y en el manual.
+- Escribir para personal de oficina: qué hace y para qué sirve, de *usted*, sin términos técnicos. Marcas: `**negrita**` y `` `F10` `` (tecla).
+- **Solo lo que la pantalla ya hace.** Si cambia una regla o una etiqueta, cambiar su texto en el mismo commit.
+- `pnpm manual` genera el manual y avisa qué pantallas del menú no tienen ayuda y qué rutas de ayuda no existen.
+- Nombre y descripción del módulo en Configuración: `lib/module-names.ts`.
 
 ## Calidad
 

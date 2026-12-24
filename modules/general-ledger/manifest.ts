@@ -19,6 +19,9 @@ export const manifest: ModuleManifest = {
       schema: balanceSignatures, default: [],
     },
   ],
+  attachments: [
+    { entity: 'gl.entry', label: 'Partida contable', view: 'gl.entry.view', edit: 'gl.entry.update' },
+  ],
   consumes: { required: ['periods'] },
   // contratos.md §1: the only way other modules post, replace or void entries.
   provides: {

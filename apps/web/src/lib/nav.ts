@@ -9,6 +9,7 @@ export const NAV: NavGroup[] = [
     moduleId: 'general-ledger',
     links: [
       { label: 'Elaboración de partidas', path: '/contabilidad/partidas', permission: 'gl.entry.view' },
+      { label: 'Consultar montos', path: '/contabilidad/consultar-montos', permission: 'gl.entry.view' },
       { label: 'Catálogo de cuentas', path: '/contabilidad/catalogo', permission: 'coa.account.view' },
       { label: 'Tipos de partida', path: '/contabilidad/tipos-partida', permission: 'gl.entry_type.view' },
       { label: 'Centros de costo', path: '/contabilidad/centros-costo', permission: 'gl.cost_center.view' },
@@ -25,6 +26,8 @@ export const NAV: NavGroup[] = [
       { label: 'Libro diario', path: '/contabilidad/reportes/diario', permission: 'gl.report.view' },
       { label: 'Balance general', path: '/contabilidad/reportes/balance-general', permission: 'gl.report.view' },
       { label: 'Estado de resultados', path: '/contabilidad/reportes/estado-resultados', permission: 'gl.report.view' },
+      { label: 'Balances comparativos', path: '/contabilidad/reportes/comparativos', permission: 'gl.report.view' },
+      { label: 'Saldos por centro de costo', path: '/contabilidad/reportes/saldos-centro-costo', permission: 'gl.report.view' },
       { label: 'Partidas descuadradas', path: '/contabilidad/reportes/descuadradas', permission: 'gl.report.view' },
       { label: 'Revisión del catálogo', path: '/contabilidad/reportes/revision-catalogo', permission: 'coa.integrity.view' },
     ],
@@ -72,7 +75,10 @@ export const NAV: NavGroup[] = [
 
 // Permission needed to open a path; undefined when the path is not a menu entry.
 export function permissionForPath(pathname: string): string | undefined {
+  return linkForPath(pathname)?.permission
+}
+
+export function linkForPath(pathname: string): NavLink | undefined {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
-  for (const g of NAV) for (const l of g.links) if (l.path === path) return l.permission
-  return undefined
+  return NAV.flatMap((g) => g.links).find((l) => l.path === path)
 }
