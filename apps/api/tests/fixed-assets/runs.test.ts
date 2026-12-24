@@ -98,7 +98,7 @@ test('a closed month refuses both the run and the void, leaving nothing half don
   const s = await setup()
   await asset(s, 'A1')
   const r = await run(s, '2026-01')
-  const close = (p: string) => s.t.sqlite.prepare("insert into core_periods (id, empresa_id, area, period, status, closed_by, closed_at) values (?, ?, 'gl', ?, 'closed', 'x', 'x')").run(p, s.t.empresaId, p)
+  const close = (p: string) => s.t.sqlite.prepare("insert into core_periods (id, empresa_id, area, period, status, closed_by, closed_at, created_at, updated_at) values (?, ?, 'gl', ?, 'closed', 'x', 'x', 'x', 'x')").run(p, s.t.empresaId, p)
   close('2026-01')
   close('2026-02')
   assert.equal((await post(s.t, `/runs/${r.id}/void`, { reason: 'Error de costo' })).json.code, 'period_closed')
