@@ -1,9 +1,8 @@
 // Response types of the payroll module. Amounts are null without core.salaries.view.
 import type { z } from 'zod'
 import type { Money } from './money.js'
-import type {
-  AbsenceKind, ConceptKind, PensionScheme, RecurringSchedule, RunStatus, RunType, SeveranceMeta, employeeInput,
-} from './payroll.js'
+import type { AbsenceKind, ConceptKind, PensionScheme, RecurringSchedule, employeeInput } from './payroll.js'
+import type { RunStatus, RunType, SeveranceMeta } from './payroll-runs.js'
 
 // The permission that shows salaries and every amount derived from them.
 export const SALARY_PERMISSION = 'core.salaries.view'
@@ -78,6 +77,4 @@ export type LegalSummaryRow = {
 }
 export type LegalSummary = { from: string; to: string; rows: LegalSummaryRow[]; totals: Omit<LegalSummaryRow, 'employeeId' | 'code' | 'name' | 'pension'> }
 
-export const PAY_EXPORTS = ['planilla_unica', 'renta_mensual', 'f910', 'banco'] as const
-export type PayExportKind = (typeof PAY_EXPORTS)[number]
 export type PayExportFile = { fileName: string; content: string; rows: number; total: Money; warnings: string[] }

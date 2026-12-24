@@ -1,11 +1,11 @@
 // Contracts of the payroll module (Zod schemas + labels). Browser-safe.
 import { z } from 'zod'
-import { isIsoDate, isPeriod } from './period.js'
+import { isIsoDate } from './period.js'
 
 export const payDate = z.string().refine(isIsoDate, 'Fecha inválida.')
 export const payAmount = z.string().trim().regex(/^\d{1,9}(\.\d{1,2})?$/, 'Monto inválido.')
-const id = z.string().trim().min(1)
-const optText = (max: number) => z.string().trim().max(max).nullish().transform((v) => v || null)
+export const payId = z.string().trim().min(1)
+export const payText = (max: number) => z.string().trim().max(max).nullish().transform((v) => v || null)
 const code = (max: number) => z.string().trim().toUpperCase().min(1, 'Escriba el código.').max(max)
 const digits = (len: number, label: string) =>
   z.string().trim().nullish().transform((v) => v?.replace(/[\s-]/g, '') || null)
@@ -40,20 +40,20 @@ export const positionInput = z.object({ code: code(10), name: z.string().trim().
 export const employeeInput = z.object({
   code: code(15),
   firstName: z.string().trim().min(1, 'Escriba el primer nombre.').max(40),
-  secondName: optText(40),
+  secondName: payText(40),
   firstSurname: z.string().trim().min(1, 'Escriba el primer apellido.').max(40),
-  secondSurname: optText(40),
-  marriedSurname: optText(40),
+  secondSurname: payText(40),
+  marriedSurname: payText(40),
   docType: z.enum(DOC_TYPES).default('01'),
-  docNumber: optText(20),
+  docNumber: payText(20),
   nit: digits(14, 'El NIT'),
   isssNumber: digits(9, 'El número de ISSS'),
   nup: digits(12, 'El NUP'),
   birthDate: payDate.nullish().transform((v) => v || null),
   sex: z.enum(['F', 'M']).nullish().transform((v) => v || null),
-  phone: optText(30),
-  email: optText(120),
-  address: optText(250),
+  phone: payText(30),
+  email: payText(120),
+  address: payText(250),
   hireDate: payDate,
   departmentId: z.string().nullish().transform((v) => v || null),
   positionId: z.string().nullish().transform((v) => v || null),
@@ -67,8 +67,8 @@ export const employeeInput = z.object({
   skipRecalc: z.boolean().default(false),
   noAguinaldo: z.boolean().default(false),
   hasAlimony: z.boolean().default(false),
-  bankName: optText(60),
-  bankAccount: optText(30),
+  bankName: payText(60),
+  bankAccount: payText(30),
 })
 export type EmployeeInput = z.input<typeof employeeInput>
 
@@ -81,7 +81,7 @@ export const priorIncomeInput = z.object({
   year: z.number().int().min(2000).max(2100),
   taxable: payAmount,
   withheld: payAmount,
-  note: optText(120),
+  note: payText(120),
 })
 
 export const CONCEPT_KINDS = ['ingreso', 'descuento', 'patronal'] as const
@@ -99,7 +99,7 @@ export const conceptInput = z.object({
   affectsTax: z.boolean().default(false),
 })
 export const conceptAccountInput = z.object({
-  conceptId: id,
+  conceptId: payId,
   costCenterId: z.string().nullish().transform((v) => v || null),
   debitAccountId: z.string().nullish().transform((v) => v || null),
   creditAccountId: z.string().nullish().transform((v) => v || null),
@@ -111,15 +111,15 @@ export const RECURRING_LABELS: Record<RecurringSchedule, string> = {
   cada: 'En cada planilla', q1: 'Solo 1.ª quincena', q2: 'Solo 2.ª quincena', unica: 'Una sola vez',
 }
 export const recurringInput = z.object({
-  employeeId: id,
-  conceptId: id,
+  employeeId: payId,
+  conceptId: payId,
   amount: payAmount,
   schedule: z.enum(RECURRING_SCHEDULES).default('cada'),
   startDate: payDate,
   endDate: payDate.nullish().transform((v) => v || null),
   // Total to charge (loan or fixed number of instalments). Null = until deactivated.
   total: payAmount.nullish().transform((v) => v || null),
-  reference: optText(40),
+  reference: payText(40),
 })
 
 export const ABSENCE_KINDS = ['incapacidad', 'permiso_con_pago', 'permiso_sin_pago', 'ausencia', 'suspension', 'tardanza'] as const
@@ -129,77 +129,19 @@ export const ABSENCE_LABELS: Record<AbsenceKind, string> = {
   ausencia: 'Ausencia', suspension: 'Suspensión', tardanza: 'Llegada tarde',
 }
 export const absenceInput = z.object({
-  employeeId: id,
+  employeeId: payId,
   kind: z.enum(ABSENCE_KINDS),
   dateFrom: payDate,
   dateTo: payDate,
   minutes: z.number().int().min(0).max(6000).default(0),
-  note: optText(120),
+  note: payText(120),
 }).refine((v) => v.dateTo >= v.dateFrom, { message: 'La fecha final no puede ser menor que la inicial.' })
   .refine((v) => v.kind !== 'tardanza' || v.minutes > 0, { message: 'Escriba los minutos de tardanza.' })
 
 export const vacationInput = z.object({
-  employeeId: id,
+  employeeId: payId,
   serviceFrom: payDate,
   serviceTo: payDate,
   startDate: payDate,
   days: z.number().int().min(1).max(60),
 })
-
-export const RUN_TYPES = ['planilla', 'aguinaldo', 'liquidacion'] as const
-export type RunType = (typeof RUN_TYPES)[number]
-export const RUN_TYPE_LABELS: Record<RunType, string> = {
-  planilla: 'Planilla', aguinaldo: 'Aguinaldo', liquidacion: 'Liquidación',
-}
-export const RUN_STATUSES = ['borrador', 'calculada', 'cerrada', 'anulada'] as const
-export type RunStatus = (typeof RUN_STATUSES)[number]
-export const RUN_STATUS_LABELS: Record<RunStatus, string> = {
-  borrador: 'Borrador', calculada: 'Calculada', cerrada: 'Cerrada', anulada: 'Anulada',
-}
-
-export const SEVERANCE_REASONS = ['renuncia', 'despido', 'despido_justificado', 'mutuo_acuerdo', 'fin_contrato', 'fallecimiento'] as const
-export type SeveranceReason = (typeof SEVERANCE_REASONS)[number]
-export const SEVERANCE_LABELS: Record<SeveranceReason, string> = {
-  renuncia: 'Renuncia voluntaria', despido: 'Despido sin causa justificada',
-  despido_justificado: 'Despido con causa justificada', mutuo_acuerdo: 'Mutuo acuerdo',
-  fin_contrato: 'Fin de contrato', fallecimiento: 'Fallecimiento',
-}
-export const severanceMeta = z.object({
-  employeeId: id,
-  reason: z.enum(SEVERANCE_REASONS),
-  date: payDate,
-  // Start of the vacation year not yet enjoyed. Null = last vacation or hire date.
-  vacationFrom: payDate.nullish().transform((v) => v || null),
-  pendingDays: z.number().min(0).max(31).default(0),
-  includeVacation: z.boolean().default(true),
-  includeAguinaldo: z.boolean().default(true),
-  chargeLoans: z.boolean().default(true),
-})
-export type SeveranceMeta = z.output<typeof severanceMeta>
-
-export const payRunInput = z.discriminatedUnion('type', [
-  z.object({
-    type: z.literal('planilla'),
-    period: z.string().refine(isPeriod, 'Período inválido.'),
-    // 1 and 2 = fortnights; 0 = whole month, for employees paid once a month.
-    fortnight: z.union([z.literal(0), z.literal(1), z.literal(2)]),
-    payDate,
-  }),
-  z.object({ type: z.literal('aguinaldo'), year: z.number().int().min(2000).max(2100), payDate }),
-  z.object({ type: z.literal('liquidacion'), payDate, severance: severanceMeta }),
-])
-export type PayRunInput = z.input<typeof payRunInput>
-
-// Something typed for one employee in one run ("Modificación de planilla").
-export const noveltyInput = z.object({
-  employeeId: id,
-  kind: z.enum(['concepto', 'hora_extra', 'horas']),
-  conceptId: z.string().nullish().transform((v) => v || null),
-  overtimeCode: z.string().nullish().transform((v) => v || null),
-  quantity: z.string().trim().regex(/^\d{1,4}(\.\d{1,2})?$/, 'Cantidad inválida.').nullish().transform((v) => v || null),
-  amount: payAmount.nullish().transform((v) => v || null),
-  note: optText(120),
-})
-export type NoveltyInput = z.input<typeof noveltyInput>
-
-export const payRunReason = z.object({ reason: z.string().trim().min(10, 'Escriba el motivo (al menos 10 caracteres).').max(200) })
