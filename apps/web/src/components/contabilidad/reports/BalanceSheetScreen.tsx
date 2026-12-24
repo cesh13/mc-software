@@ -63,7 +63,7 @@ function Body({ data, level }: { data: BalanceSheet; level: number | null }) {
   return (
     <div className="space-y-4">
       <p className="text-xs text-gray-500">
-        Ejercicio fiscal {data.fiscalYear.name}: {periodLabel(data.fiscalYear.startPeriod)} a{' '}
+        {data.fiscalYear.name}: {periodLabel(data.fiscalYear.startPeriod)} a{' '}
         {periodLabel(data.fiscalYear.endPeriod)}.
       </p>
       <div className="grid gap-4 lg:grid-cols-2 print:grid-cols-1">

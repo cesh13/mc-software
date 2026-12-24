@@ -23,6 +23,10 @@ export async function seed(base: string): Promise<string> {
   await api('/api/empresas', { name: 'Servicios de Muestra, S.A. de C.V.', siglas: 'MUESTRA' })
   await api(`/api/empresa-modules/${empresa}/inventory`, { enabled: true }, 'PUT')
 
+  for (const [name, email, role] of [['Beto Muestra', 'beto@ejemplo.com', 'supervisor'], ['Carla Prueba', 'carla@ejemplo.com', 'digitador_consulta'], ['Dino Inventado', 'dino@ejemplo.com', 'consulta']]) {
+    await api('/api/users', { name, email, role, password: DEMO_USER.password, empresaIds: [empresa] })
+  }
+
   const COA = '/api/chart-of-accounts/accounts'
   const acc: Record<string, string> = {}
   const add = async (code: string, name: string, type: string, parentCode: string | null, isDetail = false, requiresCostCenter = false) => {

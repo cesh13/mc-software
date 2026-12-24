@@ -9,6 +9,12 @@ const field = (page: Page, label: string) => page.locator('label', { hasText: ne
 export const PREPARE: Record<string, Prepare> = {
   'contabilidad-partidas': { query: 'id=$ENTRY' },
   'contabilidad-catalogo': { run: (p) => p.getByText('Banco Ejemplo, cuenta corriente').click() },
+  'contabilidad-consultar-montos': {
+    run: async (p) => {
+      await field(p, 'Monto').fill('650')
+      await p.keyboard.press('Enter')
+    },
+  },
   'contabilidad-reportes-mayor': {
     run: async (p) => {
       await p.getByRole('combobox', { name: 'Cuenta' }).fill('110102')
