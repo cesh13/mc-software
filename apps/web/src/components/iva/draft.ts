@@ -1,6 +1,6 @@
 import {
   DTE_CLASS, EXCLUDED_SUBJECT, percentOf, purchaseTaxes, saleTaxes, taxTotal, taxTypesOf,
-  type Party, type TaxAmountKey, type TaxAmounts, type TaxEntry, type TaxEntryInput, type TaxEntryValues, type TaxRates,
+  type TaxAmountKey, type TaxAmounts, type TaxEntry, type TaxEntryInput, type TaxEntryValues, type TaxRates,
 } from '@accounting/shared'
 import type { SupplierValue } from '@/components/terceros/SupplierPicker'
 import { belongsTo, KINDS, type Kind } from './kinds'
@@ -57,10 +57,10 @@ export const withParty = (d: Draft, value: SupplierValue): Draft => {
 
 // Changes one amount and works out the ones that depend on it. Results stay
 // editable: the document received is the one that counts.
-export function withAmount(d: Draft, key: TaxAmountKey, value: string, rates: TaxRates | undefined, party: Party | null): Draft {
+export function withAmount(d: Draft, key: TaxAmountKey, value: string, rates: TaxRates | undefined, otherIsLarge: boolean): Draft {
   const amounts: TaxAmounts = { ...d.amounts, [key]: value }
   if (rates) {
-    const op = { taxable: value, otherIsLarge: party?.isLargeTaxpayer ?? false }
+    const op = { taxable: value, otherIsLarge }
     if (key === 'internalTaxable') {
       const t = purchaseTaxes(op, rates)
       Object.assign(amounts, { internalVat: t.vat, vatWithheld: t.vatWithheld, vatPerceived: t.vatPerceived })

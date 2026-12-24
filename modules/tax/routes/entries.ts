@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import { dteImportInput, taxClassifyInput, taxEntryInput, taxImportInput, taxListQuery, taxRatesAtQuery, taxReassignInput, taxVoidInput } from '@accounting/shared'
 import { requirePermission, taxRatesAt, type ModuleEnv } from '@accounting/shared/server'
-import { ctxOf, settingsOf } from '../lib/context.js'
+import { ctxOf, partiesOf, settingsOf } from '../lib/context.js'
 import { importDtes, readDte } from '../services/dte-import.js'
 import { getEntry, lastClassification, listEntries } from '../services/entries-read.js'
 import { classify, createManual, updateManual, voidManual } from '../services/entries-write.js'
@@ -14,11 +14,16 @@ const router = new Hono<ModuleEnv>()
 
 router.get('/', requirePermission('tax.entry.view'), (c) => c.json(listEntries(ctxOf(c), taxListQuery.parse(c.req.query()))))
 
-// Rates in force on a date and how this supplier was classified last time.
+// Rates in force on a date, the size of the third party, and how this supplier
+// was classified last time.
 router.get('/suggest', requirePermission('tax.entry.view'), (c) => {
   const q = taxRatesAtQuery.parse(c.req.query())
   const ctx = ctxOf(c)
-  return c.json({ rates: taxRatesAt(settingsOf(ctx), q.date), classification: q.partyId ? lastClassification(ctx, q.partyId) : null })
+  const party = q.partyId ? partiesOf(ctx)?.get(ctx.db, q.partyId) : null
+  return c.json({
+    rates: taxRatesAt(settingsOf(ctx), q.date), partyIsLarge: party?.isLargeTaxpayer ?? false,
+    classification: q.partyId ? lastClassification(ctx, q.partyId) : null,
+  })
 })
 
 router.get('/:id', requirePermission('tax.entry.view'), (c) => c.json(getEntry(ctxOf(c), c.req.param('id'))))

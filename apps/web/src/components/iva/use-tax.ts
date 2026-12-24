@@ -28,6 +28,7 @@ export const useEntries = (book: TaxBook, period: string, voided: boolean) =>
 
 export type Suggestion = {
   rates: TaxRates
+  partyIsLarge: boolean
   classification: { operationType: string | null; costClass: string | null; sector: string | null; costType: string | null } | null
 }
 export const useSuggestion = (date: string, partyId: string | undefined) =>

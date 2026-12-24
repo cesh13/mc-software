@@ -62,6 +62,34 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    title: 'IVA',
+    moduleId: 'tax',
+    links: [
+      { label: 'Ventas crédito fiscal', path: '/iva/ventas-contribuyentes', permission: 'tax.entry.view' },
+      { label: 'Ventas consumidor final', path: '/iva/consumidor-final', permission: 'tax.entry.view' },
+      { label: 'Compras', path: '/iva/compras', permission: 'tax.entry.view' },
+      { label: 'Compras a excluidos', path: '/iva/excluidos', permission: 'tax.entry.view' },
+      { label: 'Renta retenida', path: '/iva/renta', permission: 'tax.entry.view' },
+      { label: 'Clasificar compras', path: '/iva/clasificar', permission: 'tax.entry.view' },
+      { label: 'Subir documentos', path: '/iva/subir', permission: 'tax.entry.create' },
+      { label: 'Cambiar No. de registro', path: '/iva/cambiar-registro', permission: 'tax.entry.reassign' },
+      { label: 'Cierre de mes', path: '/iva/cierre', permission: 'tax.period.view' },
+      { label: 'Configuración', path: '/iva/configuracion', permission: 'tax.entry.view' },
+    ],
+  },
+  {
+    title: 'Libros y archivos de IVA',
+    moduleId: 'tax',
+    links: [
+      { label: 'Libro de compras', path: '/iva/reportes/libro-compras', permission: 'tax.book.view' },
+      { label: 'Libro de contribuyentes', path: '/iva/reportes/libro-contribuyentes', permission: 'tax.book.view' },
+      { label: 'Libro de consumidor final', path: '/iva/reportes/libro-consumidor-final', permission: 'tax.book.view' },
+      { label: 'Resumen del mes', path: '/iva/reportes/resumen', permission: 'tax.book.view' },
+      { label: 'Renta por año', path: '/iva/reportes/renta-anual', permission: 'tax.book.view' },
+      { label: 'Archivos para Hacienda', path: '/iva/reportes/archivos', permission: 'tax.annex.view' },
+    ],
+  },
+  {
     title: 'Administración',
     links: [
       { label: 'Empresas', path: '/empresas', permission: 'core.empresas.manage' },

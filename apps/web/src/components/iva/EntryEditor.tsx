@@ -40,7 +40,7 @@ function Editor({ kind, period, ids, entry, onOpen, onClose }: Props & { entry: 
   const [warnings, setWarnings] = useState<string[]>([])
   const [saved, setSaved] = useState(0)
   const file = useRef<HTMLInputElement>(null)
-  const suggestion = useSuggestion(d.documentDate, info.book === 'compras' ? d.partyId ?? undefined : undefined)
+  const suggestion = useSuggestion(d.documentDate, d.partyId ?? undefined)
   const save = useTaxMutation((v: Draft) => entry
     ? apiFetch<TaxEntry>(`${TAX_API}/entries/${entry.id}`, { method: 'PUT', json: toInput(kind, v, entry.period) })
     : apiFetch<TaxEntry>(`${TAX_API}/entries`, { json: toInput(kind, v, period) }))
@@ -48,7 +48,7 @@ function Editor({ kind, period, ids, entry, onOpen, onClose }: Props & { entry: 
 
   const set = (next: Draft) => { setDraft(next); setDirty(true) }
   // The classification used the last time with this supplier, while nothing was chosen.
-  const last = suggestion.data?.classification
+  const last = info.book === 'compras' ? suggestion.data?.classification : null
   const blankClass = !d.costClass && !d.sector && !d.costType
   const reset = () => { setDraft(initial()); setDirty(false); setWarnings([]); save.reset(); read.reset() }
 
@@ -116,7 +116,7 @@ function Editor({ kind, period, ids, entry, onOpen, onClose }: Props & { entry: 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_auto]">
         <EntryFields kind={kind} d={d} set={set} readOnly={!editing} />
         <AmountFields kind={kind} amounts={d.amounts} total={totalOf(kind, d)} readOnly={!editing}
-          onChange={(key: TaxAmountKey, v) => set(withAmount(d, key, v, suggestion.data?.rates, d.party.party))} />
+          onChange={(key: TaxAmountKey, v) => set(withAmount(d, key, v, suggestion.data?.rates, d.party.party?.isLargeTaxpayer ?? suggestion.data?.partyIsLarge ?? false))} />
       </div>
       {entry && <VoidDialog open={asking === 'void'} entry={entry} onClose={() => setAsking(null)} onDone={onClose} />}
       <ConfirmDialog open={asking === 'leave'} title="Salir sin grabar" message="Los cambios de este documento se perderán." confirmLabel="Salir sin grabar" danger
