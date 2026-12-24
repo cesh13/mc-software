@@ -1,0 +1,6 @@
+[
+ {"code": "EX-1", "name": "Exportación Definitiva"},
+ {"code": "EX-2", "name": "Exportación Temporal"},
+ {"code": "EX-3", "name": "Reexportación"},
+ {"code": "TA-1", "name": "Tránsito Aduanero"}
+]
