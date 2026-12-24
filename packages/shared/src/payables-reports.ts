@@ -37,13 +37,13 @@ export function agingBucket(days: number, limits: number[]): number {
   return i < 0 ? limits.length + 1 : i + 1
 }
 
-export type StatementLine = {
+export type SupplierStatementLine = {
   date: string; kind: 'document' | 'note' | 'payment'; id: string; reference: string; detail: string
   // Positive effect on what we owe / what lowers it.
   charge: Money; payment: Money; balance: Money
 }
 export type SupplierStatement = {
-  partyId: string; partyCode: string; partyName: string; opening: Money; rows: StatementLine[]
+  partyId: string; partyCode: string; partyName: string; opening: Money; rows: SupplierStatementLine[]
   totalCharges: Money; totalPayments: Money; closing: Money
 }
 export type ScheduleWeek = { weekEnding: string; overdue: boolean; total: Money; documents: ApDocumentSummary[] }

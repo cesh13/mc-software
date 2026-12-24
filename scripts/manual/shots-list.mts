@@ -5,6 +5,11 @@ type Prepare = { path?: string; query?: string; run?: (page: Page) => Promise<un
 
 const field = (page: Page, label: string) => page.locator('label', { hasText: new RegExp(`^${label}`) }).locator('input, select').first()
 
+async function supplier(page: Page, code: string) {
+  await page.getByRole('combobox', { name: 'Proveedor' }).fill(code)
+  await page.locator('li[role=option]').first().click()
+}
+
 // Steps before the picture, by name. With `path`, an extra picture that is not a menu option.
 export const PREPARE: Record<string, Prepare> = {
   'contabilidad-partidas': { query: 'id=$ENTRY' },
@@ -44,6 +49,41 @@ export const PREPARE: Record<string, Prepare> = {
       await p.keyboard.press('F10')
     },
   },
+  'bancos-conciliacion': {
+    run: async (p) => {
+      await field(p, 'Cuenta bancaria').selectOption({ index: 1 })
+      await p.getByRole('textbox', { name: 'Saldo según el banco' }).fill('18936.00')
+      await p.getByLabel('REM 88120 aparece en el banco').click()
+    },
+  },
+  'bancos-sin-documento': { run: (p) => field(p, 'Cuenta bancaria').selectOption({ index: 1 }) },
+  'bancos-reportes-libro-auxiliar': { run: (p) => field(p, 'Cuenta bancaria').selectOption({ index: 1 }) },
+  'bancos-documentos-nuevo': {
+    path: '/bancos/documentos',
+    run: async (p) => {
+      await p.keyboard.press('F2')
+      await field(p, 'Cuenta bancaria').selectOption({ index: 1 })
+      await field(p, 'Operación').selectOption({ index: 1 })
+      await supplier(p, 'P002')
+      await p.getByLabel('Pagar 331').click()
+      await field(p, 'Concepto').fill('Pago de factura 331')
+    },
+  },
+  'cuentas-por-pagar-documentos-nuevo': {
+    path: '/cuentas-por-pagar/documentos',
+    run: async (p) => {
+      await p.keyboard.press('F2')
+      await supplier(p, 'P001')
+      await field(p, 'Tipo de comprobante').selectOption({ label: 'CCF - Comprobante de crédito fiscal' })
+      await field(p, 'Número').fill('1103')
+      await field(p, 'Gravado').fill('250.00')
+      await field(p, 'Gravado').blur()
+      await p.getByRole('combobox', { name: 'Cuenta línea 1' }).fill('410203')
+      await p.keyboard.press('Enter')
+    },
+  },
+  'cuentas-por-pagar-reportes-estado-cuenta': { run: (p) => supplier(p, 'P001') },
+  'cuentas-por-pagar-abonos': { run: (p) => supplier(p, 'P002') },
   'ayuda-panel': {
     path: '/contabilidad/partidas',
     query: 'id=$ENTRY',

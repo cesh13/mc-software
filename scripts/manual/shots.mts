@@ -54,7 +54,7 @@ async function main() {
     await post('/api/setup/complete', DEMO_USER)
     const login = await post('/api/auth/sign-in/email', DEMO_USER)
     const cookie = login.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
-    await post('/api/modules/inventory/enable', {}, cookie)
+    for (const id of ['inventory', 'banking', 'accounts-payable']) await post(`/api/modules/${id}/enable`, {}, cookie)
     await stop(server)
     server = await startServer() // a module starts with the next restart
     const entryId = await seed(BASE)

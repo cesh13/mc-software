@@ -1,4 +1,6 @@
 // Fills an empty server with made-up data, through the same API the screens use.
+import { seedBancos } from './demo-bancos.mts'
+
 export const DEMO_USER = { name: 'Ana Ejemplo', email: 'ana@ejemplo.com', password: 'demostracion' }
 
 export async function seed(base: string): Promise<string> {
@@ -21,7 +23,7 @@ export async function seed(base: string): Promise<string> {
   await api('/api/auth/sign-in/email', { email: DEMO_USER.email, password: DEMO_USER.password })
   empresa = (await api('/api/empresas', { name: 'Comercial El Ejemplo, S.A. de C.V.', siglas: 'EJEMPLO' })).id
   await api('/api/empresas', { name: 'Servicios de Muestra, S.A. de C.V.', siglas: 'MUESTRA' })
-  await api(`/api/empresa-modules/${empresa}/inventory`, { enabled: true }, 'PUT')
+  for (const id of ['inventory', 'banking', 'accounts-payable']) await api(`/api/empresa-modules/${empresa}/${id}`, { enabled: true }, 'PUT')
 
   for (const [name, email, role] of [['Beto Muestra', 'beto@ejemplo.com', 'supervisor'], ['Carla Prueba', 'carla@ejemplo.com', 'digitador_consulta'], ['Dino Inventado', 'dino@ejemplo.com', 'consulta']]) {
     await api('/api/users', { name, email, role, password: DEMO_USER.password, empresaIds: [empresa] })
@@ -37,14 +39,21 @@ export async function seed(base: string): Promise<string> {
   await add('1101', 'EFECTIVO Y EQUIVALENTES', 'activo', '11')
   await add('110101', 'Caja general', 'activo', '1101', true)
   await add('110102', 'Banco Ejemplo, cuenta corriente', 'activo', '1101', true)
+  await add('110103', 'Banco Ejemplo, cuenta de ahorro', 'activo', '1101', true)
   await add('1102', 'CUENTAS POR COBRAR', 'activo', '11')
   await add('110201', 'Clientes locales', 'activo', '1102', true)
   await add('1103', 'INVENTARIOS', 'activo', '11')
   await add('110301', 'Mercadería para la venta', 'activo', '1103', true)
+  await add('1104', 'IMPUESTOS POR RECUPERAR', 'activo', '11')
+  await add('110401', 'IVA crédito fiscal', 'activo', '1104', true)
+  await add('110402', 'IVA percibido', 'activo', '1104', true)
   await add('2', 'PASIVO', 'pasivo', null)
   await add('21', 'PASIVO CORRIENTE', 'pasivo', '2')
   await add('2101', 'CUENTAS POR PAGAR', 'pasivo', '21')
   await add('210101', 'Proveedores locales', 'pasivo', '2101', true)
+  await add('2102', 'IMPUESTOS POR PAGAR', 'pasivo', '21')
+  await add('210201', 'IVA retenido a terceros', 'pasivo', '2102', true)
+  await add('210202', 'Renta retenida a terceros', 'pasivo', '2102', true)
   await add('3', 'CAPITAL', 'capital', null)
   await add('31', 'CAPITAL Y RESULTADOS', 'capital', '3')
   await add('3101', 'CAPITAL SOCIAL', 'capital', '31')
@@ -58,6 +67,7 @@ export async function seed(base: string): Promise<string> {
   await add('4102', 'GASTOS DE ADMINISTRACIÓN', 'gastos', '41')
   await add('410201', 'Alquileres', 'gastos', '4102', true, true)
   await add('410202', 'Energía eléctrica', 'gastos', '4102', true, true)
+  await add('410203', 'Gastos generales', 'gastos', '4102', true)
   await add('5', 'INGRESOS', 'ingresos', null)
   await add('51', 'INGRESOS DE OPERACIÓN', 'ingresos', '5')
   await add('5101', 'VENTAS', 'ingresos', '51')
@@ -104,7 +114,7 @@ export async function seed(base: string): Promise<string> {
   const party = async (code: string, name: string, isSupplier: boolean, nrc: string) =>
     (await api('/api/parties/parties', { code, kind: 'company', name, isCustomer: !isSupplier, isSupplier, nrc })).id
   const supplier = await party('P001', 'Distribuidora de Muestra, S.A. de C.V.', true, '100001-0')
-  await party('P002', 'Papelera Inventada, S.A. de C.V.', true, '100002-0')
+  const supplier2 = await party('P002', 'Papelera Inventada, S.A. de C.V.', true, '100002-0')
   await party('C001', 'Cliente de Ejemplo, S.A. de C.V.', false, '100003-0')
 
   const INV = '/api/inventory'
@@ -138,5 +148,6 @@ export async function seed(base: string): Promise<string> {
   await doc('SV', '2026-12-11', [['A-001', '25'], ['A-004', '4']], { reference: 'Ventas de la semana' })
   await doc('EC', '2026-12-14', [['A-001', '30', '4.05']], { partyId: supplier, reference: 'CCF 4588' })
   await api(`${INV}/counts`, { date: '2026-12-20', warehouseId: wh.B1, groupId: '', includeZero: false, notes: 'Conteo de fin de año' })
+  await seedBancos(api, { acc, type, cc, suppliers: [supplier, supplier2], item, warehouse: wh.B1!, purchaseType: mt.EC! })
   return last.id
 }

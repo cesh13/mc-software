@@ -1,7 +1,7 @@
 import { and, eq, lte } from 'drizzle-orm'
 import {
   addMoney, agingBucket, agingLabels, compareMoney, daysBetween, isZeroMoney, nextFriday, subMoney, ZERO,
-  type Aging, type agingQuery, type AgingRow, type ApControl, type Money, type ScheduleWeek, type StatementLine, type SupplierStatement,
+  type Aging, type agingQuery, type AgingRow, type ApControl, type Money, type ScheduleWeek, type SupplierStatementLine, type SupplierStatement,
 } from '@accounting/shared'
 import { accountNames, type Ctx } from '@accounting/shared/server'
 import type { z } from 'zod'
@@ -42,9 +42,9 @@ export function agingReport(ctx: Ctx, f: z.output<typeof agingQuery>): Aging {
 }
 
 // What moved the debt, in order; a late void shows as the opposite movement on its day.
-function events(ctx: Ctx, partyId: string, to: string): Omit<StatementLine, 'balance'>[] {
-  const out: Omit<StatementLine, 'balance'>[] = []
-  const push = (x: { date: string; status: string; reversedOn: string | null }, line: Omit<StatementLine, 'balance' | 'date'>) => {
+function events(ctx: Ctx, partyId: string, to: string): Omit<SupplierStatementLine, 'balance'>[] {
+  const out: Omit<SupplierStatementLine, 'balance'>[] = []
+  const push = (x: { date: string; status: string; reversedOn: string | null }, line: Omit<SupplierStatementLine, 'balance' | 'date'>) => {
     if (x.date > to || (x.status !== 'open' && !x.reversedOn)) return
     out.push({ ...line, date: x.date })
     if (x.reversedOn && x.reversedOn <= to) {
