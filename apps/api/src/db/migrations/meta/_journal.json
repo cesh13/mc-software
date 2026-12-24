@@ -82,8 +82,15 @@
     {
       "idx": 11,
       "version": "6",
-      "when": 1798134985430,
-      "tag": "0011_aspiring_skreet",
+      "when": 1798134635119,
+      "tag": "0011_migration_apply",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798152239092,
+      "tag": "0012_bored_moonstone",
       "breakpoints": true
     }
   ]

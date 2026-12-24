@@ -21,6 +21,9 @@ import { createExportsRoute } from '../routes/exports.js'
 import { createFilesRoute } from '../routes/files.js'
 import { createMigrationRoute } from '../routes/migration.js'
 import { createPermissionsRoute } from '../routes/permissions.js'
+import { createBackupsRoute } from '../routes/backups.js'
+import { createBackupService } from '../lib/backup/service.js'
+import { getDataDir } from '../lib/data-dir.js'
 import { createEmpresaSettingsRoute } from '../routes/empresa-settings.js'
 import { createEmpresaModulesRoute } from '../routes/empresa-modules.js'
 import type { ModuleManifest } from '@accounting/shared'
@@ -62,6 +65,8 @@ export type TestSqlite = {
 export async function createTestApp(opts: {
   modules: string[]
   createAccount?: CreateAccount
+  // Where backups read and write. Default: the temporary folder of the process.
+  dataDir?: string
   // Extra in-memory modules (e.g. fake providers/consumers); installed globally.
   extraManifests?: ModuleManifest[]
 }) {
@@ -104,7 +109,10 @@ export async function createTestApp(opts: {
     },
   }))
   app.route('/api/permissions', createPermissionsRoute(deps))
-  app.route('/api/migration', createMigrationRoute(deps))
+  let restarts = 0
+  const backup = createBackupService({ db: deps.db, dataDir: opts.dataDir ? () => opts.dataDir! : getDataDir, key: null, restart: () => void restarts++ })
+  app.route('/api/migration', createMigrationRoute(deps, backup))
+  app.route('/api/backups', createBackupsRoute(deps, backup))
   app.route('/api/empresa-settings', createEmpresaSettingsRoute(deps))
   for (const m of opts.extraManifests ?? []) {
     raw.prepare("insert into modules (id, name, version, is_enabled, is_always_on, installed_at) values (?, ?, ?, 1, ?, 'x')")
@@ -150,5 +158,5 @@ export async function createTestApp(opts: {
   // One round of the background jobs, for every active empresa.
   const jobs = (only?: string) => runJobs({ db: deps.db, catalog, directory }, only)
 
-  return { app, db, sqlite, empresaId, loaded, catalog, directory, request, jobs }
+  return { app, db, sqlite, empresaId, loaded, catalog, directory, request, jobs, backup, restarts: () => restarts }
 }

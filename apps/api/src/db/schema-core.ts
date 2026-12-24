@@ -198,6 +198,10 @@ export const coreMigrationRuns = sqliteTable('core_migration_runs', {
   root: text('root').notNull(),
   importers: text('importers').notNull(),
   options: text('options').notNull(),
+  // 'prueba' ran on a copy; 'aplicar' wrote the real database, after `backup_id` and from `trial_id`.
+  mode: text('mode', { enum: ['prueba', 'aplicar'] }).notNull().default('prueba'),
+  trialId: text('trial_id'),
+  backupId: text('backup_id'),
   status: text('status', { enum: ['running', 'ok', 'failed'] }).notNull(),
   startedBy: text('started_by').notNull(),
   startedAt: text('started_at').notNull(),

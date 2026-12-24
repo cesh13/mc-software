@@ -395,8 +395,8 @@ traslado "borrar el mes y reinsertar el rango" (integracion-legado E1–E3). **P
 `accounts-payable` (compras, sujeto excluido, retenciones), `sales` (contribuyentes y consumidor final), `banking`
 y `general-ledger` ("Ingresar al IVA / Renta"); `dte` (solo `updateDte`, al aceptarse el documento).
 
-**Construido (24/12/2026).** Los tipos viven en `packages/shared/src/tax.ts` (esquema Zod `taxEntryRequest`, columnas de
-cada libro en `TAX_AMOUNTS`, códigos de Hacienda) y `packages/shared/src/server/tax-books.ts` (interfaz `TaxBooks`).
+**Construido (24/12/2026).** Los tipos viven en `packages/shared/src/tax.ts` (columnas de cada libro en `TAX_AMOUNTS`),
+`tax-requests.ts` (esquema Zod `taxEntryRequest`), `tax-catalogs.ts` (códigos de Hacienda) y `packages/shared/src/server/tax-books.ts` (interfaz `TaxBooks`).
 
 ```ts
 interface TaxBooks {                                    // servicio 'taxBooks', opcional: null si `tax` está apagado
@@ -418,7 +418,8 @@ Reglas para quien registra:
 - `partyId` puede ser `null`; `partySnapshot` (nombre, NRC, NIT, DUI) se guarda como estaba al registrar.
 - Un documento de sujeto excluido (14) va en `compras` con `excludedAmount` y su renta en `incomeTaxWithheld`. **La renta
   de un documento se informa una sola vez:** si va en su renglón de compras no se registra otro en `renta_retenida`.
-- El comprobante de retención (07) que respalda `vatWithheld` va en `withholding`.
+- El comprobante de retención (07) que respalda `vatWithheld` va en `withholding`. En compras, `vatWithheldFull` es la retención del 13 %.
+- `vatAdvance` es el anticipo del 2 %: en compras, el que le cobraron a la empresa; en ventas, el que ella cobró.
 - `classification` (tipo de operación, costo o gasto, sector, tipo de costo; en ventas, tipo de ingreso) es opcional al
   registrar: lo que falte se completa en IVA antes de generar los anexos, y volver a registrar sin ella no la borra.
 - La marca "gran contribuyente" del tercero es `PartyInfo.isLargeTaxpayer`; la de la empresa, el ajuste `tax.isLargeTaxpayer`.

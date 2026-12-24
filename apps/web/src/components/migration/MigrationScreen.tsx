@@ -37,7 +37,7 @@ export function MigrationScreen() {
   if (runId) {
     return (
       <div className="max-w-6xl">
-        <PageHeader title="Prueba de importación" actions={<Link className="text-sm text-blue-700 underline" href="/migracion">Volver</Link>} />
+        <PageHeader title="Importación" actions={<Link className="text-sm text-blue-700 underline" href="/migracion">Volver</Link>} />
         <RunView id={runId} />
       </div>
     )
@@ -79,7 +79,7 @@ export function MigrationScreen() {
 
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold text-gray-900">2. Prueba de importación</h2>
-        <Alert kind="info">La prueba corre sobre una copia en memoria; la base real no cambia.</Alert>
+        <Alert kind="info">La prueba corre sobre una copia; los datos reales no cambian. Si sale bien, desde su resultado se puede aplicar.</Alert>
         <div className="flex flex-wrap items-center gap-4">
           {(importers.data ?? []).map((i) => (
             <Checkbox key={i.id} label={i.label} checked={chosen.includes(i.id)} onChange={(e) => toggle(i.id, e.target.checked)} />
@@ -98,7 +98,7 @@ export function MigrationScreen() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-semibold text-gray-900">Historial de pruebas</h2>
+        <h2 className="font-semibold text-gray-900">Historial</h2>
         <RunHistory />
       </section>
     </div>
