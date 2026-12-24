@@ -1,11 +1,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-// Tiny DBF writer for tests (dBase III / FoxPro layout, no memo).
+// Tiny DBF writer for tests (dBase III / FoxPro layout).
 
-export type FieldSpec = { name: string; type: 'C' | 'N' | 'D' | 'L'; length: number; decimals?: number }
+export type FieldSpec = { name: string; type: 'C' | 'N' | 'D' | 'L' | 'M'; length: number; decimals?: number }
 
-// A cell: text for C, exact ASCII for N, 'YYYYMMDD' for D, boolean for L, null = blank.
+// A cell: text for C, exact ASCII for N, 'YYYYMMDD' for D, boolean for L,
+// block pointer (4-byte Buffer) for M, null = blank.
 export type Cell = string | boolean | Buffer | null
 export type Row = { values: Cell[]; deleted?: boolean }
 
@@ -49,4 +50,28 @@ export function writeDbf(file: string, fields: FieldSpec[], rows: Row[], languag
   )
   mkdirSync(path.dirname(file), { recursive: true })
   writeFileSync(file, Buffer.concat([header, ...body, Buffer.from([0x1a])]))
+}
+
+// FoxPro memo file: one text per entry, 64-byte blocks. Returns the pointer of each text.
+export function writeFpt(file: string, texts: string[]): Buffer[] {
+  const size = 64
+  const header = Buffer.alloc(512)
+  header.writeUInt16BE(size, 6)
+  const parts = [header]
+  let at = 512
+  const pointers = texts.map((t) => {
+    const data = Buffer.from(t, 'latin1')
+    const block = Buffer.alloc(Math.ceil((data.length + 8) / size) * size)
+    block.writeUInt32BE(1, 0)
+    block.writeUInt32BE(data.length, 4)
+    data.copy(block, 8)
+    const pointer = Buffer.alloc(4)
+    pointer.writeUInt32LE(at / size)
+    parts.push(block)
+    at += block.length
+    return pointer
+  })
+  mkdirSync(path.dirname(file), { recursive: true })
+  writeFileSync(file, Buffer.concat(parts))
+  return pointers
 }

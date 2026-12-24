@@ -9,6 +9,9 @@ export * from './contracts.js'
 export * from './tax-books.js'
 export * from './sales-contracts.js'
 export * from './mh/index.js'
+export * from './module-kit.js'
+export * from './catalog-kit.js'
+export * from './periods-kit.js'
 
 // Server-only helpers for modules. The web app must never import this file.
 

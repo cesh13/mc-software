@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { addMoney, AGING_BUCKETS, type AgingRow, type ReportDoc } from '@accounting/shared'
+import { addMoney, AGING_BUCKETS, type ArAgingRow, type ReportDoc } from '@accounting/shared'
 import { formatDate } from '@/lib/format'
 import { usePermissions } from '@/lib/permissions'
 import { useApi } from '@/lib/use-api'
@@ -20,10 +20,10 @@ export function AgingScreen() {
   const { can } = usePermissions()
   const [at, setAt] = useState(todayIso())
   const [base, setBase] = useState<Base>('fecha')
-  const report = useApi<AgingRow[]>(`${AR}/reports/aging`, { at, base }, { enabled: !!at })
+  const report = useApi<ArAgingRow[]>(`${AR}/reports/aging`, { at, base }, { enabled: !!at })
   const rows = report.data ?? []
   const heads = [...AGING_BUCKETS, 'A favor', 'Saldo']
-  const cells = (r: AgingRow) => [...r.buckets, r.credits, r.total]
+  const cells = (r: ArAgingRow) => [...r.buckets, r.credits, r.total]
   const sums = heads.map((_, n) => addMoney('0.00', ...rows.map((r) => cells(r)[n]!)))
   const subtitle = `Al ${formatDate(at)}, días contados desde ${BASES[base].toLowerCase()}`
   const doc = (): ReportDoc => ({

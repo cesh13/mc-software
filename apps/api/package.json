@@ -13,7 +13,9 @@
     "type-check": "tsc --noEmit",
     "legacy:import": "tsx src/cli/import-contac.ts",
     "legacy:import-parties": "tsx src/cli/import-parties.ts",
+    "legacy:import-fixed-assets": "tsx src/cli/import-fixed-assets.ts",
     "legacy:import-inventory": "tsx src/cli/import-inventory.ts",
+    "legacy:import-banking": "tsx src/cli/import-banking.ts",
     "type-check:tests": "tsc -p tsconfig.test.json"
   },
   "dependencies": {

@@ -1,7 +1,7 @@
 import { Decimal } from 'decimal.js'
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import {
-  isIsoDate, isQty, STOCK_SOURCES, toMoney, toQty, type StockLine, type StockPostRequest, type StockPostResult, type StockRef,
+  isIsoDate, isMoney, isQty, STOCK_SOURCES, toMoney, toQty, type StockLine, type StockPostRequest, type StockPostResult, type StockRef,
 } from '@accounting/shared'
 import { newId, nowIso, RuleError, type ServiceContext, type Stock } from '@accounting/shared/server'
 import { invDocuments as d, invItems as i, invMovements as m } from '../schema.js'
@@ -11,6 +11,7 @@ import { costIn, costOut, costState } from './cost.js'
 import { assertStock, checkLine } from './document-checks.js'
 import { insertMovement, reverseDocument } from './documents-write.js'
 import { nextNumber } from './numbering.js'
+import { accountsOf } from './posting.js'
 import { returnedMovement, assertReturnable, returnTotal } from './stock-returns.js'
 import { onHand } from './stock.js'
 
@@ -58,12 +59,15 @@ function prepare(ctx: Ctx, req: StockPostRequest) {
     const n = idx + 1
     if (l.direction !== type.direction) throw fail(`Línea ${n}: la dirección no es la del tipo de movimiento ${type.code}.`, 400, 'direction_invalid')
     if (!isQty(l.quantity) || !new Decimal(l.quantity).gt(0)) throw fail(`Línea ${n}: la cantidad debe ser mayor que cero.`, 400, 'quantity_invalid')
+    if (l.totalCost != null && (!isMoney(l.totalCost) || l.totalCost.startsWith('-'))) throw fail(`Línea ${n}: valor total inválido.`, 400, 'cost_invalid')
     if (l.unitCost != null && (!isQty(l.unitCost) || l.unitCost.startsWith('-'))) throw fail(`Línea ${n}: costo unitario inválido.`, 400, 'cost_invalid')
+    // A stated total decides; the unit cost is what results from it.
+    const unitCost = l.totalCost != null ? toQty(new Decimal(l.totalCost).div(l.quantity)) : l.unitCost
     const original = l.returnOfMovementId ? returnedMovement(ctx, l, n) : null
     const lotNo = original ? original.lotNo : items.get(l.itemId)?.tracksLots ? l.lotNo || null : null
     // A return has its cost already; the placeholder only satisfies the "cost required" rule.
-    checkLine(items.get(l.itemId), { ...l, quantity: toQty(l.quantity), lotNo, unitCost: original ? '0' : l.unitCost }, n, l.direction)
-    return { ...l, quantity: toQty(l.quantity), lotNo, expiresOn: lotNo ? l.expiresOn ?? original?.expiresOn ?? null : null, original }
+    checkLine(items.get(l.itemId), { ...l, quantity: toQty(l.quantity), lotNo, unitCost: original ? '0' : unitCost }, n, l.direction)
+    return { ...l, unitCost, quantity: toQty(l.quantity), lotNo, expiresOn: lotNo ? l.expiresOn ?? original?.expiresOn ?? null : null, original }
   })
   return { type, lines, codes: new Map([...items.values()].map((x) => [x.id, x.code])) }
 }
@@ -105,7 +109,7 @@ function post(ctx: Ctx, req: StockPostRequest): StockPostResult {
   lines.forEach((l, idx) => {
     const known = l.original ? { total: returnTotal(ctx, l.original, l.quantity) } : undefined
     const c = l.direction === 'in'
-      ? costIn(ctx, l.itemId, l.quantity, known ?? { unitCost: l.unitCost! })
+      ? costIn(ctx, l.itemId, l.quantity, known ?? (l.totalCost != null ? { total: l.totalCost, isPurchase: true } : { unitCost: l.unitCost! }))
       : costOut(ctx, l.itemId, l.quantity, known)
     insertMovement(ctx, id, {
       lineNo: idx + 1, itemId: l.itemId, warehouseId: l.warehouseId, direction: l.direction, quantity: l.quantity,
@@ -142,5 +146,6 @@ export function stockProvider(s: ServiceContext): Stock {
     },
     onHand: (q) => onHand(ctx, q),
     averageCost: (itemId) => costState(ctx, itemId).averageCost,
+    accountsOf: (itemIds) => new Map([...accountsOf(ctx, itemIds)].map(([id, a]) => [id, { inventory: a.inventory, cogs: a.cogs }])),
   }
 }

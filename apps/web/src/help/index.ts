@@ -1,6 +1,9 @@
+import { activoFijoHelp } from './activo-fijo'
 import { administracionHelp } from './administracion'
+import { bancosHelp } from './bancos'
 import { cobrosHelp } from './cobros'
 import { contabilidadHelp } from './contabilidad'
+import { cuentasPorPagarHelp } from './cuentas-por-pagar'
 import { dteHelp } from './dte'
 import { inventarioHelp } from './inventario'
 import { ivaHelp } from './iva'
@@ -17,6 +20,8 @@ export type { HelpTask, ScreenHelp } from './types'
 export const SCREEN_HELP: ScreenHelp[] = [
   ...contabilidadHelp,
   ...tercerosHelp,
+  ...bancosHelp,
+  ...cuentasPorPagarHelp,
   ...inventarioHelp,
   ...ventasHelp,
   ...dteHelp,
@@ -25,6 +30,7 @@ export const SCREEN_HELP: ScreenHelp[] = [
   ...planillaHelp,
   ...planillaRegistrosHelp,
   ...reportesInventarioHelp,
+  ...activoFijoHelp,
   ...administracionHelp,
 ]
 

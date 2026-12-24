@@ -27,7 +27,8 @@ export const GOOD_SALDOS: Cell[][] = [
 // Ledger: 2024-01 has one balanced entry, one unbalanced entry (diff 6.00), one entry
 // with a header and a line on an unknown account (99), and entry 02|000001 whose header
 // is missing; 2024-02 has one balanced entry. One deleted line and one deleted header.
-export function writeContac(root: string, saldos: Cell[][] = GOOD_SALDOS): void {
+// `extra` adds entries to the ledger.
+export function writeContac(root: string, saldos: Cell[][] = GOOD_SALDOS, extra: { headers: Cell[][]; lines: Cell[][] } = { headers: [], lines: [] }): void {
   const dbf = (name: string) => path.join(root, 'dbf', name)
   writeDbf(path.join(root, 'fuente', 'EMPRESAS.DBF'), [C('empresa', 60), C('siglas', 8), N('moneda', 1), L('grande')], [
     { values: ['Empresa Sintetica', 'TS', '2', false] },
@@ -60,6 +61,7 @@ export function writeContac(root: string, saldos: Cell[][] = GOOD_SALDOS): void 
     { values: ['01', '000003', 'Entrada cuenta desconocida', '20240112', '202401', true, '0'] },
     { values: ['01', '000009', 'Entrada borrada', '20240113', '202401', true, '0'], deleted: true },
     { values: ['01', '000001', 'Entrada febrero', '20240210', '202402', true, '0'] },
+    ...extra.headers.map((values) => ({ values })),
   ])
   const line = (s: string, t: string, n: string, acct: string, dr: string | null, cr: string | null, cc = '', date = '20240105'): Cell[] =>
     [s, t, n, acct, 'Detalle', dr, cr, null, date, cc, null]
@@ -75,6 +77,7 @@ export function writeContac(root: string, saldos: Cell[][] = GOOD_SALDOS): void 
     { values: line('202401', '01', '000009', '11', '77.00', null), deleted: true },
     { values: line('202402', '01', '000001', '11', '20.00', null, '', '20240210') },
     { values: line('202402', '01', '000001', '21', null, '20.00', '001', '20240210') },
+    ...extra.lines.map((values) => ({ values })),
   ])
   writeDbf(dbf('SALDOS.DBF'), SALDO_FIELDS, saldos.map((values) => ({ values })))
 }

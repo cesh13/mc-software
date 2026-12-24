@@ -56,7 +56,7 @@ export const cobrosHelp: ScreenHelp[] = [
     summary: 'El efectivo y los cheques que se llevan de la caja al banco.',
     tasks: [{ title: 'Hacer una remesa', steps: ['Presione **Agregar** (`F2`).', 'Elija la cuenta de banco. Los recibos en caja ya vienen marcados.', 'Quite los que no va a depositar y compare el total con lo que lleva.', 'Grabe con `F10`.'] }],
     fields: { Mes: 'Mes de las remesas que se ven.', Fecha: 'Día del depósito. Solo salen los recibos hasta ese día.', 'Cuenta de banco': 'Donde se deposita.', 'No. de remesa del banco': 'Número del comprobante del banco. Ayuda a conciliar.', Motivo: 'Queda en la bitácora.' },
-    tips: ['Los cheques con fecha futura no se pueden marcar hasta que llegue su día.', 'Al anular una remesa los recibos regresan a la caja.'],
+    tips: ['Los cheques con fecha futura no se pueden marcar hasta que llegue su día.', 'Al anular una remesa los recibos regresan a la caja.', 'Si usa **Bancos**, la remesa aparece en **Movimientos sin documento**: enlácela ahí para conciliarla. Su partida ya está hecha.'],
     related: ['/cobros/recibos'],
   },
   {

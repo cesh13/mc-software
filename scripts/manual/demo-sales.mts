@@ -5,7 +5,7 @@ type Ids = Record<string, string>
 
 export const SALES_MODULES = ['tax', 'accounts-receivable', 'dte', 'sales']
 const ACCOUNTS: [code: string, name: string, type: string, parent: string][] = [
-  ['110103', 'Cheques postfechados', 'activo', '1101'], ['110202', 'IVA retenido por clientes', 'activo', '1102'],
+  ['110104', 'Cheques postfechados', 'activo', '1101'], ['110202', 'IVA retenido por clientes', 'activo', '1102'],
   ['210102', 'IVA débito fiscal', 'pasivo', '2101'], ['210103', 'IVA percibido', 'pasivo', '2101'],
   ['510103', 'Exportaciones', 'ingresos', '5101'], ['510104', 'Devoluciones y rebajas', 'ingresos', '5101'], ['510105', 'Fletes cobrados', 'ingresos', '5101'],
 ]
@@ -31,7 +31,7 @@ export async function seedSales(api: Api, x: { empresa: string; acc: Ids; type: 
     saleMovementTypeId: x.mt.SV, returnMovementTypeId: back,
   })
   await set('accounts-receivable', {
-    entryTypeId: entryType, receivableAccountId: acc['110201'], cashAccountId: acc['110101'], checksAccountId: acc['110103'], electronicAccountId: acc['110102'],
+    entryTypeId: entryType, receivableAccountId: acc['110201'], cashAccountId: acc['110101'], checksAccountId: acc['110104'], electronicAccountId: acc['110102'],
   })
   await set('dte', { responsible: { name: 'Ana Ejemplo', docType: '13', docNumber: '00000000-0' } })
 

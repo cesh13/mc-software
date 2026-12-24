@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import {
   addMoney, AGING_BUCKETS, AR_KIND_LABELS, compareMoney, isZeroMoney, RECEIPT_FORM_LABELS, subMoney,
-  type AgingRow, type ArStatement, type DueRow, type Money, type ArStatementRow,
+  type ArAgingRow, type ArStatement, type DueRow, type Money, type ArStatementRow,
 } from '@accounting/shared'
 import { ptyPartiesRef as p } from '../refs.js'
 import { arDocuments, arReceipts } from '../schema.js'
@@ -47,15 +47,15 @@ function partyNames(ctx: Ctx) {
   return new Map(ctx.db.select({ id: p.id, code: p.code, name: p.name }).from(p).where(eq(p.empresaId, ctx.empresaId)).all().map((x) => [x.id, x]))
 }
 
-export function aging(ctx: Ctx, at: string, base: 'fecha' | 'vencimiento'): AgingRow[] {
+export function aging(ctx: Ctx, at: string, base: 'fecha' | 'vencimiento'): ArAgingRow[] {
   const used = applied(ctx, at)
   const names = partyNames(ctx)
-  const rows = new Map<string, AgingRow>()
+  const rows = new Map<string, ArAgingRow>()
   const rowOf = (partyId: string) => {
     const known = rows.get(partyId)
     if (known) return known
     const x = names.get(partyId)
-    const row: AgingRow = { partyId, code: x?.code ?? '', name: x?.name ?? '', buckets: AGING_BUCKETS.map(() => '0.00'), credits: '0.00', total: '0.00' }
+    const row: ArAgingRow = { partyId, code: x?.code ?? '', name: x?.name ?? '', buckets: AGING_BUCKETS.map(() => '0.00'), credits: '0.00', total: '0.00' }
     rows.set(partyId, row)
     return row
   }

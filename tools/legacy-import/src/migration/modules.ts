@@ -30,10 +30,10 @@ export const MODULES: ModuleSpec[] = [
     id: 'BANCOC', label: 'Bancos y Cuentas por pagar', folders: ['CONTAC'], dataDirs: ['dbf', ''],
     tables: [
       { name: 'MOVIBAN', required: true }, { name: 'DETABANK', required: true }, { name: 'CTABANCO', required: true },
-      { name: 'BANCOS' }, { name: 'PROVEDOR' }, { name: 'QUEDAN' }, { name: 'NCREDEB' }, { name: 'MOVQUE' }, { name: 'PROVISIO' },
+      { name: 'BANCOS' }, { name: 'TMOV' }, { name: 'PROVEDOR' }, { name: 'COMPROB' }, { name: 'QUEDAN' }, { name: 'NCREDEB' }, { name: 'MOVQUE' }, { name: 'PROVISIO' },
     ],
     probe: { table: 'MOVIBAN' },
-    importer: null,
+    importer: 'banking',
   },
   {
     id: 'cxc64', label: 'Cuentas por cobrar', folders: ['cxc64'], dataDirs: ['DBF', ''],
@@ -65,9 +65,9 @@ export const MODULES: ModuleSpec[] = [
   },
   {
     id: 'AFIJO64', label: 'Activo fijo', folders: ['AFIJO64'], dataDirs: ['DBF', ''],
-    tables: [{ name: 'ACTIVO', required: true }, { name: 'MOVDEPRE', required: true }],
-    probe: { table: 'MOVDEPRE' },
-    importer: null,
+    tables: [{ name: 'ACTIVO', required: true }, { name: 'MOVDEPRE', required: true }, { name: 'CLASIFI' }, { name: 'CCOSTOA' }, { name: 'EMPLEADO' }],
+    probe: { table: 'MOVDEPRE', field: 'salfec', salfec: true },
+    importer: 'fixed-assets',
   },
   {
     id: 'plan64', label: 'Planilla', folders: ['plan64'], dataDirs: ['dbf', ''],

@@ -82,12 +82,13 @@ export const newInventoryReport = (): InventoryImportReport => ({
   parity: { itemsCompared: 0, quantityDifferences: [], costDifferences: [], balances: [], residues: [] },
 })
 
-export function note(report: InventoryImportReport, category: string, sample: string): void {
+type Notes = { warnings: Record<string, WarningBucket> }
+export function note(report: Notes, category: string, sample: string): void {
   const bucket = (report.warnings[category] ??= { count: 0, messages: [] })
   bucket.count++
   if (bucket.messages.length < 500) bucket.messages.push(sample)
 }
 
-export function add(report: InventoryImportReport, key: string, n = 1): void {
+export function add(report: { counts: Record<string, number> }, key: string, n = 1): void {
   report.counts[key] = (report.counts[key] ?? 0) + n
 }

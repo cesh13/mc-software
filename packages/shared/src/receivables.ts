@@ -151,6 +151,6 @@ export type Deposit = {
 export type ArStatementRow = { date: string; kind: string; number: string; concept: string | null; debit: Money; credit: Money; balance: Money }
 export type ArStatement = { opening: Money; rows: ArStatementRow[]; closing: Money; postdated: Money }
 export const AGING_BUCKETS = ['0-30', '31-60', '61-90', '91-120', '121-150', '151-180', '181+'] as const
-export type AgingRow = { partyId: string; code: string; name: string; buckets: Money[]; credits: Money; total: Money }
+export type ArAgingRow = { partyId: string; code: string; name: string; buckets: Money[]; credits: Money; total: Money }
 export type DueRow = { documentId: string; number: string; date: string; dueDate: string; partyId: string; partyName: string; daysLate: number; balance: Money }
 export type LargeCash = { min: Money; rows: { partyId: string; partyName: string; receipts: number; amount: Money }[] }

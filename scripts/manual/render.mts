@@ -85,6 +85,10 @@ const EXTRA: [section: string, name: string, alt: string][] = [
   ['ventas-documentos', 'ventas-documentos-ver', 'Un crédito fiscal ya emitido'],
   ['cobros-recibos', 'cobros-recibos-nuevo', 'Un pago repartido entre dos facturas'],
   ['inventario-toma-fisica', 'inventario-toma-fisica-hoja', 'Hoja de conteo'],
+  ['bancos-documentos', 'bancos-documentos-nuevo', 'Un cheque que paga una compra'],
+  ['cuentas-por-pagar-documentos', 'cuentas-por-pagar-documentos-nuevo', 'Una compra mientras se escribe'],
+  ['activo-fijo-activos', 'activo-fijo-activos-ficha', 'La ficha de un activo'],
+  ['activo-fijo-depreciacion', 'activo-fijo-depreciacion-nueva', 'La vista previa antes de contabilizar'],
 ]
 
 // Gives every task an anchor and the title the reader sees above its steps.

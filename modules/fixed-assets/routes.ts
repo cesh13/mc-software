@@ -1,10 +1,18 @@
 import { Hono } from 'hono'
+import type { ModuleEnv } from '@accounting/shared/server'
+import assets from './routes/assets.js'
+import { categoriesRouter, custodiansRouter, locationsRouter } from './routes/catalogs.js'
+import reports from './routes/reports.js'
+import runs from './routes/runs.js'
 
-const router = new Hono()
+// Mounted by the platform at /api/fixed-assets.
+const router = new Hono<ModuleEnv>()
 
-// GET  /api/fixed-assets/assets     — list assets
-// POST /api/fixed-assets/assets     — add asset
-// PATCH /api/fixed-assets/assets/:id
-// POST /api/fixed-assets/assets/:id/dispose
+router.route('/categories', categoriesRouter)
+router.route('/locations', locationsRouter)
+router.route('/custodians', custodiansRouter)
+router.route('/assets', assets)
+router.route('/runs', runs)
+router.route('/reports', reports)
 
 export default router

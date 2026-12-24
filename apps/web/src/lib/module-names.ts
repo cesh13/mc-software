@@ -7,6 +7,7 @@ const MODULES: Record<string, { name: string; does: string }> = {
   inventory: { name: 'Inventario', does: 'Productos, bodegas, movimientos, toma física y kárdex.' },
   sales: { name: 'Facturación', does: 'Créditos fiscales, facturas, exportaciones, notas y precios.' },
   dte: { name: 'Factura electrónica', does: 'Envío a Hacienda, invalidación y contingencia.' },
+  banking: { name: 'Bancos', does: 'Cheques, remesas, transferencias y conciliación de las cuentas bancarias.' },
   tax: { name: 'IVA', does: 'Libros de compras y ventas, renta retenida y archivos para Hacienda.' },
   'accounts-payable': { name: 'Cuentas por pagar', does: 'Lo que la empresa debe a sus proveedores.' },
   'accounts-receivable': { name: 'Cuentas por cobrar', does: 'Lo que los clientes deben a la empresa.' },

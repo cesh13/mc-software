@@ -6,7 +6,11 @@ import { ImportRefusedError } from '../contac/empresa.js'
 import { checkContacParity } from '../contac/parity.js'
 import type { SqlHandle } from '../contac/types.js'
 import { importParties } from '../parties/import.js'
+import { fixedAssetsFindings } from '../fixed-assets/findings.js'
+import { importFixedAssets } from '../fixed-assets/import.js'
 import { importInventory } from '../inventory/import.js'
+import { importBanking } from '../banking/import.js'
+import { bankingFindings } from './banking-findings.js'
 import { inventoryFindings } from './inventory-findings.js'
 import { contacFindings, partiesFindings } from './findings.js'
 
@@ -65,6 +69,27 @@ export const IMPORTERS: LegacyImporter[] = [
     },
   },
   {
+    id: 'fixed-assets', label: 'Activo fijo', dependsOn: ['contac', 'parties'], modules: ['AFIJO64'],
+    run(db, opts) {
+      try {
+        const report = importFixedAssets(db, { sourceRoot: opts.root, siglas: opts.siglas, replace: opts.replace, userId: opts.userId, now: opts.now })
+        const { categories, locations, custodians, assets, runs, lines } = report.counts
+        const counts: Record<string, number> = {
+          fa_categories: categories, fa_locations: locations, fa_custodians: custodians, fa_assets: assets,
+          fa_depreciation_runs: runs, fa_depreciation_lines: lines, partidas_enlazadas: report.reattributed?.updated ?? 0,
+        }
+        return {
+          counts,
+          findings: fixedAssetsFindings(report),
+        }
+      } catch (err) {
+        const f = refused(err, 'fixed-assets:ya_importado')
+        if (f) return { counts: {}, findings: [f] }
+        throw err
+      }
+    },
+  },
+  {
     // Accounts and suppliers come from the two before it.
     id: 'inventory', label: 'Inventario', dependsOn: ['contac', 'parties'], modules: ['INV64'],
     run(db, opts) {
@@ -79,6 +104,20 @@ export const IMPORTERS: LegacyImporter[] = [
             count: 1, samples: [err.message], recommendation: 'Resuelva lo que indica el mensaje y repita la prueba.',
           }],
         }
+      }
+    },
+  },
+  {
+    // Over the ledger's entries and the suppliers; its data is in CONTAC too.
+    id: 'banking', label: 'Bancos y Cuentas por pagar', dependsOn: ['contac', 'parties'], modules: ['BANCOC'],
+    run(db, opts) {
+      try {
+        const report = importBanking(db, { sourceRoot: opts.root, siglas: opts.siglas, replace: opts.replace, userId: opts.userId, now: opts.now })
+        return { counts: report.counts, findings: bankingFindings(report) }
+      } catch (err) {
+        const f = refused(err, 'banking:ya_importado')
+        if (f) return { counts: {}, findings: [f] }
+        throw err
       }
     },
   },

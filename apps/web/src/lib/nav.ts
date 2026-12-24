@@ -42,6 +42,55 @@ export const NAV: NavGroup[] = [
     links: [{ label: 'Clientes y proveedores', path: '/terceros', permission: 'pty.party.view' }],
   },
   {
+    title: 'Bancos',
+    moduleId: 'banking',
+    links: [
+      { label: 'Emisión de documentos', path: '/bancos/documentos', permission: 'bnk.document.view' },
+      { label: 'Conciliación bancaria', path: '/bancos/conciliacion', permission: 'bnk.reconciliation.view' },
+      { label: 'Movimientos sin documento', path: '/bancos/sin-documento', permission: 'bnk.report.view' },
+      { label: 'Cuentas bancarias', path: '/bancos/cuentas', permission: 'bnk.config.view' },
+      { label: 'Bancos', path: '/bancos/bancos', permission: 'bnk.config.view' },
+      { label: 'Tipos de movimiento bancario', path: '/bancos/tipos-movimiento', permission: 'bnk.config.view' },
+      { label: 'Cierre de mes', path: '/bancos/cierre', permission: 'bnk.period.view' },
+      { label: 'Configuración', path: '/bancos/configuracion', permission: 'bnk.config.view' },
+    ],
+  },
+  {
+    title: 'Reportes de bancos',
+    moduleId: 'banking',
+    links: [
+      { label: 'Saldos en bancos', path: '/bancos/reportes/saldos', permission: 'bnk.report.view' },
+      { label: 'Libro auxiliar', path: '/bancos/reportes/libro-auxiliar', permission: 'bnk.report.view' },
+      { label: 'Disponibilidad', path: '/bancos/reportes/disponibilidad', permission: 'bnk.report.view' },
+      { label: 'Cheques emitidos', path: '/bancos/reportes/cheques', permission: 'bnk.document.view' },
+      { label: 'Flujo de efectivo', path: '/bancos/reportes/flujo', permission: 'bnk.report.view' },
+    ],
+  },
+  {
+    title: 'Cuentas por pagar',
+    moduleId: 'accounts-payable',
+    links: [
+      { label: 'Comprobantes de compra', path: '/cuentas-por-pagar/documentos', permission: 'ap.document.view' },
+      { label: 'Generar provisión', path: '/cuentas-por-pagar/provision', permission: 'ap.document.view' },
+      { label: 'Quedan', path: '/cuentas-por-pagar/quedan', permission: 'ap.document.view' },
+      { label: 'Abonos sin Bancos', path: '/cuentas-por-pagar/abonos', permission: 'ap.payment.create' },
+      { label: 'Condiciones de proveedores', path: '/cuentas-por-pagar/proveedores', permission: 'ap.document.view' },
+      { label: 'Tipos de comprobante', path: '/cuentas-por-pagar/tipos-comprobante', permission: 'ap.config.view' },
+      { label: 'Cierre de mes', path: '/cuentas-por-pagar/cierre', permission: 'ap.period.view' },
+      { label: 'Configuración', path: '/cuentas-por-pagar/configuracion', permission: 'ap.config.view' },
+    ],
+  },
+  {
+    title: 'Reportes de cuentas por pagar',
+    moduleId: 'accounts-payable',
+    links: [
+      { label: 'Antigüedad de saldos', path: '/cuentas-por-pagar/reportes/antiguedad', permission: 'ap.report.view' },
+      { label: 'Estado de cuenta', path: '/cuentas-por-pagar/reportes/estado-cuenta', permission: 'ap.report.view' },
+      { label: 'Programación de pagos', path: '/cuentas-por-pagar/reportes/programacion', permission: 'ap.report.view' },
+      { label: 'Comparar con contabilidad', path: '/cuentas-por-pagar/reportes/saldos-contables', permission: 'ap.report.view' },
+    ],
+  },
+  {
     title: 'Inventario',
     moduleId: 'inventory',
     links: [
@@ -111,6 +160,28 @@ export const NAV: NavGroup[] = [
       { label: 'Antigüedad de saldos', path: '/cobros/reportes/antiguedad', permission: 'ar.report.view' },
       { label: 'Vencidos y por vencer', path: '/cobros/reportes/vencimientos', permission: 'ar.report.view' },
       { label: 'Cobros en efectivo', path: '/cobros/reportes/efectivo', permission: 'ar.report.view' },
+    ],
+  },
+  {
+    title: 'Activo fijo',
+    moduleId: 'fixed-assets',
+    links: [
+      { label: 'Activos', path: '/activo-fijo/activos', permission: 'fa.asset.view' },
+      { label: 'Depreciación mensual', path: '/activo-fijo/depreciacion', permission: 'fa.run.view' },
+      { label: 'Clasificaciones', path: '/activo-fijo/clasificaciones', permission: 'fa.config.view' },
+      { label: 'Áreas o ubicaciones', path: '/activo-fijo/areas', permission: 'fa.config.view' },
+      { label: 'Responsables', path: '/activo-fijo/responsables', permission: 'fa.config.view' },
+      { label: 'Configuración', path: '/activo-fijo/configuracion', permission: 'fa.config.view' },
+    ],
+  },
+  {
+    title: 'Reportes de activo fijo',
+    moduleId: 'fixed-assets',
+    links: [
+      { label: 'Listado de activos', path: '/activo-fijo/reportes/listado', permission: 'fa.report.view' },
+      { label: 'Cuadro de activo fijo', path: '/activo-fijo/reportes/cuadro', permission: 'fa.report.view' },
+      { label: 'Depreciaciones', path: '/activo-fijo/reportes/depreciaciones', permission: 'fa.report.view' },
+      { label: 'Conciliación con contabilidad', path: '/activo-fijo/reportes/conciliacion', permission: 'fa.report.view' },
     ],
   },
   {
