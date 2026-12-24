@@ -71,6 +71,13 @@
       "when": 1798124734587,
       "tag": "0009_core_files",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798125333511,
+      "tag": "0010_must_change_password",
+      "breakpoints": true
     }
   ]
 }
