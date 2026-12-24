@@ -39,8 +39,7 @@ export const activoFijoHelp: ScreenHelp[] = [
       },
       {
         title: 'Retirar un activo',
-        steps: ['Abra el activo y presione **Retirar**.', 'Escriba la fecha y el motivo.'],
-        note: 'El retiro no hace partida contable. La de la baja o la venta se elabora a mano en Contabilidad.',
+        steps: ['Abra el activo y presione **Retirar**.', 'Escriba la fecha y el motivo.'], note: 'El retiro no hace partida contable. La de la baja o la venta se elabora a mano en Contabilidad.',
       },
     ],
     fields: {
@@ -122,9 +121,7 @@ export const activoFijoHelp: ScreenHelp[] = [
   {
     path: '/activo-fijo/clasificaciones',
     summary: 'Los tipos de bienes de la empresa, con las cuentas y los años de vida útil que se proponen al agregar un activo.',
-    tasks: [
-      { title: 'Agregar una clasificación', steps: ['Presione **Agregar** (`F2`).', 'Escriba el código, el nombre, los años y las cuentas.', 'Grabe con `F10`.'] },
-    ],
+    tasks: [{ title: 'Agregar una clasificación', steps: ['Presione **Agregar** (`F2`).', 'Escriba el código, el nombre, los años y las cuentas.', 'Grabe con `F10`.'] }],
     fields: {
       'Vida útil sugerida (años)': 'Se copia al activo nuevo. Se puede cambiar en cada activo.',
       'Cuenta del activo': 'Se propone en los activos nuevos de esta clasificación.',
@@ -196,9 +193,7 @@ export const activoFijoHelp: ScreenHelp[] = [
     summary: 'Compara, cuenta por cuenta, lo que dice Activo fijo con el saldo de Contabilidad a una fecha.',
     fields: { Al: 'Fecha de la comparación. Lo normal es el último día de un mes ya depreciado.' },
     columns: { Diferencia: 'Activo fijo menos Contabilidad. Debe ser cero; si no, sale resaltada.' },
-    questions: [
-      { q: 'Hay una diferencia. ¿Dónde busco?', a: 'En partidas hechas a mano en esa cuenta, compras de activos que no se agregaron aquí y retiros o ventas sin su partida contable.' },
-    ],
+    questions: [{ q: 'Hay una diferencia. ¿Dónde busco?', a: 'En partidas hechas a mano, compras que no se agregaron aquí y retiros o ventas sin su partida contable.' }],
     related: ['/activo-fijo/reportes/cuadro', '/contabilidad/reportes/mayor'],
   },
 ]

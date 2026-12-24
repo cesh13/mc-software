@@ -84,3 +84,8 @@ test('repeating needs replace, gives the same result, and is refused after nativ
     s.done()
   }
 })
+
+test('without the module installed the import says what to do', async () => {
+  const t = await createTestApp({ modules: ['chart-of-accounts', 'general-ledger', 'parties'] })
+  assert.throws(() => importFixedAssets(t.sqlite as unknown as SqlHandle, { sourceRoot: tmpdir() }), /Active el módulo Activo fijo/)
+})

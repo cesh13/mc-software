@@ -40,6 +40,8 @@ function wipeImported(ctx: FaCtx, siglas: string): { assets: number; runs: numbe
 // Imports AFIJO64 (assets, catalogs and monthly depreciation) after CONTAC, in one
 // transaction, and hands the matching entries over to this module. The API must be stopped.
 export function importFixedAssets(db: SqlHandle, options: FixedAssetsImportOptions): FixedAssetsImportReport {
+  const installed = db.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = 'fa_assets'").get()
+  if (!installed) throw new Error('Active el módulo Activo fijo y reinicie el servicio antes de importar.')
   const report = newFixedAssetsReport()
   const src = loadFixedAssets(path.resolve(options.sourceRoot), report)
   db.transaction(() => {
