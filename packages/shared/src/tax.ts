@@ -257,3 +257,18 @@ export type TaxEntry = {
   createdAt: string
   updatedAt: string
 }
+
+export const taxListQuery = z.object({
+  book: z.enum(TAX_BOOKS), period: z.string().refine(isPeriod, 'Período inválido (AAAA-MM).'),
+  q: z.string().trim().optional(), voided: z.stringbool().default(false),
+})
+
+export const taxClassifyInput = z.object({
+  ids: z.array(z.string()).min(1, 'Elija al menos un documento.').max(2000),
+  operationType: codeIn({ ...PURCHASE_OPERATION_TYPES, ...SALE_OPERATION_TYPES }, 'Tipo de operación').optional(),
+  costClass: codeIn(COST_CLASSES, 'Clasificación').optional(),
+  sector: codeIn(COST_SECTORS, 'Sector').optional(),
+  costType: codeIn(COST_TYPES, 'Tipo de costo o gasto').optional(),
+  incomeType: codeIn(INCOME_TYPES, 'Tipo de ingreso').optional(),
+  incomeCode: z.string().regex(/^\d{2}$/, 'El código de ingreso lleva dos dígitos.').nullable().optional(),
+})
