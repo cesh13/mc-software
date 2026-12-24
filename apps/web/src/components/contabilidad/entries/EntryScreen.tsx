@@ -7,6 +7,7 @@ import { useEmpresa } from '@/lib/empresa'
 import { Button } from '@/components/ui/button'
 import { Alert, Loading, PageHeader } from '@/components/ui/feedback'
 import { MonthPicker } from '@/components/ui/month-picker'
+import { Attachments } from '@/components/ui/attachments'
 import { ActionToolbar } from '@/components/ui/toolbar'
 import { EntryDialogs, type OpenDialog } from './EntryDialogs'
 import { EntryEditArea, EntryViewArea } from './EntryEditArea'
@@ -121,7 +122,14 @@ function Body({ s, onGridBusy, canWrite }: { s: ReturnType<typeof useEntryScreen
   if (s.editing) {
     return <EntryEditArea editor={s.editor} entry={entry} period={period} types={types} onGridBusy={onGridBusy} />
   }
-  if (entry) return <EntryViewArea entry={entry} types={types} period={period} />
+  if (entry) {
+    return (
+      <div className="flex flex-col gap-4">
+        <EntryViewArea entry={entry} types={types} period={period} />
+        <Attachments key={entry.id} entity="gl.entry" entityId={entry.id} canEdit={s.perm.update} />
+      </div>
+    )
+  }
   if (route.entryQuery.error) return <Alert>{errorMessage(route.entryQuery.error)}</Alert>
   if (route.listError) return <Alert>{errorMessage(route.listError)}</Alert>
   if (route.resolving || route.entryQuery.isLoading) return <Loading />

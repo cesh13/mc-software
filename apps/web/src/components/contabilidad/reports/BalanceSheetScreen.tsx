@@ -11,7 +11,8 @@ import { ReportFrame, totalRowClass } from './ReportFrame'
 import { LevelSelect, usePeriodParam } from './params'
 import { StatementLine, StatementTable, StatementTotal } from './StatementTable'
 import { useReport } from './api'
-import { BalanceSheetPrint } from './BalanceSheetPrint'
+import { balanceSheetDoc } from './export-docs'
+import { BalanceSheetPrint, useSignatures } from './BalanceSheetPrint'
 
 export function BalanceSheetScreen() {
   const [period, setPeriod] = usePeriodParam()
@@ -19,12 +20,14 @@ export function BalanceSheetScreen() {
   const [level, setLevel] = useState<number | null>(3)
   const [saldos, setSaldos] = useState<BalanceSheetMode>('acumulado')
   const { data, isLoading, error } = useReport<BalanceSheet>('reports/balance-sheet', { period, saldos })
+  const signatures = useSignatures()
   const range = saldos === 'mensual' ? `Movimiento de ${periodLabel(period)}` : `Al cierre de ${periodLabel(period)}`
 
   return (
     <ReportFrame
       title="Balance general"
       range={range}
+      exportDoc={data ? () => balanceSheetDoc(data, 'Balance general', range, level, signatures.data) : null}
       loading={isLoading}
       error={error}
       printHeader={false}

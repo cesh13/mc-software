@@ -7,14 +7,16 @@ import { useEmpresa } from '@/lib/empresa'
 import { Button } from '@/components/ui/button'
 import { Alert, PageHeader } from '@/components/ui/feedback'
 import { Field, Select } from '@/components/ui/form'
+import { Table, Td, Th } from '@/components/ui/table'
 import { DateInput, dmyToIso } from '@/components/ui/date-input'
 import { todayIso } from './format'
 import { INV_API, useCatalog, useInvMutation } from './use-inventory'
 
 type Kind = 'items' | 'opening'
-const COLUMNS: Record<Kind, string> = {
-  items: 'Código · Descripción · Grupo · Unidad · Lotes (S/N) · Servicio (S/N)',
-  opening: 'Código · Bodega · Cantidad · Costo unitario · Lote · Vence (dd/mm/aaaa)',
+// Expected columns, with an example of each.
+const COLUMNS: Record<Kind, [string, string][]> = {
+  items: [['Código', 'A-001'], ['Descripción', 'Resma de papel carta'], ['Grupo', 'PAP'], ['Unidad', 'RESMA'], ['Lotes (S/N)', 'N'], ['Servicio (S/N)', 'N']],
+  opening: [['Código', 'A-001'], ['Bodega', 'B1'], ['Cantidad', '25'], ['Costo unitario', '3.75'], ['Lote', ''], ['Vence (dd/mm/aaaa)', '']],
 }
 
 const yes = (v?: string) => /^(s|si|sí|x|1|true)$/i.test((v ?? '').trim())
@@ -65,7 +67,14 @@ export function ImportScreen() {
           </>
         )}
       </div>
-      <Field label={`Pegue las filas desde Excel (sin encabezado): ${COLUMNS[kind]}`}>
+      <div className="mb-3">
+        <p className="mb-1 text-sm text-gray-700">Ordene así las columnas en Excel:</p>
+        <Table aria-label="Columnas esperadas" className="text-xs">
+          <thead><tr>{COLUMNS[kind].map(([name]) => <Th key={name}>{name}</Th>)}</tr></thead>
+          <tbody><tr>{COLUMNS[kind].map(([name, example]) => <Td key={name} className="text-gray-500">{example || '(opcional)'}</Td>)}</tr></tbody>
+        </Table>
+      </div>
+      <Field label="Pegue aquí las filas, sin los encabezados">
         <textarea value={text} onChange={(e) => { setText(e.target.value); setResult(null) }} rows={14} spellCheck={false}
           className="w-full rounded-md border border-gray-300 p-2 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
       </Field>

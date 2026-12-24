@@ -13,6 +13,8 @@ export type Ctx = {
   entryTypes: Map<string, string>
   costCenters: Map<string, string>
   budgetGroups: Map<string, string>
+  // Ids the accounts had before a replace: other modules point to them.
+  previousAccounts: Map<string, string>
 }
 
 export const newId = (): string => randomUUID()
@@ -35,7 +37,7 @@ function count(ctx: Ctx, table: string): void {
 export function ensureAccount(ctx: Ctx, code: string): string {
   const known = ctx.accounts.get(code)
   if (known) return known
-  const id = newId()
+  const id = ctx.previousAccounts.get(code) ?? newId()
   const type = accountTypeOf(Number(code[0])) ?? 'activo'
   ctx.db
     .prepare(

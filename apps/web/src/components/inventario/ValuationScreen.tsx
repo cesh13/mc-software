@@ -7,6 +7,7 @@ import { DateInput } from '@/components/ui/date-input'
 import { Field, Select } from '@/components/ui/form'
 import { MoneyTd, Table, Td, Th } from '@/components/ui/table'
 import { formatCost, formatQty, todayIso } from './format'
+import { valuationDoc } from './export-docs'
 import { ReportShell } from './ReportShell'
 import { useCatalog, useReport } from './use-inventory'
 
@@ -24,6 +25,7 @@ export function ValuationScreen() {
     <ReportShell
       title="Valorización de inventario" subtitle={`Al ${formatDate(at)}`} loading={report.isLoading} error={report.error}
       empty={!!v && !v.rows.length && !v.byAccount.length}
+      exportDoc={v ? () => valuationDoc(v, 'Valorización de inventario', `Al ${formatDate(at)}`, !groupId) : null}
       filters={
         <>
           <Field label="Al"><DateInput value={at} onChange={setAt} /></Field>

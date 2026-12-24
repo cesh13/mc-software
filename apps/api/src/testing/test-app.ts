@@ -2,6 +2,8 @@ import Database from 'better-sqlite3-multiple-ciphers'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { Hono } from 'hono'
+import { mkdtempSync, rmSync } from 'fs'
+import { tmpdir } from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { nowIso, type CurrentUser, type Db } from '@accounting/shared/server'
@@ -14,6 +16,8 @@ import { EMPRESA_HEADER, handleError, type PlatformDeps } from '../middleware/mo
 import { createEmpresasRoute } from '../routes/empresas.js'
 import { createEmpresaProfileRoute } from '../routes/empresa-profile.js'
 import { createAuditRoute } from '../routes/audit.js'
+import { createExportsRoute } from '../routes/exports.js'
+import { createFilesRoute } from '../routes/files.js'
 import { createMigrationRoute } from '../routes/migration.js'
 import { createPermissionsRoute } from '../routes/permissions.js'
 import { createEmpresaSettingsRoute } from '../routes/empresa-settings.js'
@@ -22,6 +26,13 @@ import type { ModuleManifest } from '@accounting/shared'
 import { createUsersRoute, type CreateAccount } from '../routes/users.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
+// Files written by tests never land in the repository.
+if (!process.env.ACCOUNTING_DATA_DIR) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'mc-test-'))
+  process.env.ACCOUNTING_DATA_DIR = dir
+  process.on('exit', () => rmSync(dir, { recursive: true, force: true }))
+}
+
 const repoRoot = path.resolve(here, '..', '..', '..', '..')
 
 export type TestRequest = {
@@ -80,6 +91,8 @@ export async function createTestApp(opts: {
   app.route('/api/empresas', createEmpresasRoute(deps))
   app.route('/api/empresa-profile', createEmpresaProfileRoute(deps))
   app.route('/api/audit', createAuditRoute(deps))
+  app.route('/api/exports', createExportsRoute(deps))
+  app.route('/api/files', createFilesRoute(deps))
   app.route('/api/users', createUsersRoute(deps, { createAccount: opts.createAccount }))
   app.route('/api/permissions', createPermissionsRoute(deps))
   app.route('/api/migration', createMigrationRoute(deps))

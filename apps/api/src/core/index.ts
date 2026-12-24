@@ -4,6 +4,8 @@ import type { ServiceFactory } from '@accounting/shared/server'
 import { CORE_PROVIDER, type ServiceDirectory } from '../lib/services.js'
 import { empresaProfileService } from './empresa-profile.js'
 import { secretsService } from './secrets.js'
+import { exportsService } from './exports.js'
+import { filesService } from './files.js'
 import { periodsService } from './periods.js'
 import { sequencesService } from './sequences.js'
 import { settingsService } from './settings.js'
@@ -26,4 +28,6 @@ export function registerCoreServices(directory: ServiceDirectory): void {
   directory.register('sequences', CORE_PROVIDER, sequencesService as ServiceFactory)
   directory.register('empresaProfile', CORE_PROVIDER, empresaProfileService as ServiceFactory)
   directory.register('secrets', CORE_PROVIDER, secretsService as ServiceFactory)
+  directory.register('exports', CORE_PROVIDER, exportsService as ServiceFactory)
+  directory.register('files', CORE_PROVIDER, filesService as ServiceFactory)
 }

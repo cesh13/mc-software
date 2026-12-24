@@ -45,10 +45,11 @@ export const MODULES: ModuleSpec[] = [
     id: 'INV64', label: 'Inventario y facturación', folders: ['INV64'], dataDirs: ['DBF', ''],
     tables: [
       { name: 'ARTICULO', required: true }, { name: 'MOVIMIEN', required: true }, { name: 'DATAMOV' },
+      { name: 'BODEGAS' }, { name: 'TABLA' }, { name: 'CONCEPTO' }, { name: 'CIERRE' }, { name: 'MESES' }, { name: 'BODMES' }, { name: 'SALDOLO' },
       { name: 'CORFACT' }, { name: 'FACT' }, { name: 'FELECTRO' }, { name: 'FANULAR' },
     ],
     probe: { table: 'MOVIMIEN' },
-    importer: null,
+    importer: 'inventory',
   },
   {
     id: 'IVA64', label: 'IVA', folders: ['IVA64'], dataDirs: ['dbf', ''],

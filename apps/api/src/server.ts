@@ -15,6 +15,8 @@ import { getDb } from './db/client.js'
 import { createEmpresasRoute } from './routes/empresas.js'
 import { createEmpresaProfileRoute } from './routes/empresa-profile.js'
 import { createAuditRoute } from './routes/audit.js'
+import { createExportsRoute } from './routes/exports.js'
+import { createFilesRoute } from './routes/files.js'
 import type { Db } from '@accounting/shared/server'
 import { getSettings } from './lib/settings.js'
 import setup from './routes/setup.js'
@@ -62,6 +64,8 @@ export async function start(opts: { manifests?: ModuleManifest[] } = {}) {
   app.route('/api/empresas', createEmpresasRoute(deps))
   app.route('/api/empresa-profile', createEmpresaProfileRoute(deps))
   app.route('/api/audit', createAuditRoute(deps))
+  app.route('/api/exports', createExportsRoute(deps))
+  app.route('/api/files', createFilesRoute(deps))
 
   // Better Auth handles /api/auth/* itself
   app.on(['GET', 'POST'], '/api/auth/*', (c) => getAuth().handler(c.req.raw))
