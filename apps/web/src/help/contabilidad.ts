@@ -61,11 +61,6 @@ const pantallas: ScreenHelp[] = [
         note: 'El número debe estar libre en ese mes y tipo. Los de partidas anuladas no se vuelven a usar. El cambio queda en la bitácora.',
       },
       {
-        title: 'Adjuntar el comprobante a una partida',
-        steps: ['Abra la partida ya grabada.', 'Al pie, en **Adjuntos**, presione **Adjuntar archivo** y elija uno o varios archivos.', 'Para verlo después, haga clic en su nombre: se descarga.'],
-        note: 'Acepta PDF, imágenes, Excel, Word y otros, de hasta 15 MB cada uno.',
-      },
-      {
         title: 'Imprimir una partida',
         steps: [
           'Abra la partida y presione **Imprimir** (`F9`). Se abre una vista previa.',

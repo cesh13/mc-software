@@ -27,16 +27,22 @@
    "text": "El mes en el que se registran las partidas y los movimientos."
   },
   {
-   "x": 76.6,
+   "x": 73.3,
    "y": 3.4,
    "title": "Ayuda",
    "text": "Explica la pantalla que está viendo."
   },
   {
-   "x": 86.6,
+   "x": 83.3,
    "y": 3.4,
    "title": "Su usuario",
    "text": "Su nombre y su rol. Todo lo que haga queda registrado con este nombre."
+  },
+  {
+   "x": 93.5,
+   "y": 3.4,
+   "title": "Su contraseña",
+   "text": "Aquí la cambia cuando quiera."
   },
   {
    "x": 96.8,

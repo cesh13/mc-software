@@ -60,6 +60,7 @@ export const MARKS: Record<string, [selector: string, title: string, text: strin
     ['header >> text=Mes de trabajo', 'Mes de trabajo', 'El mes en el que se registran las partidas y los movimientos.'],
     ['header >> text=Ayuda (F1)', 'Ayuda', 'Explica la pantalla que está viendo.'],
     ['header >> text=Ana Ejemplo', 'Su usuario', 'Su nombre y su rol. Todo lo que haga queda registrado con este nombre.'],
+    ['[aria-label="Cambiar mi contraseña"]', 'Su contraseña', 'Aquí la cambia cuando quiera.'],
     ['[aria-label="Cerrar sesión"]', 'Cerrar sesión', 'Úselo al terminar, sobre todo si comparte la computadora.'],
   ],
   'contabilidad-partidas': [
