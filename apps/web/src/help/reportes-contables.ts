@@ -2,7 +2,8 @@ import type { ScreenHelp } from './types'
 
 const NIVEL = 'Hasta qué nivel del catálogo se muestra. Con 1 o 2 obtiene un resumen; con **Todos** llega a las cuentas de detalle.'
 const CENTRO = 'Muestra solo los movimientos de ese centro de costo.'
-const IMPRIMIR = 'Abre una vista previa. Desde ahí se manda a la impresora o se guarda como PDF.'
+const IMPRIMIR = 'Abre una vista previa. Desde ahí se manda a la impresora.'
+const EXPORTAR = 'Descarga lo que está en pantalla. En Excel los montos quedan como números, listos para sumar.'
 const APLICADAS = 'Solo cuentan las partidas aplicadas. Los borradores y las anuladas no suman.'
 
 export const reportesContablesHelp: ScreenHelp[] = [
@@ -24,7 +25,7 @@ export const reportesContablesHelp: ScreenHelp[] = [
       'Saldo anterior': 'Saldo al terminar el mes anterior.',
       Saldo: 'Saldo al terminar el mes elegido. En rojo cuando es contrario a lo normal para ese tipo de cuenta.',
     },
-    buttons: { Imprimir: IMPRIMIR },
+    buttons: { Imprimir: IMPRIMIR, 'PDF y Excel': EXPORTAR },
     tips: [APLICADAS, 'Si los cargos y abonos del mes no coinciden, aparece un aviso con un enlace a las partidas descuadradas.'],
     related: ['/contabilidad/reportes/mayor', '/contabilidad/reportes/descuadradas'],
   },
@@ -43,7 +44,7 @@ export const reportesContablesHelp: ScreenHelp[] = [
       Hasta: 'Último día del reporte.',
       'Centro de costo': CENTRO,
     },
-    buttons: { Imprimir: IMPRIMIR },
+    buttons: { Imprimir: IMPRIMIR, 'PDF y Excel': EXPORTAR },
     tips: [APLICADAS],
     related: ['/contabilidad/reportes/balance-comprobacion', '/contabilidad/partidas'],
   },
@@ -51,7 +52,7 @@ export const reportesContablesHelp: ScreenHelp[] = [
     path: '/contabilidad/reportes/diario',
     summary: 'Lista todas las partidas aplicadas del mes con sus líneas, una tras otra, y el total del mes.',
     tasks: [{ title: 'Imprimir el diario del mes', steps: ['Elija el mes.', 'Presione **Imprimir** y revise la vista previa.', 'Presione `F9` para imprimir.'] }],
-    buttons: { Imprimir: IMPRIMIR },
+    buttons: { Imprimir: IMPRIMIR, 'PDF y Excel': EXPORTAR },
     tips: [APLICADAS],
     related: ['/contabilidad/partidas'],
   },
@@ -73,7 +74,7 @@ export const reportesContablesHelp: ScreenHelp[] = [
       Saldos: '**Acumulados** muestra el saldo al final del mes. **Mensuales** muestra solo lo que se movió en ese mes.',
       'Hasta nivel': NIVEL,
     },
-    buttons: { Imprimir: IMPRIMIR },
+    buttons: { Imprimir: IMPRIMIR, 'PDF y Excel': EXPORTAR },
     tips: [
       APLICADAS,
       'Mientras no se haga el cierre anual, la utilidad del año aparece como **Resultado del ejercicio** para que el balance cuadre.',
@@ -86,7 +87,7 @@ export const reportesContablesHelp: ScreenHelp[] = [
     summary: 'Muestra los ingresos, los gastos y la utilidad o pérdida entre dos meses. Al abrirlo va desde el inicio del ejercicio hasta el mes de trabajo.',
     tasks: [{ title: 'Ver el resultado de un solo mes', steps: ['Ponga el mismo mes en **Desde** y en **Hasta**.'] }],
     fields: { 'Hasta nivel': NIVEL },
-    buttons: { Imprimir: IMPRIMIR },
+    buttons: { Imprimir: IMPRIMIR, 'PDF y Excel': EXPORTAR },
     tips: [APLICADAS, 'La partida del cierre anual no se incluye, para que el año cerrado siga mostrando sus ingresos y gastos.'],
     related: ['/contabilidad/reportes/balance-general'],
   },
