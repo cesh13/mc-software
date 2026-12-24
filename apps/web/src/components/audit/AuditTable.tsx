@@ -17,7 +17,9 @@ function pretty(detail: string): string {
   }
 }
 
-export function AuditTable({ rows, siglasOf }: { rows: AuditRow[]; siglasOf: (id: string | null) => string }) {
+export function AuditTable({ rows, siglasOf, moduleName }: {
+  rows: AuditRow[]; siglasOf: (id: string | null) => string; moduleName: (id: string) => string
+}) {
   const [open, setOpen] = useState<string | null>(null)
   return (
     <Table>
@@ -32,7 +34,7 @@ export function AuditTable({ rows, siglasOf }: { rows: AuditRow[]; siglasOf: (id
             <Td className="whitespace-nowrap">{stamp(r.at)}</Td>
             <Td>{r.userName ?? r.userId}</Td>
             <Td>{siglasOf(r.empresaId)}</Td>
-            <Td>{r.module}</Td>
+            <Td>{moduleName(r.module)}</Td>
             <Td>{r.action}</Td>
             <Td>{r.entity ?? ''}{r.entityId ? <span className="block text-xs text-gray-400">{r.entityId}</span> : null}</Td>
             <Td className="max-w-md">

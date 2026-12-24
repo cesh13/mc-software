@@ -10,7 +10,7 @@ import { Alert, Loading, PageHeader } from '@/components/ui/feedback'
 import { useUsers } from '@/components/admin/use-users'
 import { AuditFilters } from './AuditFilters'
 import { AuditTable } from './AuditTable'
-import { EMPTY_FILTERS, PAGE_SIZE, downloadAuditCsv, useAudit, type AuditFilterState } from './use-audit'
+import { EMPTY_FILTERS, PAGE_SIZE, downloadAuditCsv, useAudit, useModuleNames, type AuditFilterState } from './use-audit'
 
 // Bitácora: who did what, in which empresa and when.
 export function AuditScreen() {
@@ -27,6 +27,8 @@ export function AuditScreen() {
   const audit = useAudit(filters, page, empresa.id)
 
   const siglas = useMemo(() => new Map((empresas.data ?? []).map((e) => [e.id, e.siglas])), [empresas.data])
+  const modules = useModuleNames()
+  const moduleName = (id: string) => modules.find((m) => m.id === id)?.name ?? id
   const siglasOf = (id: string | null) => (id ? siglas.get(id) ?? id : '')
 
   if (!me || loading) return <Loading />
@@ -60,6 +62,7 @@ export function AuditScreen() {
         exporting={exporting}
         isOwner={me.role === 'owner'}
         empresas={empresas.data ?? []}
+        modules={modules}
         users={(users.data ?? []).map((u) => ({ id: u.id, name: u.name }))}
       />
       {exportError && <Alert>{exportError}</Alert>}
@@ -68,7 +71,7 @@ export function AuditScreen() {
       {audit.data && audit.data.rows.length === 0 && (
         <p className="py-6 text-sm text-gray-500">No hay registros con esos filtros.</p>
       )}
-      {!!audit.data?.rows.length && <AuditTable rows={audit.data.rows} siglasOf={siglasOf} />}
+      {!!audit.data?.rows.length && <AuditTable rows={audit.data.rows} siglasOf={siglasOf} moduleName={moduleName} />}
       <div className="mt-3 flex items-center gap-3 text-sm text-gray-600 print:hidden">
         <Button size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Anterior</Button>
         <span>Página {page + 1} de {pages} — {total} registros</span>

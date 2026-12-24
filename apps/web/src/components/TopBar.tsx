@@ -9,6 +9,7 @@ import { selectEmpresa, useEmpresa } from '@/lib/empresa'
 import { useCurrentUser } from '@/lib/session'
 import { useWorkPeriod } from '@/lib/work-period'
 import { ChangePasswordButton } from './account/ChangePasswordButton'
+import { HelpMenu } from './help/HelpPanel'
 import { Select } from './ui/form'
 
 // Empresa, working month and user — always visible, like the legacy status bar.
@@ -47,11 +48,12 @@ export default function TopBar() {
         ) : (
           <span className="text-sm font-semibold text-gray-900">{empresa.name}</span>
         )}
-        <span className="rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+        <span className="whitespace-nowrap rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
           Mes de trabajo: {periodLabel(period)}
         </span>
       </div>
       <div className="flex items-center gap-3 text-sm text-gray-600">
+        <HelpMenu />
         {user && (
           <span>
             {user.name}
