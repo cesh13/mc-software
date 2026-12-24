@@ -216,5 +216,17 @@
  "cuentas-por-pagar-reportes-estado-cuenta": [],
  "cuentas-por-pagar-reportes-programacion": [],
  "cuentas-por-pagar-reportes-saldos-contables": [],
- "cuentas-por-pagar-documentos-nuevo": []
+ "cuentas-por-pagar-documentos-nuevo": [],
+ "activo-fijo-activos": [],
+ "activo-fijo-depreciacion": [],
+ "activo-fijo-clasificaciones": [],
+ "activo-fijo-areas": [],
+ "activo-fijo-responsables": [],
+ "activo-fijo-configuracion": [],
+ "activo-fijo-reportes-listado": [],
+ "activo-fijo-reportes-cuadro": [],
+ "activo-fijo-reportes-depreciaciones": [],
+ "activo-fijo-reportes-conciliacion": [],
+ "activo-fijo-activos-ficha": [],
+ "activo-fijo-depreciacion-nueva": []
 }

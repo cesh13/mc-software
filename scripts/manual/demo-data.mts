@@ -1,7 +1,9 @@
 // Fills an empty server with made-up data, through the same API the screens use.
 import { seedBancos } from './demo-bancos.mts'
+import { seedFixedAssets } from './demo-fixed-assets.mts'
 
 export const DEMO_USER = { name: 'Ana Ejemplo', email: 'ana@ejemplo.com', password: 'demostracion' }
+export const DEMO_MODULES = ['inventory', 'banking', 'accounts-payable', 'fixed-assets']
 
 export async function seed(base: string): Promise<string> {
   let cookie = ''
@@ -23,7 +25,7 @@ export async function seed(base: string): Promise<string> {
   await api('/api/auth/sign-in/email', { email: DEMO_USER.email, password: DEMO_USER.password })
   empresa = (await api('/api/empresas', { name: 'Comercial El Ejemplo, S.A. de C.V.', siglas: 'EJEMPLO' })).id
   await api('/api/empresas', { name: 'Servicios de Muestra, S.A. de C.V.', siglas: 'MUESTRA' })
-  for (const id of ['inventory', 'banking', 'accounts-payable']) await api(`/api/empresa-modules/${empresa}/${id}`, { enabled: true }, 'PUT')
+  for (const id of DEMO_MODULES) await api(`/api/empresa-modules/${empresa}/${id}`, { enabled: true }, 'PUT')
 
   for (const [name, email, role] of [['Beto Muestra', 'beto@ejemplo.com', 'supervisor'], ['Carla Prueba', 'carla@ejemplo.com', 'digitador_consulta'], ['Dino Inventado', 'dino@ejemplo.com', 'consulta']]) {
     await api('/api/users', { name, email, role, password: DEMO_USER.password, empresaIds: [empresa] })
@@ -149,5 +151,6 @@ export async function seed(base: string): Promise<string> {
   await doc('EC', '2026-12-14', [['A-001', '30', '4.05']], { partyId: supplier, reference: 'CCF 4588' })
   await api(`${INV}/counts`, { date: '2026-12-20', warehouseId: wh.B1, groupId: '', includeZero: false, notes: 'Conteo de fin de año' })
   await seedBancos(api, { acc, type, cc, suppliers: [supplier, supplier2], item, warehouse: wh.B1!, purchaseType: mt.EC! })
+  await seedFixedAssets(api, add, { acc, type, cc, supplier })
   return last.id
 }

@@ -7,6 +7,8 @@ los reportes `afrlista.frx`, `afrlist2.frx`, `aflicta.frx`, `afrlistd.frx`, `afd
 `ARCHIVOS.DBF`. Las cifras salen de una lectura de las tablas de `MCERP/AFIJO64/DBF` y `MCERP/AFIJO64/fuente`, y de la copia de `MCERP/CONTAC/dbf` (solo conteos y
 patrones; no se copió ningún dato de cliente: ni nombres, ni descripciones de activos, ni números de serie, ni montos).
 
+**Verificado contra el código el 2026-12-24 (MS-43)**; las correcciones ya están incorporadas.
+
 Convenciones: **[V]** verificado en el código; **[D]** verificado en los datos; **[I]** inferido.
 "Nueva plataforma:" marca dónde el sistema nuevo debe diferir a propósito.
 
@@ -56,18 +58,18 @@ Los mensajes de clasificación reutilizan el texto de centro de costo (copia y p
 | `CODIGOA` C10 | Código | Obligatorio; máscara de 10 caracteres; llave de `ACTIVO` | 143 únicos; forma `AAAAAA999` en 139 |
 | `DESCRIP` C50 | Nombre | Mayúsculas | siempre |
 | `ACTIVOD` N10 | Tipo de Activo | Combo "Activo Depreciable" (1) / "Activo No Depreciable" (2) | 129 con 1, 13 con 2, 1 con 0 |
-| `CCOSTO` C10 | Centro de Costo (área) | Existe en `CCOSTOa`; `*` abre la lista (`vercos`) | 143 válidos (7 distintos) |
-| `CODIGOC` C10 | Clasificación del Activo | Existe en `CLASIFI` | 143 válidos (23 distintos) |
+| `CCOSTO` C10 | Centro de Costo (área) | Existe en `CCOSTOa`; `*` abre la lista (`vercos`). **Solo se captura al agregar**; al modificar está bloqueado | 143 válidos (7 distintos) |
+| `CODIGOC` C10 | Clasificación del Activo | Existe en `CLASIFI`. **Solo se captura al agregar** | 143 válidos (23 distintos) |
 | `PROVEEDOR` C10 | Proveedor | Opcional; existe en `PROVEDOR` **de CONTAC**; `*` abre la lista | 128 llenos, 128 válidos |
 | `MODELO`, `SERIE` C40 | Modelo, Serie | Texto libre, sin validar duplicados | 66 y 50 llenos |
 | `FECHACOM` D | Fecha de Compra | Sin validación. **Es la fecha que decide desde cuándo se deprecia** (§4.2) | 2021 a 2023-10 |
 | `GARANTIA` C35 | Garantía | Texto libre | 3 llenos |
 | `VCOMPRA` N12.2 | Valor de la Compra | Al salir recalcula `VDEPRE = VCOMPRA - VRESIDUAL` y `CUOTADEP = VDEPRE / NCUOTAS` | > 0 en 143 |
 | `VRESIDUAL` N2 | Valor Residual | Idem. **Campo de 2 dígitos sin decimales** | 142 en cero, 1 desbordado (`**`) [D] |
-| `VDEPRE` N12.2 | Valor a Depreciar | Calculado: costo menos residual | 142 de 143 = costo − residual |
+| `VDEPRE` N12.2 | Valor a Depreciar | Costo menos residual. **Se puede teclear**; el siguiente paso por costo, residual, años o depre. mensual lo pisa | 142 de 143 = costo − residual |
 | `NANOS` N12.2 | No. de Años | Al salir: `NCUOTAS = NANOS × 12` y recalcula `VDEPRE`, `CUOTADEP` | 140 con 2 años, 1 con 3, 1 con 4, 1 con 8 |
 | `NCUOTAS` N12 | No. de Cuotas | Solo lectura (= años × 12) | 143 = años × 12 |
-| `CUOTADEP` N12.2 | Depre. Mensual | `VDEPRE / NCUOTAS`; al salir también fija `CUOTAANU = CUOTADEP × 12` y vuelve a calcular `CUOTADEP` (**lo que el usuario teclee se pisa**) | 142 de 143 coinciden con `(costo − residual)/cuotas` a 2 decimales |
+| `CUOTADEP` N12.2 | Depre. Mensual | `VDEPRE / NCUOTAS`; al salir también fija `CUOTAANU = CUOTADEP × 12` y vuelve a calcular `CUOTADEP` (**lo que el usuario teclee se pisa**). Al agregar, el costo va antes que los años: la primera división es entre cero cuotas | 143 de 143 = `VDEPRE / NCUOTAS` a 2 decimales |
 | `CUOTAANU` N12.2 | Depre Anual | Solo lectura (= mensual × 12) | 143 |
 | `PORCEN` N5.2 | Porcentaje | **Se teclea; ningún cálculo lo usa** | 132 de 143 = 100 / años; 9 en cero |
 | `CTAACTIVO`, `CTADEPRE`, `CTAGASTO`, `CTAPERAF` C14 | Cta. Contable del Activo / de Depreciación / del Gasto / Pérdida del Activo | Editables **solo si `CFG_CONTA`** (de `BANCOCFG.MEM`) es verdadero; validan contra `CATALOGO` de CONTAC (§3.2) | 143 llenos los tres primeros; `CTAPERAF` en 3 |
@@ -163,8 +165,8 @@ si no, si restante > 0   →  cuota = restante            (la última cuota abso
 si no                    →  cuota = 0                   (no genera línea)
 ```
 
-Así que **termina por saldo, no por conteo de cuotas ni por fecha**; si la cuota tiene redondeo (por ejemplo 100 / 36), la última cuota queda distinta. Nunca se llega a depreciar más de `VDEPRE` [V].
-En los datos ningún activo ha terminado (el menor plazo es de 24 meses y la primera corrida es 2022-01) [D], así que **la rama de la última cuota no se ha ejercido en producción**.
+Así que **termina por saldo, no por conteo de cuotas ni por fecha**; si la cuota tiene redondeo (por ejemplo 100 / 36), la última cuota queda distinta. La regla no deja pasar de `VDEPRE`, pero parte de un `VACUMULA` equivocado (§6), así que **en la práctica sí se pasa** [V][D].
+En la copia de AFIJO64 ningún activo ha terminado (el menor plazo es de 24 meses y la primera corrida es 2022-01) [D]. En las corridas que solo están en el libro sí, y con error: ver §6.2.
 El indicador `DEPRE` ("Activo Depreciado") **no se actualiza nunca**; un activo terminado simplemente deja de aparecer en las corridas [V][D].
 
 ### 4.4 Qué pasa con meses no corridos y con activos que no deberían depreciar
@@ -197,10 +199,10 @@ y fecha de la partida. Concepto general fijo: **"DEPRECIACION ACUMULADA DEL MES 
 | Control | Mensaje | Efecto |
 |---|---|---|
 | Año vacío | "Debe especificar el año a Consultar" | bloquea |
-| Ya hay líneas en `MOVDEPRE` para ese mes (cualquier activo) | "DEPRECIACION YA FUE GENERADA, NO PUEDE GENERARLA DE NUEVO" | bloquea (se revisa al elegir año/mes y de nuevo al "Proceder") |
+| Ya hay líneas en `MOVDEPRE` para ese mes (cualquier activo) | "DEPRECIACION YA FUE GENERADA, NO PUEDE GENERARLA DE NUEVO" | bloquea (se revisa al salir del **año** y de nuevo al "Proceder"; cambiar solo el mes no revisa) |
 | El tipo de partida no existe | "TIPO DE PARTIDA NO EXISTE" | bloquea |
-| El mes está cerrado en contabilidad (la primera partida del mes tiene `CERRADO`) | " MES CERRADO EN CONTABILIDAD..." | bloquea |
-| Ya existe una partida con ese mes, tipo y número | "Partida ya existe; Desea Eliminarla" (No/Si) | Si: **borra la partida y sus líneas** en CONTAC (sin importar quién la creó) y sigue; No: vuelve |
+| El mes está cerrado en contabilidad (la primera partida del mes tiene `CERRADO`) | " MES CERRADO EN CONTABILIDAD..." | bloquea, pero **solo al salir de Tipo**: no se repite en "Proceder", así que se puede cambiar el mes después |
+| Ya existe una partida con ese mes, tipo y número | "Partida ya existe; Desea Eliminarla" (No/Si) | Si: **borra la partida y sus líneas** en CONTAC (sin importar quién la creó) **en ese momento**, al salir de Tipo o Num. y antes de "Proceder"; si luego se elige Ignorar, la partida ya no está y `SALDOS` no se revierte. No: vuelve |
 
 El control "ya fue generada" mira `MOVDEPRE`, **no la partida**: si la corrida se interrumpió después de escribir `MOVDEPRE`, el mes queda bloqueado aunque no exista partida; si alguien borró `MOVDEPRE` a mano (como pasó con
 2022-01, 02 y 03), el sistema deja correr otra vez [V][D]. **No existe anulación ni reverso desde el menú.**
@@ -209,7 +211,7 @@ El control "ya fue generada" mira `MOVDEPRE`, **no la partida**: si la corrida s
 
 1. Lee `ACTIVO` con la selección de §4 (cuotas por activo).
 2. **Escribe `MOVDEPRE`** una línea por activo con cuota > 0: `CODIGOA`, `SALFEC` (AAAAMM), `VALORDEP` (la cuota), `NUMERO`/`TIPOPAR` (la partida), `CONCEPTO`, `CTACARGO` = cuenta del gasto del activo,
-   `CTAABONO` = cuenta de depreciación acumulada del activo, `FECHAD` = fecha de la partida, `USUARIOE`, `FECHAE` (hoy), `NCUOTA` (= `NCUOTADE` antes de sumar; **siempre 0 en los datos**), `CCOSTO` = centro de costo contable del activo.
+   `CTAABONO` = cuenta de depreciación acumulada del activo, `FECHAD` = fecha de la partida, `USUARIOE`, `FECHAE` (hoy), `NCUOTA` (**siempre 0 por error**: en `REPLACE ncuota WITH ncuota` el nombre se lee como el campo de la línea, no la variable), `CCOSTO` = centro de costo contable del activo.
    `ACTIVOA` nunca se llena (aunque el índice `salfec` es `salfec+activoa`).
 3. Arma una partida de trabajo en dos tablas temporales **por usuario**, `pprov<usuario>` y `dprov<usuario>`, dentro de la carpeta de datos (se quedan ahí: hay dos pares en disco) (§7).
 4. Llama a `cgadipar.prg` en modo 1 (agregar) con "sistema = 0" (§7.4). Eso escribe `PARTIDAS`, `DETAPART` y `SALDOS` de CONTAC.
@@ -238,12 +240,13 @@ Al terminar el posteo, el código recorre las líneas del mes y, para cada una, 
 
 - **141 de los 143 activos tienen `VACUMULA` distinto de la suma de sus líneas de `MOVDEPRE`**. Los dos que coinciden son los dos sin líneas.
 - La suma de `VACUMULA` de todos los activos **sí** es igual a la suma de todas las líneas: el total no se pierde, se reparte mal.
-- El patrón es consistente con esto [I]: el defecto está en cada corrida; alguien ejecutó `arregla.prg` después de la corrida de 2022-10 (reconstruyendo todo desde `MOVDEPRE`: la mayoría de los activos quedó con ~10 de 14 cuotas
+- Confirmado en el código [V] y en los contadores [D]: el defecto está en cada corrida; alguien ejecutó `arregla.prg` después de la corrida de 2022-10 (reconstruyendo todo desde `MOVDEPRE`: la mayoría de los activos quedó con ~10 de 14 cuotas
   y `NCUOTADE` 4 por debajo del número de líneas en 136 activos) y **las cuatro corridas de 2022-11 a 2023-02 cargaron su incremento completo sobre un solo activo** (el primero en el orden del índice por código), que ahora tiene un
   acumulado ~27 veces la suma de sus propias líneas, **9 veces su valor a depreciar** y `NCUOTADE` ~552 por encima de sus líneas.
 - **Efecto real verificado:** ese activo **dejó de depreciarse después de la corrida de 2022-11** (tiene 8 líneas, la última de 2022-11, y no aparece en 2022-12 ni después), porque `VDEPRE − VACUMULA` quedó negativo. Los demás activos
   siguen con un acumulado guardado inferior al real, así que en el último tramo de su vida **depreciarían de más** (la cuota final los llevaría a un acumulado real mayor al valor a depreciar si nadie corre `arregla.prg`).
-  Esto último es consecuencia lógica de la regla, no se observó en datos.
+  **Sí ocurrió** [D]: sumando las corridas que solo están en el libro (§7.5), 79 de 143 activos pasan de su valor a depreciar, 62 por una cuota completa y 17 por centavos.
+  La plataforma nueva lo evita (acumulado = suma de líneas, última cuota = saldo); al importar se admite el acumulado mayor y se reporta.
 - `SALDODEPRE` tampoco coincide con `VDEPRE − suma de líneas` en ningún activo, y `DEANTACUM` (que por su etiqueta debería ser el acumulado anterior) guarda la última cuota.
 
 ### 6.3 Qué usan los reportes [V]
@@ -284,10 +287,15 @@ En datos las 14 combinaciones existen en `PARTIDAS` de CONTAC [D]. Si alguien ca
 `cgadipar.prg` busca y actualiza la fila de `SALDOS` con la variable **`mesact`** (el mes de trabajo del usuario) y no con el mes de la partida. Si la corrida del mes X se hace trabajando en el mes Y, el saldo se suma a Y. Como el sistema nuevo no guarda saldos
 (se calculan desde las líneas), este defecto **no se reproduce**, pero explica diferencias de `SALDOS` contra el cálculo (ver `REPORTE.md`).
 
-### 7.5 Datos: el libro no cuadra con la corrida en los dos últimos meses [D]
+### 7.5 Datos: el libro contra la corrida [D]
 
-Para 12 de las 14 corridas (2022-01 a 2022-12) las líneas de la partida suman **exactamente** el total de `MOVDEPRE` (cargo y abono). En **2023-01 y 2023-02 el cargo y el abono de la partida son el doble** del total de `MOVDEPRE`, con unas 15 líneas más con
-`TIPOMOV = 2` (captura manual) en cada una. Hipótesis [I]: el contador agregó o duplicó líneas a mano en CONTAC, o la corrida corrió dos veces contra la misma partida. Hay que preguntarlo (pregunta 21): la paridad contra el libro de esos dos meses no puede darse por buena.
+- Contando solo las líneas que escribió el módulo (detalle que empieza con "DEPRECIACION DE ACTIVOS"), **las 14 partidas cuadran exactamente** con `MOVDEPRE`, a cargo y a abono.
+- **2023-01 y 2023-02 no están duplicadas.** Tienen además 25 líneas hechas a mano (10 cargos y 15 abonos) que abonan cada cuenta de gasto por el importe recién cargado y lo vuelven a cargar, cerca de 80 % a cuentas de tipo activo
+  y 20 % a gasto. Es una **reclasificación**; no toca la depreciación acumulada. Al importar, la partida conserva todas sus líneas y sigue como `importado`, enlazada a la corrida.
+- **El libro tiene 11 corridas más, de 2023-03 a 2024-01**, que no están en la copia de AFIJO64: 140 a 161 activos por mes y 21 códigos sin ficha. También cuadran. La copia de AFIJO64 es más antigua que la de CONTAC: antes de importar
+  datos reales hace falta una copia de la misma fecha. Las fichas que faltan no se deducen desde el libro.
+- El libro tiene 39 partidas con cargos a depreciación acumulada (posibles bajas o ajustes, sin confirmar): en la conciliación aparecen como diferencia.
+- Consecuencia: el contador sí agrega líneas a la partida. Con la partida bloqueada, la reclasificación se hace en otra partida aparte.
 
 ### 7.6 Cuentas
 
@@ -308,12 +316,12 @@ Todos preguntan al final "pantalla o impresora" (`donde.spr`) y usan `foxyprevie
 
 | Reporte | Filtros | Contenido | Observaciones [V] |
 |---|---|---|---|
-| **Listado de Activos** (`aflista` → `afrlista` si "Por Centro de Costo", `afrlist2` si "Por Clasificación del Activo") | Rango de áreas (`CCOSTO`), rango de clasificaciones, tipo (Todos / Depreciable / No Depreciable) | Código, nombre, modelo, fecha y valor de compra; cuentas de activo/depreciación/gasto y centro de costo contable (solo `afrlista`); responsable (solo `afrlist2`); totales por grupo y general | Con "Todos los Activos" el filtro es `... AND activod=1 OR activod=2`: por precedencia de operadores **ignora los rangos y trae todos los activos con tipo 2 y deja fuera los de tipo 0** |
-| **Listado de Activo por Cuenta Contable** (`aflicta`) | Igual que el anterior | Agrupa por cuenta de activo con el nombre de `CATALOGO`; código, nombre, modelo, fecha, valor; subtotales por cuenta | Mismo defecto de precedencia. Al elegir impresora usa `afrlista` en lugar de `aflicta` |
-| **Cuadro de Activo Fijo** (`aflistad` → `afrlistd`) | Fecha de corte (por omisión hoy); "Todo el Activo" o "Por Clasificación" (rango); tipo | Por área/clasificación: código, nombre, fecha de compra, valor de compra, residual, valor a depreciar, años (vida útil), **depreciación acumulada** y **valor neto en libros**; totales por grupo | Activos con `FECHACOM <= corte`. Acumulado = suma de `MOVDEPRE` con `FECHAD <= corte` (§6.3); el valor en libros = costo − acumulado (no resta el residual). Mismo defecto de precedencia. Las dos opciones usan el mismo diseño `afrlistd` |
-| **Depreciaciones** (`afrdepre` → `afdepred` "Detallado" / `afdepre` "Resumido") | Mes y año "desde" y "hasta" (por omisión el mes actual) | Líneas de `MOVDEPRE` en el rango: fecha, tipo y número de partida, activo y nombre, cuenta de cargo, cuenta de abono, valor | Los selectores de área y clasificación se cargan pero no se usan. Ordena por activo |
+| **Listado de Activos** (`aflista` → `afrlista` si "Por Centro de Costo", `afrlist2` si "Por Clasificación del Activo") | Rango de áreas (`CCOSTO`), rango de clasificaciones, tipo (Todos / Depreciable / No Depreciable) | Código, nombre, modelo, fecha y valor de compra; cuentas de activo/depreciación/gasto y centro de costo contable (solo `afrlista`); responsable (solo `afrlist2`); totales por grupo y general | **Los de tipo 2 entran todos.** Con "Todos los Activos" el filtro es `... AND activod=1 OR activod=2`: por precedencia de operadores trae los de tipo 1 que cumplen los rangos **más todos los de tipo 2, sin rango**; los de tipo 0 quedan fuera |
+| **Listado de Activo por Cuenta Contable** (`aflicta`) | Rangos de área y clasificación. **Sin selector de tipo** (fijo en Todos); sus dos botones de orden dan lo mismo: siempre por cuenta de activo | Agrupa por cuenta de activo con el nombre de `CATALOGO`; código, nombre, modelo, fecha, valor; subtotales por cuenta | Mismo defecto de precedencia. Al elegir impresora usa `afrlista` en lugar de `aflicta` |
+| **Cuadro de Activo Fijo** (`aflistad` → `afrlistd`) | Fecha de corte (por omisión hoy); "Todo el Activo" o "Por Clasificación" (rango); tipo | Por área/clasificación: código, nombre, fecha de compra, valor de compra, residual, valor a depreciar, años (vida útil), **depreciación acumulada** y **valor neto en libros**; totales por grupo | Activos con `FECHACOM <= corte`. Acumulado = suma de `MOVDEPRE` con `FECHAD <= corte` (§6.3); el valor en libros = costo − acumulado (no resta el residual). Mismo defecto de precedencia: los de tipo 2 también se saltan la **fecha de corte**. Siempre ordena y agrupa por área y clasificación; "Por Clasificación" solo filtra. El residual no se totaliza |
+| **Depreciaciones** (`afrdepre` → `afdepred` "Detallado" / `afdepre` "Resumido") | Mes y año "desde" y "hasta" (por omisión el mes actual) | Líneas de `MOVDEPRE` en el rango: fecha, tipo y número de partida, activo y nombre, cuenta de cargo, cuenta de abono, valor | Los selectores de área y clasificación se cargan pero no se usan. Ordena por activo. **Las dos opciones imprimen todas las líneas**: "Resumido" agrega el subtotal por activo y "Detallado" solo da el total general |
 | **Ver Depre** (botón en `afmacti`) | El activo en pantalla | Browse de sus líneas: código, fecha, valor, tipo y número de partida, cuentas | Solo lectura |
-| **Ver Detalle** (botón en `ccpartco`, `verpa`) | Mes elegido; filtro por tipo de partida | Líneas del mes con activo y partida | Solo lectura |
+| **Ver Detalle** (botón en `ccpartco`, `verpa`) | Mes elegido; filtro por tipo de partida | Líneas del mes con activo y partida | **Oculto**: ningún código del formulario lo muestra; en `verpa` el filtro también está oculto |
 
 **Nueva plataforma:** los cuatro reportes con los mismos filtros pero con el filtro de tipo corregido; el "Cuadro de activo fijo" a una fecha (con acumulado por suma de líneas, valor en libros =
 costo − acumulado) más un renglón de **conciliación contra el libro mayor** por cuenta (activo y depreciación acumulada), que el sistema viejo no tiene.
@@ -328,7 +336,7 @@ Todo lo siguiente se buscó en el código y en los datos y **no existe** [V][D].
 | Venta con ganancia o pérdida | No existe | Ídem; las cuentas de ganancia/pérdida salen de la configuración |
 | Revaluación | No existe | No se construye hasta que el negocio lo pida |
 | Mejoras / adiciones | No existe (se registraría como otro activo o editando el costo) | Pregunta 15 |
-| Traslado entre áreas o responsables | Solo se edita el campo, sin historial ni usuario | Registro de cambios en auditoría; historial de traslados opcional (pregunta 16) |
+| Traslado entre áreas o responsables | El responsable y el centro de costo contable se editan, sin historial ni usuario; **el área y la clasificación no se pueden cambiar** después de agregar | Registro de cambios en auditoría; historial de traslados opcional (pregunta 16) |
 | Depreciación fiscal vs financiera | No existe: un solo plan por activo | Pregunta 7 |
 | Cierre mensual/anual del módulo | No existe; solo se respeta el cierre de CONTAC (`CERRADO` de la partida del mes) | La corrida exige período abierto; el período lo cierra el libro mayor |
 | Reverso de una corrida | No existe en el menú (se borraban filas a mano) | Anulación (§5.3) |

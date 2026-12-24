@@ -84,6 +84,11 @@ export const PREPARE: Record<string, Prepare> = {
   },
   'cuentas-por-pagar-reportes-estado-cuenta': { run: (p) => supplier(p, 'P001') },
   'cuentas-por-pagar-abonos': { run: (p) => supplier(p, 'P002') },
+  'activo-fijo-activos-ficha': {
+    path: '/activo-fijo/activos',
+    run: (p) => p.getByRole('table', { name: 'Activos' }).getByText('COM-001').click(),
+  },
+  'activo-fijo-depreciacion-nueva': { path: '/activo-fijo/depreciacion', run: (p) => p.keyboard.press('F2') },
   'ayuda-panel': {
     path: '/contabilidad/partidas',
     query: 'id=$ENTRY',

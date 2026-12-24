@@ -65,9 +65,9 @@ export const MODULES: ModuleSpec[] = [
   },
   {
     id: 'AFIJO64', label: 'Activo fijo', folders: ['AFIJO64'], dataDirs: ['DBF', ''],
-    tables: [{ name: 'ACTIVO', required: true }, { name: 'MOVDEPRE', required: true }],
-    probe: { table: 'MOVDEPRE' },
-    importer: null,
+    tables: [{ name: 'ACTIVO', required: true }, { name: 'MOVDEPRE', required: true }, { name: 'CLASIFI' }, { name: 'CCOSTOA' }, { name: 'EMPLEADO' }],
+    probe: { table: 'MOVDEPRE', field: 'salfec', salfec: true },
+    importer: 'fixed-assets',
   },
   {
     id: 'plan64', label: 'Planilla', folders: ['plan64'], dataDirs: ['dbf', ''],

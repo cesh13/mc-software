@@ -2,9 +2,11 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { decodeText, guessEncoding, isMarkedCp1252, type Encoding } from './codepage.js'
 import { parseHeader, type DbfField, type DbfHeader } from './header.js'
+import { openMemo, type MemoFile } from './memo.js'
 
 // C → string · N/F → exact ASCII text (string) · D → 'AAAA-MM-DD' · L → boolean
-// I → number · Y → decimal string (4 places) · T → ISO date-time · M → null (memo not supported)
+// I → number · Y → decimal string (4 places) · T → ISO date-time
+// M → text from the .FPT beside the table, null when blank or without that file
 export type DbfValue = string | number | boolean | null
 
 export type DbfRecord = {
@@ -62,8 +64,10 @@ function readDecimal4(raw: Buffer): string {
   return `${neg ? '-' : ''}${abs.slice(0, -4)}.${abs.slice(-4)}`
 }
 
-function readValue(f: DbfField, raw: Buffer, encoding: Encoding): DbfValue {
+function readValue(f: DbfField, raw: Buffer, encoding: Encoding, memo: MemoFile | null): DbfValue {
   switch (f.type) {
+    case 'M':
+      return memo?.read(raw, encoding) ?? null
     case 'C':
       return decodeText(raw, encoding).replace(/[\0\s]+$/, '')
     case 'N':
@@ -84,7 +88,7 @@ function readValue(f: DbfField, raw: Buffer, encoding: Encoding): DbfValue {
     case 'T':
       return readDateTime(raw)
     default:
-      return null // M, G, W and anything else: memo files are not read
+      return null // G, W and anything else
   }
 }
 
@@ -111,13 +115,15 @@ export function openDbf(file: string, forced?: Encoding): DbfTable {
     encodingReason = 'guessed'
   }
 
+  const memo = fields.some((f) => f.type === 'M') ? openMemo(file) : null
+
   function* records(opts: { includeDeleted?: boolean } = {}): Generator<DbfRecord> {
     for (let i = 0; i < recordCount; i++) {
       const r = slice(i)
       const deleted = r[0] === 0x2a
       if (deleted && !opts.includeDeleted) continue
       const values: Record<string, DbfValue> = {}
-      for (const f of fields) values[f.name] = readValue(f, r.subarray(f.offset, f.offset + f.length), encoding)
+      for (const f of fields) values[f.name] = readValue(f, r.subarray(f.offset, f.offset + f.length), encoding, memo)
       yield { recno: i + 1, deleted, values }
     }
   }

@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { NAV, manualAnchor } from './app.mts'
-import { DEMO_USER, seed } from './demo-data.mts'
+import { DEMO_MODULES, DEMO_USER, seed } from './demo-data.mts'
 import { MARKS, PREPARE } from './shots-list.mts'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -54,7 +54,7 @@ async function main() {
     await post('/api/setup/complete', DEMO_USER)
     const login = await post('/api/auth/sign-in/email', DEMO_USER)
     const cookie = login.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
-    for (const id of ['inventory', 'banking', 'accounts-payable']) await post(`/api/modules/${id}/enable`, {}, cookie)
+    for (const id of DEMO_MODULES) await post(`/api/modules/${id}/enable`, {}, cookie)
     await stop(server)
     server = await startServer() // a module starts with the next restart
     const entryId = await seed(BASE)

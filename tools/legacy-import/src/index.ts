@@ -8,6 +8,8 @@ export type { ParityReport, ParityTable, Mismatch, MismatchCause, ParityOptions 
 export type { ImportOptions, ImportReport, SqlHandle, SqlStatement } from './contac/types.js'
 export { importParties } from './parties/import.js'
 export type { PartiesImportOptions, PartiesImportReport, LegacyRef, ConflictKind } from './parties/types.js'
+export { importFixedAssets } from './fixed-assets/import.js'
+export type { FixedAssetsImportOptions, FixedAssetsImportReport } from './fixed-assets/types.js'
 export { importInventory } from './inventory/import.js'
 export type { InventoryImportOptions, InventoryImportReport, InventoryParity, StockDifference } from './inventory/types.js'
 export { importBanking } from './banking/import.js'
