@@ -21,4 +21,13 @@
   <li>En [[/inventario/importar]] cargue primero los productos y después el inventario inicial.</li>
   <li>Revise la [[/inventario/reportes/valorizacion]]: la diferencia con la contabilidad debe ser cero.</li>
 </ol>
+<ol data-pasos="Preparar las ventas y los cobros">
+  <li>En [[/terceros]] complete los datos fiscales de cada cliente: NIT o DUI, NRC, actividad y dirección.</li>
+  <li>En [[/dte/establecimientos]] agregue cada local con su código y punto de venta.</li>
+  <li>En [[/ventas/series]] cree una serie por cada tipo de documento que emite.</li>
+  <li>En [[/ventas/configuracion]] y [[/cobros/configuracion]] elija las cuentas contables.</li>
+  <li>En [[/ventas/listas-precios]] y [[/ventas/productos]] ponga los precios, siempre sin IVA.</li>
+  <li>En [[/cobros/clientes]] indique plazo, límite de crédito y vendedor.</li>
+  <li>Practique con [[/dte/configuracion]] en **Simulado**: nada se envía a Hacienda. El cambio a producción lo hace el supervisor cuando todo esté probado.</li>
+</ol>
 <div class="aviso">Si el inventario inicial ya está en la partida de saldos iniciales, no lo contabilice dos veces. Consulte con su contador cuál de las dos partidas llevará ese valor.</div>

@@ -463,6 +463,7 @@ referencia no tiene constructor, `dte/open-questions.md` 7), `tax` sería un ter
 interface Dte {
   // Dentro de la transacción del emisor, sin red:
   issue(req: DteIssueRequest): { dteDocumentId; controlNo; generationCode };   // idempotente por source+sourceRef
+  replace(req: DteIssueRequest): DteIssued;                      // corrige un rechazado: mismo número y código
   discard(ref, reason): void;                                    // nunca aceptado por Hacienda
   requestInvalidation(ref, req: { kind: '1'|'2'|'3'; reason; replacement?; requester? }): void;
   status(ref): DteStatus | null;
@@ -472,11 +473,12 @@ interface Dte {
 }
 ```
 
-Contingencia, establecimientos y credenciales se manejan desde las pantallas del módulo (`/api/dte`). La corrección de un
-rechazado se hace anulando la venta y emitiendo otra (número nuevo, §6.10 (2)); `replace` queda para cuando se decida.
+Contingencia, establecimientos y credenciales se manejan desde las pantallas del módulo (`/api/dte`). Un rechazado por datos del
+cliente o de la empresa se corrige con `replace` (mismo número y código, 24 horas); si el error está en los importes, se anula la
+venta y se emite otra.
 
 **Tablas** (todas con `empresa_id`; dinero en decimal exacto, no en enteros): `dte_documents` (estado, `control_no`
-único por empresa + ambiente, `generation_code`, sello, fechas, totales, JSON armado, JSON firmado, respuesta de Hacienda),
+único por empresa + ambiente + **año**, `generation_code`, sello, fechas, totales, JSON armado, JSON firmado, respuesta de Hacienda),
 `dte_lines`, `dte_attempts` (cada transmisión, consulta o evento: solicitud, respuesta, resultado), `dte_invalidations`,
 `dte_contingency_events`, `dte_establishments` (códigos de establecimiento y punto de venta ante Hacienda),
 `dte_settings` (ambiente y normativa por empresa, referencias a secretos: nunca el secreto), `dte_files` (→ `core_files`).
@@ -552,15 +554,16 @@ corrige con nota de crédito (05) o con invalidación.
 
 ### 6.5 Numeración
 
-- El **número de control** sale de `sequences.next` con `scope = 'dte'` y una llave por **empresa + ambiente +
-  establecimiento + punto de venta + tipo de documento**; se consume en la misma transacción que el documento (si éste
+- El **número de control** sale de `sequences.next` con `scope = 'dte'` y una llave por **empresa + ambiente + año + alcance**. El
+  alcance es configurable: `empresa`, `establecimiento` (por omisión) o `autorizado` (punto de venta y tipo, solo con resolución de
+  Hacienda; [normativa-v2.md](../legacy/dte/normativa-v2.md)). Vuelve a 1 cada año. Se consume en la misma transacción que el documento (si éste
   falla, el número no se gasta). Pruebas y producción llevan correlativos separados. El formato del número de control es
   el de la normativa y de `dte/business-rules.md` §5; la plataforma lo arma desde esa llave y su correlativo propio (ya no
   se derivan los últimos 8 caracteres del número del ERP).
-- **Piso inicial:** el último número que la solución .NET ya usó para esa serie (§6.12). `next` no devuelve nunca un número
+- **Piso inicial:** el último número que la solución .NET ya usó para esa serie (§6.12); solo aplica al año del corte. `next` no devuelve nunca un número
   menor ni igual, y un número **aceptado jamás se reutiliza**. Los números de DTE `descartado` o `rechazado` quedan
-  consumidos; un reporte de **huecos** los lista. Si la normativa permite reutilizar el número de un documento rechazado
-  es una pregunta abierta (§6.10); por omisión no se reutiliza.
+  consumidos; un reporte de **huecos** los lista. Un
+  rechazado que se corrige conserva su número y su código (§6.7).
 - El número interno del documento de venta (`sal_series`) es independiente del número de control.
 
 ### 6.6 Validación antes de firmar
@@ -578,26 +581,23 @@ con el campo y la regla.
 
 **Rechazo.** El motivo (código y mensaje) se guarda en `dte_documents`/`dte_attempts` y se muestra en la pantalla del
 documento de venta y en la de pendientes (la solución de referencia no lo hace: solo marca `FALLO`). El documento de
-venta **no se pierde**: ya está grabado y contabilizado (decisión abierta, §6.10), con su estado fiscal «rechazado». El
-usuario lo corrige: `sales` modifica el documento, que llama `Dte.replace` (mismo registro, estado `pendiente`, mismo
-número y código mientras el motivo sea de contenido; si Hacienda exige uno nuevo, se descarta y se emite otro DTE con
-número nuevo), o lo anula (`discard`). Un fallo por conexión o por duplicado no es rechazo de contenido (§6.3).
+venta **no se pierde**: ya está grabado y contabilizado, con su estado fiscal «rechazado». El usuario corrige los datos del
+cliente o de la empresa y vuelve a enviar: `Dte.replace` (mismo registro, número y código; hay 24 horas y la pantalla muestra la
+hora límite). Si el error está en los importes, se anula (`discard`) y se emite otro. Un fallo por conexión o por duplicado no es rechazo de contenido (§6.3).
 
 **Invalidación (anulación).** `requestInvalidation` se llama en la **misma transacción** que anula el documento de venta
 (contratos §1.4, §4) y registra el evento en `dte_invalidations`; la transmisión es asíncrona como la emisión. Tipo y motivo
 son obligatorios y elegibles (la solución de referencia usa un tipo fijo y nunca envía el documento de reemplazo). La
-solución de referencia **no valida plazos de invalidación**; el módulo nativo **debe** hacerlo: calcula el plazo por tipo
-de documento y bloquea o exige `supervise` según corresponda. **Los plazos y las condiciones por tipo deben confirmarse
-con la normativa vigente**; hasta entonces el módulo los toma de una tabla en `dte_settings`, sin valores escritos en el
-código.
+solución de referencia **no valida plazos de invalidación**; el módulo nativo calcula el plazo por tipo y **bloquea antes de
+anular**: 01 y 11, 3 meses desde el sello; 03, 05 y 06, décimo día hábil del mes siguiente. Los dos valores están en Configuración.
+Los feriados todavía no se descuentan. Con tipo 1 o 3 se exige el documento que reemplaza.
 
 **Contingencia.** La solución de referencia **no tiene flujo productivo de contingencia** (solo una herramienta para las
 pruebas de Hacienda). El módulo nativo lo define como operaciones del contrato: `enterContingency` (por establecimiento,
 con motivo y permiso `dte.contingency.enter`; propuesta: manual cuando el trabajador detecta que no hay conexión, con
 opción automática por empresa), emisión de documentos con la marca de contingencia, `leaveContingency` y el **reporte
-posterior** del evento y de los documentos a Hacienda, tras el cual cada uno pasa a `aceptado` o `rechazado`. Tipos de
-contingencia, contenido del evento, plazos y qué sigue cuando falla el reporte **deben confirmarse con la normativa
-vigente**; el spec de la solución de referencia solo documenta el constructor del evento (esquema v4, uso de pruebas).
+posterior** del evento y de los documentos a Hacienda, tras el cual cada uno pasa a `aceptado` o `rechazado`. El evento se envía en 24 horas y los
+documentos en 72 ([normativa-v2.md](../legacy/dte/normativa-v2.md)); el spec de la solución de referencia solo documenta el constructor del evento (esquema v4, uso de pruebas).
 
 ### 6.8 Salidas, archivos y correo
 
@@ -638,10 +638,9 @@ establecimientos, ambiente, normativa y secretos = `dte.settings.manage` (paquet
 externa: el trabajador corre dentro de la API con el contexto de la empresa. **Bitácora:** cada cambio de estado y cada
 intento (`dte_attempts`) en la misma transacción que lo registra; `via: 'dte'`.
 
-**Abiertas para el negocio o la norma:** (1) ¿el documento de venta se contabiliza al grabar (propuesto) o solo al
-aceptarse el DTE? Contabilizar al grabar exige reverso si el DTE se descarta; (2) ¿se reutiliza el número de control de un
-documento rechazado?; (3) plazos de invalidación, tipos y reporte de contingencia; (4) valor de `waitMs`; (5) si los
-libros de IVA declaran solo DTE aceptados o en contingencia.
+**Resuelto con la norma (24/12/2026):** el documento se contabiliza y entra a los libros **al grabar**, con su fecha de generación;
+el rechazado corregido conserva número y código; plazos de invalidación y contingencia (§6.7). **Abierto:** valor de `waitMs`,
+monto para exigir receptor en la factura y lo anotado en MS-59.
 
 ### 6.11 Pruebas y referencia
 

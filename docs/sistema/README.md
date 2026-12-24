@@ -146,6 +146,7 @@ cerrado. Detalle en [modulos-y-orden.md §3](modulos-y-orden.md#3-orden-de-const
 | [docs/sistema/contratos.md](contratos.md) | Cómo se hablan los módulos: contabilización, períodos, existencias, CxC/CxP, libros, DTE nativo, maestros, configuración |
 | [docs/sistema/fase-0.md](fase-0.md) | Fase 0: decisiones que faltaban (permisos, activación, ajustes al contrato), qué cambia la verificación en lo construido y los pasos de construcción |
 | [docs/sistema/iva.md](iva.md) | IVA: cómo está construido, qué cambia frente a IVA64 y qué falta |
+| [docs/sistema/ventas-cobros-dte.md](ventas-cobros-dte.md) | Facturación, cuentas por cobrar y factura electrónica: cómo funcionan juntas y qué falta |
 | [docs/architecture.md](../architecture.md) | Despliegue servidor/clientes en red local |
 | [docs/module-guide.md](../module-guide.md) | Cómo se construye un módulo (reglas, contexto, pruebas) |
 | [docs/web-guide.md](../web-guide.md) | Cómo se construyen las pantallas |

@@ -33,7 +33,7 @@ export function DteDialog({ id, onClose }: { id: string; onClose: () => void }) 
     <Dialog open wide title={d ? DTE_TYPE_LABELS[d.type] : 'Documento electrónico'} onClose={onClose} footer={
       <>
         <Button onClick={onClose}>Cerrar (Esc)</Button>
-        {d && <Button onClick={() => download(`${d.generationCode}.json`, JSON.stringify(d.json, null, 2), 'application/json')}>Descargar JSON</Button>}
+        {d && <Button onClick={() => download(`${d.generationCode}.json`, JSON.stringify({ ...d.json, firmaElectronica: d.signed, selloRecibido: d.seal }, null, 2), 'application/json')}>Descargar JSON</Button>}
         {d && retry && d.state === 'enviado' && <Button disabled={act.isPending} onClick={() => act.mutate('reconcile')}>Consultar en Hacienda</Button>}
         {d && retry && d.state === 'invalidacion_pendiente' && d.rejection && <Button disabled={act.isPending} onClick={() => act.mutate('retry-invalidation')}>Volver a invalidar</Button>}
         {waiting && retry && <Button variant="primary" disabled={act.isPending} onClick={() => act.mutate('send')}>{act.isPending ? 'Enviando…' : 'Enviar ahora'}</Button>}

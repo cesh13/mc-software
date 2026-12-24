@@ -16,6 +16,9 @@ de las tablas de `MCERP/cxc64/DBF`, `MCERP/CONTAC/dbf` (solo conteos; no se copi
 Convenciones: **[V]** verificado en el código; **[D]** verificado en los datos; **[I]** inferido.
 "Nueva plataforma:" marca dónde el sistema nuevo debe diferir a propósito.
 
+> Verificado contra el código y los datos el 2026-12-24 (MS-50), menos ficha de clientes, reportes, cambios masivos, transportistas, rutas y reapertura de mes. El módulo
+> nuevo está en [sistema/ventas-cobros-dte.md](../../sistema/ventas-cobros-dte.md).
+
 ## 1. Cómo está armado el sistema (contexto)
 
 - **Tres carpetas de datos en una sesión** (`SET PATH` en `selemp.PRG`): las tablas de CxC, las del libro mayor
@@ -186,7 +189,8 @@ El usuario puede editar el IVA a mano en la factura (el campo se habilita solo s
   ("Monto mayor al pendiente de cobrar"). La factura destino debe ser del **mismo cliente**, o de clientes de la **misma casa matriz**
   si el cliente tiene matriz ("Verifique el Cliente" / "No pertenecen a la misma Matriz"). Al aplicar: `FABONO` de cada factura `+= monto`, se **agrega una
   fila de NC nueva por cada factura** (a nombre del cliente de la factura, con el IVA recalculado sobre el monto aplicado) y **se
-  borra la NC original** [V].
+  borra la NC original aunque quede monto pendiente**: el resto desaparece (2 de 301 notas repartidas) [V][D]. En las filas nuevas
+  también se pierden exento, retención, serie y resolución: todo el monto se toma como gravado con IVA [V].
 - **Mover NC (`ccmueve`)**: cambia el documento al que se aplica (suma al nuevo, resta al viejo). **Liberar NC (`ccdesap`)**: la desaplica
   (`FNFAC` vacío). Ambas dejan bitácora ("Movio Nota de Credito…") [V].
 - En el disco existen `APLINUE` y `aplicanc` con 4,644 registros marcados como borrados: son la tabla de trabajo de esta pantalla [D].
@@ -262,16 +266,16 @@ documento pagado (`C0`, `C2` o `C3`), `FMON` = monto, `FTIPO` = forma de pago, `
   - **Fecha del abono no menor que la de la factura**: "FECHA DE ABONO NO PUEDE SER MENOR QUE LA DE FACTURA" (en la liquidación).
   - "Debe digitar el valor del abono"; **"Abono sobrepasa el saldo en X"** si el abono excede el saldo (permite el abono anterior al editar). No se permite sobrepagar.
   - **Un número de nota de abono no puede aplicarse a otro cliente**: "Error N/ABONO ya fue aplicada a otro cliente" salvo que la configuración
-    `cfg_repetir` ("Repetir Recibo de Caja a Diferente Cliente") esté activa [V]. En los datos, 799 números de abono se repiten en más de un cliente [D].
+    `cfg_repetir` ("Repetir Recibo de Caja a Diferente Cliente") esté activa [V]. En la liquidación ese valor está **fijo en verdadero**, así que nunca se valida: de ahí los 799 números repetidos en más de un cliente [V][D].
   - Mes cerrado: "!!Mes Cerrado!!, No Puede Modificar". Crear exige `permiag`, modificar `permim`, eliminar `permi`.
-- **Forma de pago (`FTIPO`)**: `EF` efectivo (borra banco y cheque), `CH` cheque, `DE` depósito (el monto se fija al saldo del documento): "Tipo de pago puede ser DE,
-  EF, CH". En los datos: EF 47,540; CH 9,626; DE 14 [D]. Casilla *Es transferencia* (`TRANSFER`): 22,410 abonos (39 %) [D]. `CONTADO` = abono creado
-  al cancelar ventas de contado (§6.4) [V].
+- **Forma de pago (`FTIPO`)**: `EF` efectivo (borra banco y cheque), `CH` cheque, `DE` **documento devuelto sin cobrar** (el abono queda en 0.00 y el saldo se copia a `DEVUELTO`; las 14 filas valen 0, no importarlas como cobro): "Tipo de pago puede ser DE,
+  EF, CH". En los datos: EF 47,540; CH 9,626; DE 14 [D]. Casilla *Es transferencia* (`TRANSFER`): 22,410 abonos (39 %) [D]. `CONTADO` lo pone la **liquidación** cuando la fecha
+  del abono es la de la factura: es un dato derivado [V].
 - **Cheque (`CH`)**: obliga banco existente ("Bancos no puede quedar en blanco", "Banco no existe, Verifique") y número de cheque ("No.de cheque no puede quedar en blanco").
 - **Efecto al grabar** (`grabar` en `CCABONO.SPR` / `ccmliqV2.SPR`) [V]: inserta la fila `A0`; `FABONO` del documento `+= monto`; si `FMON + FCARGO − FABONO ≤ 0` →
   `FCANCELA = fecha del abono`, si no `FCANCELA` se limpia; si el abono tardó **más de 90 días** respecto a la factura, el cliente queda con `P90 = verdadero`;
   si hay cheque postfechado (§6.2) se actualiza la fila `C3`; al guardar una liquidación se copia la cuenta bancaria (`CTABANCO`) a la fila (solo 18 filas la traen [D]).
-- **Modificar** = eliminar el abono anterior (revierte `FABONO`, `FCANCELA`, la fila `C3`) y grabar el nuevo. **Eliminar** hace lo mismo y borra la fila `A0` [V].
+- **Modificar** = eliminar el abono anterior (revierte `FABONO`, `FCANCELA`, la fila `C3`) y grabar el nuevo. **Eliminar** hace lo mismo y borra la fila `A0`, sin revisar si el cheque **ya fue remesado**: hay 10 remesas cuyo cheque no existe [V][D].
 - **Nueva plataforma:** `ar_receipts` (encabezado: fecha, cliente, forma de pago, cheque, banco, liquidación) + `ar_applications` (recibo → documento, monto). El número de
   recibo es único por empresa; los 799 duplicados históricos se importan con `legacy_number` no único (ver data-model §4).
 
@@ -294,14 +298,14 @@ documento pagado (`C0`, `C2` o `C3`), `FMON` = monto, `FTIPO` = forma de pago, `
 
 - **Abonos internos (`ccmmov06`)**: abono sin efectivo aplicado a un documento (ajuste, retención, castigo). Tipos permitidos: cualquiera salvo A0, A1, A3, A4, A6, PA y los `C`
   ("Tipo de Movimiento no Existe" si no está en el catálogo); "Documento no existe", "Abono sobrepasa el saldo"; `FABONO` del documento `+= monto`, `FABOM` del cliente `+=`.
-  128 filas, todas A5 [D]. Al aplicar queda como abono más en la antigüedad (reduce el saldo) y **no** entra a la partida de abonos (§10).
+  128 filas, todas A5 [D]. La primera revisión de número repetido está mal escrita y nunca encuentra nada; solo actúa la segunda (tipo + número + documento) [V]. Al aplicar queda como abono más en la antigüedad (reduce el saldo) y **no** entra a la partida de abonos (§10).
 - **Cargos internos (`ccmmov09`)**: alta manual de `C6`; "No puede Eliminar Tiene Abonos". 0 filas [D].
 
 ### 6.4 Cancelar ventas de contado (`cancela`)
 
 Para un rango de fechas lista las facturas con `FPLAZO = 0` y saldo mayor que cero y, con la casilla de cada una, **genera un abono `A0` por el saldo completo**: forma `EF`,
 `CONTADO = verdadero`, número de abono = tipo de comprobante (1 carácter) + 2 primeros + 7 últimos caracteres del documento, cliente y vendedor de la factura, `MOV2 = C0`, y `FABONO += saldo`.
-No toca `FCANCELA`, `FLIQUI` ni el cliente [V]. 791 abonos con `CONTADO` en los datos [D]. **Nueva plataforma:** una venta de contado genera su recibo en el mismo acto
+No toca `FCANCELA`, `FLIQUI` ni el cliente [V]. Los 791 abonos con `CONTADO` tienen liquidación: ninguno viene de aquí, y quedan 163 facturas a plazo 0 abiertas [D]. **Nueva plataforma:** una venta de contado genera su recibo en el mismo acto
 (o por proceso de cierre de caja), con forma de pago y caja.
 
 ### 6.5 Pagos anticipados (`PA`)
@@ -380,7 +384,7 @@ Por cliente o rango de clientes (y vendedor), con fecha de corte y saldos retroa
 - **Ruta de cobro de vendedores (`ccmcob1v2`)**: número de ruta, vendedor y documentos a cobrar (`COBRO`, `DETACOB`); "Despacho ya fue liquidado, no puede eliminar" [V]. No es contable.
 - **Liquidación de vendedores (`ccmliqve`)**: encabezado `LIQUIDA`: **número de liquidación de 9 caracteres = 2 del vendedor + día + mes + último dígito del año + correlativo de 2 cifras** (único: "Liquidacion
   ya existe"), vendedor/transportista, fecha, **remesa** (monto depositado) y **cuenta bancaria** del depósito (`CTABANCO`, validada contra el catálogo de Bancos: "Cuenta de Banco NO EXISTE!!!"); advierte
-  "REVICE LA FECHA DE LIQUIDACION, AÑO DIFERENTE" si el año no es el actual. **No se puede eliminar** una liquidación con abonos ("Elimine primero los movimientos") [V].
+  "REVICE LA FECHA DE LIQUIDACION, AÑO DIFERENTE" si el año no es el actual. **No se puede eliminar** una liquidación con abonos ("Elimine primero los movimientos"), pero **no revisa permiso ni mes cerrado** al modificar o eliminar el encabezado [V]. De 4,579 con remesa, 1,551 no coinciden con la suma de sus abonos [D].
   Los campos `EFECTIVO`, `CHDIA`, `CHPOS`, `DEV` existen pero valen cero en los 11,031 registros; solo `REMESA` se usa (4,579 liquidaciones) y la cuenta bancaria solo está en 10 [D].
 - **Nueva plataforma:** la liquidación es un **cierre de caja de cobranza** (`ar_collection_batches`): reúne los recibos de un cobrador y una fecha, exige que el efectivo + cheques coincida con la
   remesa depositada y genera el depósito en `banking`. Rutas y despachos quedan fuera (pregunta 4).
@@ -414,7 +418,7 @@ abonos de clientes (`ccpartab`) y remesas (`ccpartre`). Cada uno pide: **rango d
 | Proceso | Débito | Crédito |
 |---|---|---|
 | **Ventas** (`ccpart`) — facturas `C0` y notas de débito `C4` con monto > 0 | **Cuenta del cliente** (`CCCLI01.CTA`) por el total de sus documentos del rango ("CREDITOS DEL…"). IVA retenido por el cliente (`cfg_iva_re`) por `Σ IVAPER` si la empresa **no** es gran contribuyente | **Ventas de crédito fiscal** (`C0.CTA`) por `FMON − IVA ± IVAPER − flete` (tipo C); **ventas a consumidor final** (`C0.CTA2`) por `FMON − IVA − flete + IVAPER` (tipo F); **ventas de exportación** (`C0.CCTAE`) por `FMON − IVA − flete` (tipo E); **flete** (`cfg_flete`); **IVA consumidor final** (`cfg_iva_cfi`) y **IVA crédito fiscal** (`cfg_iva_ccf`) por la suma del IVA; **IVA percibido** (`cfg_iva_per`) por `Σ IVAPER` si la empresa **es** gran contribuyente; **notas de débito**: `C4.CTA` (consumidor final, "N/DEBITO") y `C4.CTA2` (otros ingresos) |
-| **Devoluciones** (`ccpartde`) — notas `A1` y `A3` | **IVA** (`cfg_iva_cfi`/`cfg_iva_ccf`) por el IVA de las notas; **devoluciones** (`A1.CTA`) y **descuentos** (`A3.CTA`) por `FMON − exento − IVA` | **Cuenta del cliente** por el total de las notas |
+| **Devoluciones** (`ccpartde`) — notas `A1`, `A3` y también **`A6`**, que además entra en "notas de abono": se contabiliza **dos veces** | **IVA** (`cfg_iva_cfi`/`cfg_iva_ccf`) por el IVA de las notas; **devoluciones** (`A1.CTA`) y **descuentos** (`A3.CTA`) por `FMON − exento − IVA` | **Cuenta del cliente** por el total de las notas |
 | **Notas de abono** (`ccpartna`) — notas `A6` y `A2` | **IVA** a `cfg_iva_cno` ("gastos no deducibles", según la etiqueta de `config2`), **devoluciones** (`A6.CTA`/`A2.CTA`) y, aparte, el exento (`totexe`) | **Cuenta del cliente** por el total |
 | **Abonos de clientes** (`ccpartab`) — abonos `A0` | **Caja/bancos** (`A0.CTA`) por los abonos **sin** fecha de cobro; **cheques postfechados** (`C3.CTA`, "CARGOS POR CHEQUES POSTFECHADO") por los que traen fecha de cobro | **Cuenta del cliente** por los abonos aplicados a `C0`; **cheques rechazados** (`C2.CTA`) por los aplicados a `C2`; **cheques postfechados** (`C3.CTA`) por los aplicados a `C3` |
 | **Remesas** (`ccpartre`) — remesas `A4` | **Caja/bancos** (`A0.CTA`) | **Cheques postfechados** (`C3.CTA`) por las remesas de cheques `C3`; **cheques rechazados** (`C2.CTA`) por las de `C2` |
@@ -422,7 +426,7 @@ abonos de clientes (`ccpartab`) y remesas (`ccpartre`). Cada uno pide: **rango d
 Notas [V salvo indicación]:
 - **IVA retenido/percibido:** si la empresa **no** es gran contribuyente, `IVAPER` se *debita* a `cfg_iva_re` (anticipo de IVA retenido por el cliente); si la empresa **es** gran contribuyente, se *acredita* a `cfg_iva_per`
   (percibido). La resta/suma de `IVAPER` en la venta es lo que balancea la partida.
-- **Posible descuadre [I]:** las partidas de devoluciones no consideran `IVAPER` ni el exento (solo `ccpartna` postea el exento); una nota con exento o retención deja la partida desbalanceada. `CGADIPAR` **no valida
+- **Descuadre [V]:** la partida de devoluciones no tiene línea para el exento, y **eso** la descuadra (igual en notas de débito). La retención no la descuadra, pero reduce la cuenta de devoluciones por ese valor. `CGADIPAR` **no valida
   que la partida cuadre** (no hay ningún chequeo de cargos = abonos) [V].
 - **Abonos internos (A5) y cancelaciones de contado** entran a la partida de abonos solo por el filtro `ftmov="A0"`: los `A5` **nunca se contabilizan** [V].
 - La **cuenta del cliente** es la misma para casi todos los clientes (§5.2); no hay auxiliar por cliente en el mayor, el auxiliar es la cartera.

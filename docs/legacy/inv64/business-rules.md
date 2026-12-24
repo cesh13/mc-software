@@ -13,6 +13,9 @@ Convención: **[V]** verificado en código o datos · **[I]** inferido. Los mens
 **Nueva plataforma:** marca dónde conviene diferir del sistema anterior. Lo tributario (tasas, umbrales, códigos de
 DTE) se describe como lo hace el código; **debe contrastarse con la norma vigente antes de implementarse**.
 
+> Verificado contra el código y los datos el 2026-12-24 (MS-51), menos la nota de abono y parte de exportación y de las partidas contables. El módulo nuevo está en
+> [sistema/ventas-cobros-dte.md](../../sistema/ventas-cobros-dte.md).
+
 ---
 
 ## 1. Contexto técnico
@@ -102,7 +105,7 @@ orden de compra del cliente (`norden`), observaciones [V]. Al elegir cliente:
 *Nueva plataforma:* `credit_policy` configurable (bloqueo duro, advertencia o aprobación con permiso y bitácora).
 
 3.2 **Precio de la línea.** Lista de precio según `CCCLI01.NPRECIO` (1 = `PRECIO_VTA`, 2 = `PRECIO_CRE`, 3 = `PRECIO_OTR`,
-4–9 = `PRECIO4…9`; otro valor → `PRECIO_VTA`) [V en el `.spr` viejo]; el usuario puede sobrescribir el precio. La tabla
+4–9 = `PRECIO4…9`; otro valor → `PRECIO_VTA`) [V]; el usuario puede sobrescribir el precio. Las listas van **sin IVA**: en factura consumidor final el precio se multiplica, `ROUND(precio × cfg_iva, 4)`, salvo artículo o cliente exento [V]. Hoy ningún cliente tiene lista distinta de 0 o vacío: todos usan `PRECIO_VTA` [D]. La tabla
 `MOVPRO` guarda el **último precio por cliente y producto** (se actualiza al grabar si la fecha es mayor o igual) [V].
 Existe `PCLIENT` (precios por cliente) pero no se usa en estas pantallas [I].
 
@@ -110,7 +113,7 @@ Existe `PCLIENT` (precios por cliente) pero no se usa en estas pantallas [I].
 - `cantidad vendida` (`compra`) + `unidades bonificadas` (`bonifica1`) = cantidad que sale del inventario;
   la bonificación **no cobra** pero se registra `PREBONI = bonifica1 × precio`; en el DTE la bonificación se declara como descuento (ver §11.4) [V].
 - Subtotal de línea = `ROUND(cantidad vendida × precio, 2)` [V].
-- Descuento **porcentual por línea** (`%`), aplicado como `subtotal − ROUND(subtotal × % / 100, 3)` (redondeo a 3 decimales; luego el resultado se guarda con la precisión de la columna `N13.5`) [V]. `EMPRESAS.DESCUENTOT = .T.` (en esta copia) activa la variante "nueva versión" del DTE en que el descuento se declara a nivel de documento [V §11.4].
+- Descuento **porcentual por línea** (`%`), aplicado como `subtotal − ROUND(subtotal × % / 100, 3)` (redondeo a 3 decimales; luego el resultado se guarda con la precisión de la columna `N13.5`) [V]. El porcentaje se guarda en **`FACT.PORCEN`**; `FACT.DESCUEN` vale 0 en las 161,403 líneas. 28,912 líneas tienen descuento y 1,445 son del 100 % [D]. *Importar `PORCEN`; si faltara, derivarlo de `1 − total/subtotal`.* `EMPRESAS.DESCUENTOT = .T.` (en esta copia) activa la variante "nueva versión" del DTE en que el descuento se declara a nivel de documento [V §11.4].
 - Línea de **servicio** (`ARTICULO.ESSERV`): no mueve inventario ni valida existencia [V].
 - Exento por línea: si `ARTICULO.EXENTO` **o** el cliente es exento (`CCCLI01.FEXENTO`) la línea va a `exento`, sin IVA [V].
 - No se puede repetir un producto en la factura ("Articulo ya Existen en factura") salvo que `cfg_hayser` esté activo [V].
@@ -126,11 +129,11 @@ Existe `PCLIENT` (precios por cliente) pero no se usa en estas pantallas [I].
 | Nota de crédito `C` | como CCF (exclusivo) | `iva = ROUND(subtotal × cfg_iva,2) − subtotal` [V] |
 | Nota de crédito `F` | como consumidor final | extraído [V] |
 
-(El `.spr` viejo de `inmfac01` tiene una variante con IVA incluido en CCF que **no está viva**; los datos confirman el cálculo exclusivo.)
+(`INMFAC01.SPR` **sí está vivo**: el formulario llama a sus procedimientos `grabar`, `borrar`, `anular`, `verv1`… y son la fuente de esas operaciones. Solo su variante de CCF con IVA incluido queda sin efecto, porque el detalle se calcula en el formulario; los datos confirman el cálculo exclusivo.)
 
 3.5 **Totales del documento** [V]:
 - `exentot = Σ exento` de las líneas.
-- CCF: `gravadot = Σ gravado + flete`; `ivat = ROUND(gravadot × cfg_iva, 2) − gravadot` (**IVA recalculado sobre la base total, no suma de IVA de líneas**; puede diferir en centavos de `Σ iva`). `totalt = exentot + gravadot + ivat ± percepción`.
+- CCF: `gravadot = Σ gravado + flete`; `ivat = ROUND(gravadot × cfg_iva, 2) − gravadot` (**IVA recalculado sobre la base total, no suma de IVA de líneas**; puede diferir en centavos de `Σ iva`). `totalt = exentot + gravadot + ivat ± percepción`. La pantalla termina mostrando la suma de líneas, sin flete ni el 1 % recién calculado; lo **guardado** sí es correcto [V]. Comprobado en 52,088 de 52,088 CCF vigentes; en 15,671 la suma del IVA de las líneas difiere del encabezado (solo 5 en más de 0.05): **manda el encabezado** [D].
 - Consumidor final: `gravadot = Σ gravado + flete`; `ivat = gravadot − ROUND(gravadot / cfg_iva, 2)`; `totalt = exentot + gravadot` (el IVA va dentro).
 - Exportación: `gravadot = Σ gravado + flete + seguro`; `totalt = exentot + gravadot`.
 - Nota de crédito: `ivat` **siempre exclusivo** aunque el documento original sea `F`: una nota de crédito sobre factura consumidor final suma IVA otra vez *(inferido como error del sistema anterior; solo 8 filas)*.
@@ -143,6 +146,7 @@ Existe `PCLIENT` (precios por cliente) pero no se usa en estas pantallas [I].
 - Empresa `GRANDE` y `PERCIBIR` y cliente **no** gran contribuyente y `gravado ≥ cfg_grava`: **percepción** = `ROUND(gravado × cfg_perci/100, 2)`, **se suma** al total.
 - Empresa **no** `GRANDE` y cliente `GRANCLI` y `gravado ≥ cfg_grava`: **retención** del mismo monto, **se resta** del total.
 - En el DTE la cifra viaja como `ivarete1` (ver §11), y en `CCMOV01.ivaper` para el libro de IVA (ver iva64 business-rules, traslado desde CxC). En esta copia: empresa no `GRANDE`, `PERCIBIR = .T.`.
+- **Base:** al grabar es gravado **más flete**; en pantalla, sin flete. En `F` es `gravado − IVA` y solo si la marca `per` está activa [V]. No hay CCF vigente con flete, así que no hay diferencia histórica. Ningún documento por debajo de 100.00 tiene retención; 20,577 CCF a grandes contribuyentes desde 100.00 la tienen y 564 no [D].
 - En notas de crédito la retención se calcula solo si el cliente es `GRANCLI`, el usuario marca "Calcular Retención" y la empresa no es `GRANDE`.
 - El sistema vincula el nombre de la variable "percepción" y "retención" indistintamente (cxc64 ya lo señaló). **Pregunta abierta**: ¿es el mismo %? (open-questions).
 
@@ -177,12 +181,12 @@ después con `inmexp02`, que solo hace `REPLACE numenvi` en `CORFACT` sin valida
 - "**Aplicar a C X Cobrar**" + número del documento original (`APLICADOA`) + `TIPOFAC` (C o F): "Debe Especificar el Tipo de Documento, C o F"; "Documento no existe para ese cliente, verifique" [V]. **Las líneas no se validan contra el original** (no hay límite por producto/cantidad/precio; el control está comentado) [V]. *Nueva plataforma:* validar contra el documento original (producto, cantidad pendiente de devolver, precio) y permitir notas sin referencia (descuentos) con permiso.
 - **Reingreso a inventario:** entrada concepto `ED` a `ARTICULO.COSTO_PROM` **del momento de la nota**, no al costo de la venta original; no recalcula el promedio [V]. *Nueva plataforma:* reingresar al costo de la venta original (trazable por línea) — decisión de negocio (open-questions).
 - **Cartera se escribe al IMPRIMIR, no al Grabar** [V]: valida "!!Mes Cerrado en Cuentas por Cobrar !!, No Puede Modificar", borra la fila `A1` anterior (y revierte su abono en la `C0`), calcula `totge` (CCF: gravado + exento + IVA ± retención; F: sin retención), y si se aplica a un documento comprueba el saldo ("Abono sobrepasa el Saldo-Saldo Disponible") y suma a `C0.fabono`; inserta `CCMOV01` `A1` con referencia a `APLICADOA`, `fticom`, monto, IVA, exento, gravado, retención, serie y resolución. Una nota grabada y no impresa **no existe en cartera** [V]. *Nueva plataforma:* el efecto en CxC ocurre al **emitir** (un solo evento), no al imprimir.
-- DTE 05 (§11.5).
+- DTE 05 (§11.5). `montototop` se manda igual al total ya neto de retención: en las 64 notas con retención, el total a pagar no cuadra con monto de operación menos retención [V][D]. *Mandar el monto antes de retención.*
 
 5.2 **Nota de abono (`inmdevo2`).** Mismo esqueleto, fila `A6` en lugar de `A1`, sin DTE; 2 filas `A6` en disco: prácticamente sin uso [V].
 
 5.3 **Nota de débito (`ccmmov02`, pantalla "Nota de Débito" del menú).** Documento de cartera puro, sin líneas ni kárdex: fila `C4` en `CCMOV01`;
-referencia obligatoria a un `C0` existente ("Documento no existe"); IVA incluido (F) o exclusivo (CCF); suma a `fcargo` del original; permite DTE 06 solo si la fecha es **hoy** ("No puede facturar con fecha distinta a la del …") [V]. 8 filas en disco.
+referencia obligatoria a un `C0` existente ("Documento no existe"); IVA incluido (F) o exclusivo (CCF); suma a `fcargo` del original; permite DTE 06 solo si la fecha es **hoy** ("No puede facturar con fecha distinta a la del …") [V]. El correo del receptor en ese DTE es una **dirección fija escrita en el código**, no la del cliente [V]. 8 filas en disco.
 
 ---
 
@@ -228,7 +232,7 @@ de cartera: el spec de CxC recibe la factura por API/evento (ver cxc64 business-
 
 9.1 **Modificar** (CCF, F, E, nota de crédito): se implementa como `borrar` (revierte stock, saldos mensuales y lotes y borra las líneas) + `grabar` (inserta de nuevo). Condiciones [V]:
 mes abierto y igual al mes de trabajo ("Documento no es del mes Seleccionado!, No Puede MODIFICAR"; "!!Mes Cerrado!!, No Puede MODIFICAR"), permiso `permim` o `usrlvl = 1` ("No tiene Permiso de MODIFICAR"), y **que no exista DTE generado** (CCF: "No puede modificar, documento electronico ya fue generado"; E y nota de crédito: "No puede modificar DTE ya fue generado"). **La factura consumidor final no comprueba el DTE al modificar** (solo el botón de enviar rechaza: "Documento ya fue transmitido no puede modificarlo"): se puede alterar localmente un documento ya transmitido [V].
-9.2 **Eliminar:** supervisor o `permi` ("Unicamente el Supervisor puede Eliminar" en F; "No tiene permisos para Eliminar"), mes abierto y vigente, **no impreso** ("Comprobante no puede Eliminarse, ya fue impreso"), **sin abonos** ("No puede eliminar este documento, tiene abonos") y sin DTE generado ("No puede eliminar, DTE ya fue generado"). Revierte el kárdex, borra `CCMOV01` `C0` y las filas de `CVINETA`. Un bloque adicional revierte filas `E`/`EE` de la numeración de prefacturas [V].
+9.2 **Eliminar:** supervisor o `permi` ("Unicamente el Supervisor puede Eliminar" en F; "No tiene permisos para Eliminar"), mes abierto y vigente, **no impreso** ("Comprobante no puede Eliminarse, ya fue impreso"), **sin abonos** ("No puede eliminar este documento, tiene abonos") y sin DTE generado ("No puede eliminar, DTE ya fue generado"; **`F` no lo revisa**). La revisión de abonos ocurre **después** de revertir y borrar parte del kárdex: con abonos queda una reversión a medias [V]. *Validar todo antes de escribir, en una transacción.* Revierte el kárdex, borra `CCMOV01` `C0` y las filas de `CVINETA`. Un bloque adicional revierte filas `E`/`EE` de la numeración de prefacturas [V].
 9.3 **Anular** (botón *Anular*): permiso `permia`/supervisor, mes abierto y vigente, **sin abonos** ("No puede anular, elimine primero los abonos" / "Factura no puede anularla, elimine primero los abonos"), confirmación "Seguro de Anular Este Documento". Efecto: revierte el kárdex y borra las líneas (`FACT`, `MOVIMIEN`, `DATAMOV` del documento), pone `ANULADA = .T.` y **deja a cero** la fila `C0` de cartera (la conserva con monto 0); en `CORFACT`, CCF deja `exentot/gravadot/ivat/totalt/ivaper/flete` en 0 (el sistema conserva solo el encabezado). **Las líneas de un documento anulado desaparecen** [V; datos: 0 líneas para los encabezados anulados de notas de crédito]. 
 9.4 **Anulación fiscal (invalidación):** primero se anula el documento; después "Anular F.Electro" registra la solicitud en `FANULAR` (§11.6). No hay unión automática: anular localmente no invalida en Hacienda, y se puede invalidar sin haber anulado localmente solo si no se pasa por la primera comprobación ("Debe de anular primero el Documento").
 9.5 *Nueva plataforma:* **no se borran líneas**; un documento emitido es inmutable (no se modifica: se anula con documento de anulación/nota de crédito y se reemite); la anulación revierte stock con movimientos inversos (`reversal_of`), conserva totales originales y vincula el evento DTE de invalidación al documento. La "modificación" solo existe en borrador.

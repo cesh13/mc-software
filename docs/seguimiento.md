@@ -32,6 +32,9 @@ Sobrescribe el estado que se deduce de `modulos-y-orden.md` ("(hecho)") y de `fa
 | tax | en curso | Libros, renta retenida, archivos del F07, cierre y pantallas construidos (24/12/2026). Faltan el importador, F930/F910 y la confirmación del contador. Ver sistema/iva.md. |
 | inventory | en curso | Piloto de existencias sin facturación (26/11/2026). Ver sistema/inventario-piloto.md. |
 | payroll | en curso | Construido con valores de ley sin confirmar (MS-54). Falta importador y confirmar con el contador. Ver sistema/planilla.md. |
+| sales | en curso | Facturación construida (MS-51, 24/12/2026). Falta importador. Sale junto con CxC y DTE. Ver sistema/ventas-cobros-dte.md. |
+| accounts-receivable | en curso | Cuentas por cobrar construido (MS-50, 24/12/2026). Falta importador. |
+| dte | en curso | Factura electrónica construida contra un Hacienda simulado (MS-52). Falta certificar en el ambiente de pruebas, correo y PDF. |
 
 ## Por conseguir
 
