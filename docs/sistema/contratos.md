@@ -129,6 +129,10 @@ export interface LedgerPosting {
   find(tx: Tx | Db, ref: { source: string; sourceRef: string }): EntryRef | null;
   preview(req: PostEntryRequest): PostPreview;                  // valida sin escribir
   balances(accountIds: string[], at: string): Map<string, Money>; // debe − haber por cuenta hasta esa fecha
+  // Solo lectura, para el dueño de la partida o para conciliar (Bancos):
+  lines(entryId: string): LedgerEntryLine[];
+  entry(entryId: string): EntryRef | null;
+  movements(accountIds: string[], from: string, to: string): LedgerMovementLine[];
 }
 
 export type VoidResult =
@@ -279,7 +283,7 @@ permiso `<área>.period.reopen` (paquete `supervise`), motivo obligatorio y bit�
 
 **Propósito:** que ventas, compras y producción muevan existencias de `inventory` sin escribir sus tablas
 (LOTE64 escribía ocho). **Provee:** `inventory` (`services/stock-provider.ts`). **Consumen:** `sales`,
-`accounts-payable` (recepción), `production`. **Estado:** implementado; aún sin consumidores.
+`accounts-payable` (recepción), `production`. **Estado:** implementado; lo usa `accounts-payable` en las compras.
 
 Las formas están en `packages/shared/src/stock.ts` y la interfaz `Stock` en `packages/shared/src/server/contracts.ts`.
 El servicio queda ligado al contexto del consumidor (§0.1), por eso los métodos no reciben `tx`.
@@ -317,6 +321,7 @@ export interface Stock {
   find(ref: { source: StockSource; sourceRef: string }): StockPostResult | null;
   onHand(q: { itemId: string; warehouseId?: string; lotNo?: string; at?: string }): string;
   averageCost(itemId: string): string;
+  accountsOf(itemIds: string[]): Map<string, ItemAccounts>;   // cuentas por omisión, para la partida del consumidor
 }
 ```
 
@@ -368,13 +373,17 @@ export interface Receivables {
   linkDeposit(tx: Tx, q: { collectionBatchId?: string; checkIds?: string[]; bankDocumentId: string }): void;
 }
 
-export interface PaymentApplication { apDocumentId: string; amount: string }
-
+// `payables`: implementado (packages/shared/src/server/contracts.ts); ligado al contexto, sin `tx`.
 export interface Payables {
-  applyPayment(tx: Tx, req: { bankDocumentId: string; date: string; applications: PaymentApplication[] }): void;
-  reversePayment(tx: Tx, bankDocumentId: string, date: string): void;
-  openDocuments(db: Db | Tx, q: { partyId: string; at?: string }): ApOpenDocument[];
-  registerReceipt(tx: Tx, req: { apDocumentId: string; source: 'compras' | 'produccion'; sourceRef: string }): void;
+  // Devuelve lo que se debe cargar, por cuenta del proveedor: Bancos lo pone en su partida.
+  applyPayment(req: {
+    bankDocumentId: string; partyId: string; date: string; reference: string;
+    applications: { documentId: string; amount: string }[];
+  }): { accountId: string; amount: Money }[];
+  // `reversedOn` null: mes abierto, el pago nunca contó.
+  reversePayment(bankDocumentId: string, reversedOn: string | null): void;
+  openDocuments(partyId: string): ApOpenDocument[];
+  paymentsOf(bankDocumentId: string): { documentId: string; typeCode: string; number: string; amount: Money }[];
 }
 ```
 

@@ -14,7 +14,7 @@ const RULES: Record<string, Rule> = {
   movimiento_sin_cuenta: decide('Movimientos de cuentas bancarias que no se importaron', 'No se importaron; revisar la cuenta bancaria.'),
   movimiento_sin_fecha: decide('Movimientos bancarios sin fecha', 'No se importaron; completar la fecha en el sistema anterior.'),
   varias_monedas: decide('Cuentas bancarias en monedas distintas', 'La plataforma trabaja en una sola moneda; decidir qué hacer con esas cuentas.'),
-  tipo_sin_partida: decide('Operaciones bancarias cuyo tipo de partida no existe', 'Se les puso el primer tipo de partida; corregirlo en Bancos › Operaciones.'),
+  tipo_sin_partida: decide('Operaciones bancarias cuyo tipo de partida no existe', 'Se les puso el primer tipo de partida; corregirlo en Bancos › Tipos de movimiento bancario.'),
   tipo_contradictorio: info('Operaciones bancarias mal clasificadas', 'La clase decía entrada y el sentido salida, o al revés; se importan como "otra" con su sentido.'),
   tipo_no_encontrado: decide('Movimientos con una operación que no está en el catálogo', 'Se creó una operación inactiva; decir a cuál corresponden.'),
   partida_no_encontrada: decide('Movimientos bancarios cuya partida no existe', 'Se importan sin partida; revisar si se borró en Contabilidad.'),

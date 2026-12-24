@@ -46,7 +46,7 @@ Cada corrida queda en un historial con su informe, quién la hizo, la carpeta y 
 - Hoy los hallazgos de *bloquea* también admiten decisión; en V2 "Aplicar" debe exigir que no quede ninguno.
 - Las muestras se guardan hasta 500 por hallazgo (suficiente para la lista de revisión de terceros).
 
-- Importadores de cada módulo nuevo (Bancos, CxP…) con sus revisiones: forma parte del "terminado" de cada módulo.
+- Bancos y Cuentas por pagar: **hecho** (`importer: 'banking'`), ver [bancos-cxp.md](bancos-cxp.md). Los de los demás módulos nuevos: forma parte del "terminado" de cada módulo.
 - Hilo aparte para corridas largas: la prueba de Inventario con la copia real tarda unos 17 segundos y mientras corre el
   servidor no atiende.
 

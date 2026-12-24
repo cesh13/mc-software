@@ -85,6 +85,14 @@ modules/<id>/
 packages/shared/src/<módulo>.ts   # contratos Zod y tipos de entrada/salida (los usa la web)
 ```
 
+## Piezas compartidas del servidor
+
+En `@accounting/shared/server`, para no repetirlas en cada módulo:
+
+- `module-kit`: contexto (`contextFor`, `providerContext`), `inTx`, `auditIn`, `nextNumber`, `periodsOf`, `settingsOf`.
+- `catalog-kit`: un catálogo con código, nombre y activo (`catalog`, `catalogRouter`) y la validación de cuentas (`assertAccount`).
+- `periods-kit`: rutas de cierre y reapertura de mes de un área (`periodsRouter`).
+
 ## Pruebas
 
 Las pruebas viven en `apps/api/tests/<módulo>/*.test.ts` y usan `node:test`:

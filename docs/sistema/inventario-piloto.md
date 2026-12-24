@@ -67,7 +67,7 @@ Referencias: [modulos-y-orden.md](modulos-y-orden.md) §1.3 y §2, [contratos.md
 | # | Decisión tomada para el piloto | A confirmar | Referencia |
 |---|---|---|---|
 | D1 | Costo promedio por producto para todas las bodegas | Que el contador lo acepte | P10, INV 27 |
-| D2 | Las compras se registran en inventario con su contrapartida (proveedores) | Cuando exista Cuentas por pagar, la compra pasa a ese módulo y aquí solo se recibe la mercadería | P23, INV 41; modulos-y-orden §1.3 |
+| D2 | Las compras se registran en inventario con su contrapartida (proveedores) | Hecho (MS-10): con Cuentas por pagar activo, la compra se captura allí e ingresa la mercadería. Falta decidir si se bloquea la entrada por compra en Inventario, para no registrarla dos veces | P23, INV 41; modulos-y-orden §1.3 |
 | D3 | Las salidas por venta se registran a mano (o importadas) porque la facturación sigue en el sistema del cliente | Cada cuánto las registra el cliente (diario, semanal) y si se importan desde su sistema | P1 |
 | D4 | El IVA no entra al costo | Que el cliente sea contribuyente y no tenga importaciones | INV 43 |
 | D5 | Salidas sin existencia: bloqueadas | Si el cliente necesita vender antes de registrar la compra | P11 |
@@ -84,8 +84,8 @@ Referencias: [modulos-y-orden.md](modulos-y-orden.md) §1.3 y §2, [contratos.md
 - **Cuadre con fechas pasadas:** si se anula un documento cuyo mes de inventario está cerrado pero el mes contable
   sigue abierto, el inventario se reversa hoy y la partida se anula en su mes; la valorización a una fecha
   intermedia muestra esa diferencia. Conviene cerrar los dos meses juntos.
-- **Contrato `stock`** para `sales`, compras y producción (contratos.md §3): ya está expuesto y probado con un
-  consumidor simulado; falta que esos módulos existan y lo usen.
+- **Contrato `stock`** para `sales`, compras y producción (contratos.md §3): ya lo usan las compras de
+  Cuentas por pagar; faltan ventas y producción.
 - **Varias unidades de medida**, listas de precio, órdenes de compra, importaciones (retaceo): fuera del piloto.
 - **Residuo de valor:** si se anula una entrada cuyo producto ya tuvo salidas a otro promedio, puede quedar un
   valor con existencia cero. Se ve en la valorización; corregir con un ajuste. Revisar si conviene un ajuste
