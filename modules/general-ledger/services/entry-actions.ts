@@ -1,6 +1,6 @@
 import { asc, eq } from 'drizzle-orm'
 import { can, isGeneratedSource } from '@accounting/shared'
-import { RuleError, newId, nowIso } from '@accounting/shared/server'
+import { RuleError, nowIso } from '@accounting/shared/server'
 import type { Entry, EntrySaveResult, copyEntryInput } from '@accounting/shared'
 import type { z } from 'zod'
 import { glJournalEntries as e, glJournalLines as l } from '../schema.js'
@@ -9,7 +9,7 @@ import { auditIn, inTx, type Ctx } from '../lib/context.js'
 import { getEntry, loadEntry } from './entry-detail.js'
 import { validateLines } from './entry-lines.js'
 import { activeEntryType, assertDateInPeriod, assertEditable, sourceMessage, unbalancedError } from './entry-rules.js'
-import { insertLines } from './entries-write.js'
+import { insertEntry } from './entry-insert.js'
 import { assertPeriodOpen } from './periods.js'
 import { assignNumber } from './numbering.js'
 
@@ -81,31 +81,13 @@ export function copyEntry(ctx: Ctx, id: string, input: z.output<typeof copyEntry
     assertPeriodOpen(tx, input.period)
     const lines = tx.db.select().from(l).where(eq(l.entryId, id)).orderBy(asc(l.lineNo)).all()
     const { number } = assignNumber(tx, input.period, type)
-    const newEntryId = newId()
-    const now = nowIso()
-    tx.db.insert(e)
-      .values({
-        id: newEntryId,
-        empresaId: ctx.empresaId,
-        period: input.period,
-        entryTypeId: type.id,
-        number,
-        date: input.date,
-        concept: input.concept ?? row.concept,
-        status: 'borrador',
-        source: 'manual',
-        createdBy: ctx.userId,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .run()
-    insertLines(
-      tx,
-      newEntryId,
-      lines.map(({ lineNo, accountId, costCenterId, detail, debit, credit, collectDate }) => ({
+    const newEntryId = insertEntry(tx, {
+      period: input.period, entryTypeId: type.id, number, date: input.date, concept: input.concept ?? row.concept,
+      status: 'borrador', source: 'manual',
+      lines: lines.map(({ lineNo, accountId, costCenterId, detail, debit, credit, collectDate }) => ({
         lineNo, accountId, costCenterId, detail, debit, credit, collectDate,
       })),
-    )
+    })
     auditIn(tx, 'copiar', 'journal_entry', newEntryId, { from: id, period: input.period, number })
     return newEntryId
   })
