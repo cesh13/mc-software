@@ -1,8 +1,9 @@
 import { and, eq } from 'drizzle-orm'
-import type { SaleValues } from '@accounting/shared'
+import { Decimal } from 'decimal.js'
+import type { SaleType, SaleValues } from '@accounting/shared'
 import { taxRatesAt } from '@accounting/shared/server'
 import { salDocuments as d } from '../schema.js'
-import { fail, inTx, localNow, periodsOf, receivablesOf, settingsOf, type Ctx } from '../lib/context.js'
+import { fail, inTx, localNow, periodsOf, receivablesOf, setting, settingsOf, type Ctx } from '../lib/context.js'
 import { calculate, saleDrafts } from './calc.js'
 import { resolveBuyer, type Buyer } from './customer.js'
 import { itemsById } from './items.js'
@@ -39,6 +40,13 @@ function assertCredit(ctx: Ctx, buyer: Buyer, total: string, v: SaleValues): voi
   if (check.level === 'aviso' && !v.acceptCreditWarning) throw fail(check.messages.join(' '), 'credit_warning')
 }
 
+// Only a factura can go without its customer's document, and only below a limit.
+function assertIdentified(ctx: Ctx, type: SaleType, buyer: Buyer, total: string): void {
+  if (type !== 'F' || buyer.receptor?.docNumber) return
+  const limit = setting<string>(ctx, 'identifyBuyerFrom')
+  if (new Decimal(total).gte(limit)) throw fail(`Una factura de ${limit} o más debe llevar el nombre y el documento del cliente.`, 'buyer_required', 400)
+}
+
 // What the document would be, without saving it: the screen shows these totals.
 export function previewSale(ctx: Ctx, v: SaleValues) {
   const series = openSeries(ctx, v.seriesId, ['C', 'F', 'E'])
@@ -57,6 +65,7 @@ export function createSale(ctx: Ctx, v: SaleValues): string {
   if (sent) return sent
   assertDate(ctx, v.date)
   const { series, buyer, rates, lines, totals } = previewSale(ctx, v)
+  assertIdentified(ctx, series.type, buyer, totals.total)
   assertCredit(ctx, buyer, totals.total, v)
   const creditDays = v.condition === 'credito' ? v.creditDays ?? buyer.terms?.creditDays ?? 0 : 0
   return inTx(ctx, (tx) => record(tx, {

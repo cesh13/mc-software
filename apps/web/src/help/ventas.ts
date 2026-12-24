@@ -134,6 +134,7 @@ export const ventasHelp: ScreenHelp[] = [
       'Tipo de partida': 'Tipo con que se graban las partidas de ventas.',
       'Cuenta de caja': 'Recibe las ventas de contado que no tienen cliente registrado.',
       'Redondeo del IVA': '**Sobre el total** calcula el IVA una sola vez. **En cada línea** suma el IVA de cada producto; puede variar por centavos.',
+      'Identificar al cliente desde': 'Una factura de este monto o más debe llevar el nombre y el documento del cliente. Por debajo, Hacienda prohíbe exigirlos.',
       'Tipo de ingreso para renta': 'Clasificación que piden los archivos de IVA.',
       'Movimiento de venta': 'Tipo de salida que usa el inventario al facturar.',
       'Movimiento de devolución': 'Tipo de entrada que usan las notas de crédito y las anulaciones.',

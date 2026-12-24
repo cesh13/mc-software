@@ -24,6 +24,7 @@ export function SalesSettingsScreen() {
         { title: 'IVA', fields: [
           account('vatAccountId', 'IVA débito fiscal'), account('vatWithheldAccountId', 'IVA retenido por clientes'), account('vatPerceivedAccountId', 'IVA percibido por pagar'),
           { key: 'vatRounding', label: 'Redondeo del IVA', kind: 'select', options: [{ value: 'total', label: 'Sobre el total del documento' }, { value: 'linea', label: 'En cada línea' }] },
+          { key: 'identifyBuyerFrom', label: 'Identificar al cliente desde', kind: 'money' },
           { key: 'incomeType', label: 'Tipo de ingreso para renta', kind: 'select', options: Object.entries(INCOME_TYPES).map(([value, label]) => ({ value, label })) },
         ] },
         { title: 'Inventario', fields: [

@@ -44,8 +44,8 @@ sistema anterior. **Sin leer:** Manual Tecnológico (direcciones, autenticación
 - Hasta 8 decimales en las líneas y 2 en el resumen, mitad hacia arriba, tolerancia 0.01. Hasta 2,000 líneas en 01, 03, 05, 11 y 14.
 - El cliente recibe el JSON del documento con `firmaElectronica` y `selloRecibido`. El correo es solo para la entrega, sin publicidad.
 - La impresión de prueba advierte que no tiene valor legal.
-- Factura sin receptor: permitida por debajo del monto del art. 119-G del Código Tributario. La cifra (25,000) viene de una fuente no
-  oficial: configurable y sin confirmar.
+- Factura sin receptor: permitida por debajo de 25,000.00, y está prohibido exigir el documento del cliente (aviso de Hacienda del
+  05/09/2024, art. 119-G del Código Tributario, publicado en factura.gob.sv). El monto está en Configuración de facturación.
 - La fecha de entrada en vigor (1/12/2026 según proveedores) no aparece en un documento oficial.
 
 ## Para importar el historial

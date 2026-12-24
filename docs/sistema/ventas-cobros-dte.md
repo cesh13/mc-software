@@ -32,7 +32,6 @@ Construidos el 24/12/2026. Van juntos a producción. Contratos: [contratos.md §
 ## Lo que falta
 
 - Probar en el ambiente de pruebas de Hacienda con las credenciales de la empresa. Hasta hoy solo se probó con un servicio simulado.
-- Comparar los esquemas empaquetados con el archivo oficial (ver `modules/dte/schemas/README.md`).
 - Correo al cliente con PDF y JSON, y Evento de Retorno (devolución de factura de consumidor final).
 - Importador de ventas, cartera e historial de documentos electrónicos. Necesita la copia completa.
 - Crear solo el documento de Bancos al hacer la remesa, en vez de enlazarlo a mano.
