@@ -26,6 +26,8 @@ export const ptyParties = sqliteTable(
     passport: text('passport'),
     foreignId: text('foreign_id'),
     isForeign: integer('is_foreign', { mode: 'boolean' }).notNull().default(false),
+    // Classified as "gran contribuyente" (legacy GRANCON / GRANCLI).
+    isLargeTaxpayer: integer('is_large_taxpayer', { mode: 'boolean' }).notNull().default(false),
     economicActivityCode: text('economic_activity_code'),
     email: text('email'),
     phone: text('phone'),
