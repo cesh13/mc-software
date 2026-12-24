@@ -21,6 +21,14 @@ export const DTE_STATE_LABELS: Record<DteState, string> = {
 export const DTE_ENVIRONMENTS = ['simulado', 'pruebas', 'produccion'] as const
 export type DteEnvironment = (typeof DTE_ENVIRONMENTS)[number]
 
+// 'autorizado': per point of sale and type; only with a resolution from Hacienda.
+export const DTE_NUMBERING_SCOPES = ['empresa', 'establecimiento', 'autorizado'] as const
+export type DteNumberingScope = (typeof DTE_NUMBERING_SCOPES)[number]
+export const DTE_NUMBERING_LABELS: Record<DteNumberingScope, string> = {
+  empresa: 'Uno para toda la empresa', establecimiento: 'Uno por establecimiento',
+  autorizado: 'Uno por punto de venta y tipo de documento (requiere resolución de Hacienda)',
+}
+
 export type DteAddress = { department: string; municipality: string; district: string; line: string }
 export type DteReceptor = {
   name: string
@@ -89,6 +97,8 @@ export type DteStatus = DteIssued & {
   state: DteState
   seal: string | null
   rejection: { code: string | null; message: string } | null
+  // Rejected documents: until when Hacienda takes the correction (24 hours).
+  correctBy: string | null
   issuedAt: string
   acceptedAt: string | null
   attempts: number

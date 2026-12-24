@@ -6,16 +6,17 @@ import { manifest as generalLedger } from '../../../modules/general-ledger/manif
 import { manifest as parties } from '../../../modules/parties/manifest.js'
 import { manifest as accountsPayable } from '../../../modules/accounts-payable/manifest.js'
 import { manifest as accountsReceivable } from '../../../modules/accounts-receivable/manifest.js'
+import { manifest as dte } from '../../../modules/dte/manifest.js'
 import { manifest as fixedAssets } from '../../../modules/fixed-assets/manifest.js'
 import { manifest as inventory } from '../../../modules/inventory/manifest.js'
 import { manifest as payroll } from '../../../modules/payroll/manifest.js'
 import { manifest as reports } from '../../../modules/reports/manifest.js'
-
+import { manifest as sales } from '../../../modules/sales/manifest.js'
 
 start({
   manifests: [
     chartOfAccounts, generalLedger, parties, accountsPayable, accountsReceivable,
-    fixedAssets, inventory, payroll, reports,
+    dte, fixedAssets, inventory, payroll, reports, sales,
   ],
 }).catch((err) => {
   console.error('Fatal startup error:', err)

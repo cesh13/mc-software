@@ -27,6 +27,9 @@ export interface Dte {
   // Builds and validates the document and assigns its control number and
   // generation code once. Idempotent by source+sourceRef.
   issue(req: DteIssueRequest): DteIssued
+  // Corrects a rejected document (customer or company data) and queues it again with
+  // the same control number and generation code (Normativa 2.0 §10). Same amounts.
+  replace(req: DteIssueRequest): DteIssued
   // A document Hacienda never accepted. Its number stays used.
   discard(ref: DteRef, reason: string): void
   // Throws 'invalidation_deadline' when the term has passed.

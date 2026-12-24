@@ -3,7 +3,7 @@ import { fromService, settingsOf } from '../lib/context.js'
 import { deliver, dueDocuments, reconcile, transmit } from './delivery.js'
 import { reportContingencies } from './contingency.js'
 import { requestInvalidation, sendInvalidations } from './invalidation.js'
-import { discard, findDoc, issue } from './issue.js'
+import { discard, findDoc, issue, replace } from './issue.js'
 import { statusOf } from './status.js'
 
 // Implementation of the `dte` contract (contratos.md §6).
@@ -11,6 +11,7 @@ export function dteProvider(s: ServiceContext): Dte {
   const ctx = fromService(s)
   return {
     issue: (req) => issue(ctx, req),
+    replace: (req) => replace(ctx, req),
     discard: (ref, reason) => discard(ctx, ref, reason),
     requestInvalidation: (ref, req) => requestInvalidation(ctx, ref, req),
     status: (ref) => {

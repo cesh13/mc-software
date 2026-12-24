@@ -33,6 +33,7 @@ export const dteDocuments = sqliteTable('dte_documents', {
   controlNo: text('control_no').notNull(),
   generationCode: text('generation_code').notNull(),
   issueDate: text('issue_date').notNull(),
+  issueYear: text('issue_year').notNull(),
   issueTime: text('issue_time').notNull(),
   receptorName: text('receptor_name'),
   total: text('total').notNull(),
@@ -54,8 +55,8 @@ export const dteDocuments = sqliteTable('dte_documents', {
 }, (t) => [
   uniqueIndex('dte_documents_source_uq').on(t.empresaId, t.source, t.sourceRef),
   uniqueIndex('dte_documents_code_uq').on(t.generationCode),
-  // The year is part of the key: the sequence may restart in January.
-  uniqueIndex('dte_documents_control_uq').on(t.empresaId, t.environment, t.controlNo, sql`substr(issue_date, 1, 4)`),
+  // Control numbers start again every January.
+  uniqueIndex('dte_documents_control_uq').on(t.empresaId, t.environment, t.issueYear, t.controlNo),
   index('dte_documents_state_idx').on(t.empresaId, t.state),
   index('dte_documents_date_idx').on(t.empresaId, t.issueDate),
 ])

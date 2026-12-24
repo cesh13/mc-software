@@ -1,9 +1,9 @@
-import { and, asc, desc, eq, gte, inArray, lte, sql, type SQL } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, lte, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
-import { DTE_STATES, DTE_TYPES, isIsoDate, type DteAttempt, type DteRow, type DteState } from '@accounting/shared'
+import { DTE_STATES, DTE_TYPES, isIsoDate, type DteAttempt, type DteNumberingScope, type DteRow, type DteState } from '@accounting/shared'
 import { RuleError } from '@accounting/shared/server'
 import { dteAttempts as a, dteDocuments as d, dteEstablishments as e } from '../schema.js'
-import type { Ctx } from '../lib/context.js'
+import { settingsOf, type Ctx } from '../lib/context.js'
 import { deadlineOf } from './invalidation.js'
 import { statusOf } from './status.js'
 
@@ -41,22 +41,23 @@ export function getDocument(ctx: Ctx, id: string) {
   return { ...toRow(ctx, r), json: JSON.parse(r.doc.json) as Record<string, unknown>, signed: r.doc.signed, attemptLog: attempts }
 }
 
-// Numbers skipped in each series, and the ones used by documents that never became valid.
+// Correlatives never used (missing) and used by documents that never became valid,
+// per series. A series is what shares one correlative (numberingScope).
 export function numberGaps(ctx: Ctx, year: string) {
-  const rows = ctx.db.select({ type: d.type, env: d.environment, controlNo: d.controlNo, state: d.state }).from(d)
-    .where(and(eq(d.empresaId, ctx.empresaId), sql`substr(${d.issueDate}, 1, 4) = ${year}`)).orderBy(asc(d.controlNo)).all()
+  const scope = settingsOf(ctx).get<DteNumberingScope>('dte', 'numberingScope')
+  const rows = ctx.db.select({ env: d.environment, controlNo: d.controlNo, state: d.state }).from(d)
+    .where(and(eq(d.empresaId, ctx.empresaId), eq(d.issueYear, year))).all()
+    .map((r) => ({ ...r, n: Number(r.controlNo.slice(-15)) })).sort((x, y) => x.n - y.n)
   const series = new Map<string, { series: string; environment: string; first: number; last: number; missing: number[]; unused: string[] }>()
   for (const r of rows) {
-    const prefix = r.controlNo.slice(0, -15)
-    const n = Number(r.controlNo.slice(-15))
-    const key = `${r.env}:${prefix}`
-    const s = series.get(key)
-    if (!s) series.set(key, { series: prefix.slice(0, -1), environment: r.env, first: n, last: n, missing: [], unused: [] })
-    else {
-      for (let k = s.last + 1; k < n && s.missing.length < 500; k++) s.missing.push(k)
-      s.last = n
-    }
-    if (r.state === 'descartado' || r.state === 'rechazado') series.get(key)!.unused.push(r.controlNo)
+    // DTE-03-M001P001-…
+    const name = scope === 'empresa' ? 'Toda la empresa' : scope === 'establecimiento' ? r.controlNo.slice(7, 11) : r.controlNo.slice(0, 15)
+    const key = `${r.env}:${name}`
+    const s = series.get(key) ?? { series: name, environment: r.env, first: r.n, last: r.n, missing: [], unused: [] }
+    for (let k = s.last + 1; k < r.n && s.missing.length < 500; k++) s.missing.push(k)
+    s.last = r.n
+    if (r.state === 'descartado' || r.state === 'rechazado') s.unused.push(r.controlNo)
+    series.set(key, s)
   }
   return [...series.values()]
 }

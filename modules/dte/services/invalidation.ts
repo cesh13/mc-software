@@ -31,7 +31,8 @@ export function responsibleOf(ctx: Ctx): Responsible {
 }
 
 function replacementOf(ctx: Ctx, doc: DteDoc, req: DteInvalidationRequest): DteDoc | null {
-  if (req.kind === '2') return null
+  // A credit note has no replacement (Normativa 2.0): it is just issued again.
+  if (req.kind === '2' || (doc.type === '05' && !req.replacement)) return null
   const other = req.replacement && findDoc(ctx, req.replacement)
   if (!other || other.state !== 'aceptado' || other.type !== doc.type) {
     throw new RuleError('Para este motivo, emita antes el documento que lo reemplaza y espere a que Hacienda lo acepte.', 409, 'replacement_required')

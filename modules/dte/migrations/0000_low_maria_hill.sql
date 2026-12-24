@@ -44,6 +44,7 @@ CREATE TABLE `dte_documents` (
 	`control_no` text NOT NULL,
 	`generation_code` text NOT NULL,
 	`issue_date` text NOT NULL,
+	`issue_year` text NOT NULL,
 	`issue_time` text NOT NULL,
 	`receptor_name` text,
 	`total` text NOT NULL,
@@ -69,7 +70,7 @@ CREATE TABLE `dte_documents` (
 --> statement-breakpoint
 CREATE UNIQUE INDEX `dte_documents_source_uq` ON `dte_documents` (`empresa_id`,`source`,`source_ref`);--> statement-breakpoint
 CREATE UNIQUE INDEX `dte_documents_code_uq` ON `dte_documents` (`generation_code`);--> statement-breakpoint
-CREATE UNIQUE INDEX `dte_documents_control_uq` ON `dte_documents` (`empresa_id`,`environment`,`control_no`,`substr(issue_date`,` 1`,` 4)`);--> statement-breakpoint
+CREATE UNIQUE INDEX `dte_documents_control_uq` ON `dte_documents` (`empresa_id`,`environment`,`issue_year`,`control_no`);--> statement-breakpoint
 CREATE INDEX `dte_documents_state_idx` ON `dte_documents` (`empresa_id`,`state`);--> statement-breakpoint
 CREATE INDEX `dte_documents_date_idx` ON `dte_documents` (`empresa_id`,`issue_date`);--> statement-breakpoint
 CREATE TABLE `dte_establishments` (

@@ -9,7 +9,8 @@ import { requireDoc, type DteDoc } from './issue.js'
 import { signFor } from './sign.js'
 import { statusOf } from './status.js'
 
-const BACKOFF_MIN = [1, 2, 5, 15, 30, 60]
+// Normativa 2.0 §11: the connection is tried at least every 15 minutes.
+const BACKOFF_MIN = [1, 2, 5, 10, 15]
 export const nextTry = (attempts: number, now = Date.now()) =>
   new Date(now + BACKOFF_MIN[Math.min(attempts, BACKOFF_MIN.length - 1)]! * 60_000).toISOString()
 

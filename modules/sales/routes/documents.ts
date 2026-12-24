@@ -5,7 +5,7 @@ import { ctxOf } from '../lib/context.js'
 import { createSale, previewSale } from '../services/issue.js'
 import { createCreditNote, createDebitNote } from '../services/notes.js'
 import { getDocument, listDocuments, listQuery } from '../services/reads.js'
-import { sendToHacienda, voidDocument } from '../services/void.js'
+import { correctRejected, sendToHacienda, voidDocument } from '../services/void.js'
 import { readJson } from './body.js'
 
 const router = new Hono<ModuleEnv>()
@@ -34,6 +34,13 @@ router.post('/debit-notes', requirePermission('sal.note.create'), async (c) => {
   const id = createDebitNote(ctx, debitNoteInput.parse(await readJson(c)))
   await sendToHacienda(ctx, id)
   return c.json(getDocument(ctx, id), 201)
+})
+router.post('/:id/correct', requirePermission('sal.document.create'), async (c) => {
+  const ctx = ctxOf(c)
+  const id = c.req.param('id')
+  correctRejected(ctx, id)
+  await sendToHacienda(ctx, id)
+  return c.json(getDocument(ctx, id))
 })
 router.post('/:id/void', requirePermission('sal.document.void'), async (c) => {
   const ctx = ctxOf(c)

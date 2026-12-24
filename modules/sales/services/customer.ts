@@ -8,6 +8,7 @@ export type Buyer = {
   terms: CustomerTerms | null
 }
 
+const ANONYMOUS = 'Consumidor final'
 const digits = (v: string | null | undefined) => (v ?? '').replace(/\D/g, '')
 
 function document(p: Pick<SaleCustomer, 'nit' | 'dui'> & { passport?: string | null; other?: string | null }) {
@@ -54,9 +55,14 @@ export function resolveBuyer(ctx: Ctx, type: SaleType, v: SaleValues): Buyer {
   if (type !== 'F') throw fail('Elija el cliente.', 'party_required', 400)
   const n = digits(v.customerDocument).length
   const snapshot: SaleCustomer = {
-    name: v.customerName ?? 'Consumidor final', nrc: null, nit: n === 14 ? v.customerDocument : null, dui: n === 9 ? v.customerDocument : null,
+    name: v.customerName ?? ANONYMOUS, nrc: null, nit: n === 14 ? v.customerDocument : null, dui: n === 9 ? v.customerDocument : null,
     address: null, email: null, phone: null, otherDocument: n === 14 || n === 9 ? null : v.customerDocument,
   }
-  const receptor = v.customerName ? { name: v.customerName, ...document({ ...snapshot, other: snapshot.otherDocument }) } : null
-  return { party: null, snapshot, receptor, terms: null }
+  return { party: null, ...anonymousBuyer(snapshot), terms: null }
+}
+
+// Consumidor final without a card: only what was typed on the document.
+export function anonymousBuyer(snapshot: SaleCustomer): Pick<Buyer, 'snapshot' | 'receptor'> {
+  const known = snapshot.name !== ANONYMOUS
+  return { snapshot, receptor: known ? { name: snapshot.name, ...document({ ...snapshot, other: snapshot.otherDocument }) } : null }
 }

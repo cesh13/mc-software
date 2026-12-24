@@ -1,11 +1,11 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, lt } from 'drizzle-orm'
 import type { z } from 'zod'
 import {
-  DTE_TYPES, type DteEnvironment, type DteEstablishment, type dteEstablishmentInput, type DteType,
+  DTE_TYPES, type DteEnvironment, type DteEstablishment, type dteEstablishmentInput, type DteNumberingScope, type DteType,
 } from '@accounting/shared'
 import { newId, nowIso, RuleError } from '@accounting/shared/server'
-import { dteContingencies as k, dteEstablishments as e } from '../schema.js'
-import { auditIn, environmentOf, inTx, sequencesOf, settingsOf, type Ctx } from '../lib/context.js'
+import { dteContingencies as k, dteDocuments as d, dteEstablishments as e } from '../schema.js'
+import { auditIn, environmentOf, inTx, localNow, sequencesOf, settingsOf, type Ctx } from '../lib/context.js'
 
 type Row = typeof e.$inferSelect
 type Values = z.output<typeof dteEstablishmentInput>
@@ -58,39 +58,61 @@ export function setEstablishmentActive(ctx: Ctx, id: string, isActive: boolean):
 
 // ── Control numbers ─────────────────────────────────────────────────────
 const SCOPE = 'dte'
+// Normativa 2.0 §7.1.2: the correlative starts again at 1 every year.
 function keyOf(ctx: Ctx, env: DteEnvironment, est: Row, type: DteType, year: string): string {
-  const yearly = settingsOf(ctx).get<boolean>('dte', 'yearlyControlNumber')
-  return [env, type, est.code + est.pos, ...(yearly ? [year] : [])].join(':')
+  const scope = settingsOf(ctx).get<DteNumberingScope>('dte', 'numberingScope')
+  const part = { empresa: 'todos', establecimiento: est.code, autorizado: `${est.code}${est.pos}:${type}` }[scope]
+  return [env, year, part].join(':')
 }
-const numbered = (ctx: Ctx, est: Row) => controlNumbers(ctx, est.id).some((n) => n.last > 0)
+const currentYear = () => localNow().date.slice(0, 4)
+const numbered = (ctx: Ctx, est: Row) =>
+  !!ctx.db.select({ id: d.id }).from(d).where(and(eq(d.empresaId, ctx.empresaId), eq(d.establishmentId, est.id))).limit(1).get()
+
+// The previous program may have issued this year. Once this one has issued in an
+// earlier year, a new year needs no floor.
+function needsFloor(ctx: Ctx, env: DteEnvironment, year: string): boolean {
+  return env === 'produccion' && !ctx.db.select({ id: d.id }).from(d)
+    .where(and(eq(d.empresaId, ctx.empresaId), eq(d.environment, env), lt(d.issueDate, `${year}-01-01`))).limit(1).get()
+}
 
 export function nextControlNo(ctx: Ctx, env: DteEnvironment, est: Row, type: DteType, date: string): string {
   const seq = sequencesOf(ctx)
-  const key = keyOf(ctx, env, est, type, date.slice(0, 4))
+  const year = date.slice(0, 4)
+  const key = keyOf(ctx, env, est, type, year)
   if (!seq.peek(SCOPE, key)) {
-    // Starting at 1 could repeat a number already sent from the previous program.
-    if (env === 'produccion') {
+    if (needsFloor(ctx, env, year)) {
       throw new RuleError(
-        `Falta indicar el último número de control usado para ${est.code}${est.pos} tipo ${type} (Factura electrónica › Configuración).`, 409, 'control_floor_missing',
+        `Falta indicar el último número de control usado en ${year} por ${est.code}${est.pos} (Factura electrónica › Configuración).`, 409, 'control_floor_missing',
       )
     }
     seq.define({ scope: SCOPE, key, nextValue: 1, width: 15 })
   }
-  return `DTE-${type}-${est.code}${est.pos}-${seq.next(SCOPE, key).formatted}`
+  // After changing the scope within a year, some numbers of the new series are taken.
+  for (;;) {
+    const controlNo = `DTE-${type}-${est.code}${est.pos}-${seq.next(SCOPE, key).formatted}`
+    const used = ctx.db.select({ id: d.id }).from(d)
+      .where(and(eq(d.empresaId, ctx.empresaId), eq(d.environment, env), eq(d.issueYear, year), eq(d.controlNo, controlNo))).get()
+    if (!used) return controlNo
+  }
 }
 
+// One row per correlative that this establishment uses this year.
 export function controlNumbers(ctx: Ctx, id: string) {
   const est = establishment(ctx, id)
   const env = environmentOf(ctx)
-  const year = nowIso().slice(0, 4)
-  return DTE_TYPES.map((type) => {
-    const next = sequencesOf(ctx).peek(SCOPE, keyOf(ctx, env, est, type, year))
-    return { type, defined: !!next, last: next ? next.value - 1 : 0 }
+  const byType = settingsOf(ctx).get<DteNumberingScope>('dte', 'numberingScope') === 'autorizado'
+  return (byType ? DTE_TYPES : [DTE_TYPES[0]]).map((type) => {
+    const next = sequencesOf(ctx).peek(SCOPE, keyOf(ctx, env, est, type, currentYear()))
+    return { type: byType ? type : null, defined: !!next, last: next ? next.value - 1 : 0 }
   })
 }
 
-export function setLastControlNumber(ctx: Ctx, id: string, type: DteType, last: number): void {
+export function setLastControlNumber(ctx: Ctx, id: string, type: DteType | null, last: number): void {
   const est = establishment(ctx, id)
   const env = environmentOf(ctx)
-  inTx(ctx, (tx) => sequencesOf(tx).define({ scope: SCOPE, key: keyOf(tx, env, est, type, nowIso().slice(0, 4)), nextValue: last + 1, width: 15 }))
+  inTx(ctx, (tx) => {
+    const key = keyOf(tx, env, est, type ?? DTE_TYPES[0], currentYear())
+    sequencesOf(tx).define({ scope: SCOPE, key, nextValue: last + 1, width: 15 })
+    auditIn(tx, 'numeracion', 'establecimiento', id, { key, last })
+  })
 }

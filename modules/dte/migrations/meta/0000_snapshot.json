@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "ea9fa161-9cd8-4d90-9a63-2f0d48ae8a4f",
+  "id": "7759aeeb-7237-4aa5-995c-fb233ffe132e",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "dte_attempts": {
@@ -337,6 +337,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "issue_year": {
+          "name": "issue_year",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
         "issue_time": {
           "name": "issue_time",
           "type": "text",
@@ -487,8 +494,8 @@
           "columns": [
             "empresa_id",
             "environment",
-            "control_no",
-            "substr(issue_date, 1, 4)"
+            "issue_year",
+            "control_no"
           ],
           "isUnique": true
         },
@@ -824,14 +831,6 @@
     "columns": {}
   },
   "internal": {
-    "indexes": {
-      "dte_documents_control_uq": {
-        "columns": {
-          "substr(issue_date, 1, 4)": {
-            "isExpression": true
-          }
-        }
-      }
-    }
+    "indexes": {}
   }
 }

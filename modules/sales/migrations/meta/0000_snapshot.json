@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "ed554375-8774-4cbc-9c91-745716e64687",
+  "id": "2e013c1e-bda7-4df7-8219-be6a1affce92",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "sal_documents": {
@@ -150,6 +150,13 @@
         },
         "notes": {
           "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "export_data": {
+          "name": "export_data",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

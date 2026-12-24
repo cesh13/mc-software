@@ -1,5 +1,6 @@
+import { Decimal } from 'decimal.js'
 import {
-  toMoney, type DteAddress, type DteIssueRequest, type DteReceptor, type DteType, type EmpresaProfile,
+  subMoney, toMoney, type DteAddress, type DteIssueRequest, type DteReceptor, type DteType, type EmpresaProfile, type Money,
 } from '@accounting/shared'
 import { mhName } from '@accounting/shared/server'
 import { amountInWords } from '../lib/words.js'
@@ -71,9 +72,22 @@ export function receptor(type: DteType, r: DteReceptor | null) {
   return { ...local, nombreComercial: tradeName, tipoDocumento: r.docType, numDocumento: docNumber(r) }
 }
 
+// Splits an amount of the summary among the taxed lines; the last one takes the cents left.
+function shareByLine(req: DteIssueRequest, total: Money): Money[] {
+  const last = req.lines.reduce((at, l, n) => (num(l.taxable) > 0 ? n : at), -1)
+  let left = total
+  return req.lines.map((l, n) => {
+    if (num(l.taxable) === 0 || num(total) === 0) return '0.00'
+    const part = n === last ? left : toMoney(new Decimal(total).times(l.taxable).div(req.summary.taxable))
+    left = subMoney(left, part)
+    return part
+  })
+}
+
 export function bodyLines(req: DteIssueRequest, relatedCode: string | null) {
   const { type } = req
   const note = type === '05' || type === '06'
+  const share = (total: Money, n: number) => (note ? num(shareByLine(req, total)[n]) : 0)
   return req.lines.map((l, n) => ({
     numItem: n + 1, tipoItem: l.itemType, numeroDocumento: relatedCode, codigo: orNull(l.code)?.slice(0, 25) ?? null, codTributo: null,
     descripcion: l.description.slice(0, 1500), cantidad: num(l.quantity), uniMedida: num(l.unitCode), precioUni: num(l.unitPrice),
@@ -85,8 +99,8 @@ export function bodyLines(req: DteIssueRequest, relatedCode: string | null) {
     ...(note || type === '11' ? {} : { psv: 0 }),
     noGravado: 0,
     ...(type === '01' ? { ivaItem: num(l.vat) } : {}),
-    // On a note these three only apply when it corrects a retention receipt (07).
-    ...(note ? { ivaPerci: 0, totalIva: 0, ivaRete: 0 } : {}),
+    // The VAT itself goes in `tributos`; totalIva is for notes on a retention receipt (07).
+    ...(note ? { ivaPerci: share(req.summary.vatPerceived, n), totalIva: 0, ivaRete: share(req.summary.vatWithheld, n) } : {}),
   }))
 }
 

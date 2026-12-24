@@ -20,6 +20,7 @@ CREATE TABLE `sal_documents` (
 	`original_id` text,
 	`reason` text,
 	`notes` text,
+	`export_data` text,
 	`discount` text DEFAULT '0.00' NOT NULL,
 	`taxable` text DEFAULT '0.00' NOT NULL,
 	`exempt` text DEFAULT '0.00' NOT NULL,

@@ -76,6 +76,8 @@ export const salDocuments = sqliteTable('sal_documents', {
   originalId: text('original_id'),
   reason: text('reason', { enum: CREDIT_REASONS }),
   notes: text('notes'),
+  // JSON SaleValues['export'], to rebuild a document Hacienda rejected.
+  exportData: text('export_data'),
   discount: money('discount'),
   taxable: money('taxable'),
   exempt: money('exempt'),

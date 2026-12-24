@@ -48,7 +48,7 @@ router.post('/establishments/:id/reactivate', manage, (c) => {
   return c.json({ ok: true })
 })
 router.get('/establishments/:id/numbers', view, (c) => c.json(controlNumbers(ctxOf(c), c.req.param('id'))))
-const floor = z.object({ type: z.enum(DTE_TYPES), last: z.number().int().min(0).max(999_999_999_999) })
+const floor = z.object({ type: z.enum(DTE_TYPES).nullish().transform((v) => v ?? null), last: z.number().int().min(0).max(999_999_999_999) })
 router.put('/establishments/:id/numbers', manage, async (c) => {
   const ctx = ctxOf(c)
   const { type, last } = floor.parse(await body(c))

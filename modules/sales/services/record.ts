@@ -48,7 +48,7 @@ export function record(ctx: Ctx, n: NewDocument): string {
     id, empresaId: ctx.empresaId, seriesId: n.series.id, type, number, clientRef: n.clientRef, date: n.date, time: n.time, partyId: n.partyId,
     customerName: n.customer.name, customer: JSON.stringify(n.customer), condition: n.condition, dueDate: n.dueDate, paymentCode: n.paymentCode,
     paymentRef: n.paymentRef, warehouseId: n.warehouseId, salespersonId: n.salespersonId, purchaseOrder: n.purchaseOrder,
-    originalId: n.original?.id ?? null, reason: n.reason, notes: n.notes, ...n.totals, totalCost: addMoney(...[...costs.values()].map((c) => c.totalCost)),
+    originalId: n.original?.id ?? null, reason: n.reason, notes: n.notes, exportData: n.export && JSON.stringify(n.export), ...n.totals, totalCost: addMoney(...[...costs.values()].map((c) => c.totalCost)),
     vatRate: n.vatRate, entryId, createdBy: ctx.userId, createdAt: now, updatedAt: now,
   }).run()
   n.lines.forEach((x, k) => {

@@ -1,11 +1,14 @@
 import { and, eq } from 'drizzle-orm'
 import type { z } from 'zod'
-import type { saleVoidInput } from '@accounting/shared'
+import type { SaleCustomer, SaleValues, saleVoidInput } from '@accounting/shared'
 import { nowIso } from '@accounting/shared/server'
 import { salDocuments as d } from '../schema.js'
-import { auditIn, dteOf, fail, inTx, ledgerOf, localNow, periodsOf, receivablesOf, SOURCE, stockOf, taxBooksOf, type Ctx } from '../lib/context.js'
+import { auditIn, dteOf, fail, inTx, ledgerOf, localNow, partiesOf, periodsOf, receivablesOf, SOURCE, stockOf, taxBooksOf, type Ctx } from '../lib/context.js'
 import { bookOf } from './books.js'
-import { documentRow } from './notes.js'
+import { anonymousBuyer, buyerOf } from './customer.js'
+import { dteRequest } from './electronic.js'
+import { documentRow, linesOf } from './notes.js'
+import { getSeries } from './series.js'
 
 // The reversal is dated the day of the document while its month is open; otherwise
 // today, so a closed month does not change.
@@ -49,6 +52,26 @@ export function voidDocument(ctx: Ctx, id: string, v: z.output<typeof saleVoidIn
     const now = nowIso()
     tx.db.update(d).set({ status: 'anulado', voidReason: v.reason, voidedAt: now, voidedBy: tx.userId, updatedAt: now }).where(eq(d.id, id)).run()
     auditIn(tx, 'anular', 'venta', id, { number: doc.number, reason: v.reason, kind: v.kind, date })
+  })
+}
+
+// Hacienda rejected it: takes the customer's current data and sends it again with
+// the same numbers. The amounts stay as issued.
+export function correctRejected(ctx: Ctx, id: string): void {
+  const doc = documentRow(ctx, id)
+  const dte = dteOf(ctx)
+  if (!dte || doc.status !== 'emitido') throw fail('El documento no se puede corregir.', 'not_correctable')
+  const party = doc.partyId ? partiesOf(ctx).fiscal(ctx.db, doc.partyId) : null
+  const buyer = party ? buyerOf(party) : anonymousBuyer(JSON.parse(doc.customer) as SaleCustomer)
+  const days = doc.dueDate ? Math.round((Date.parse(doc.dueDate) - Date.parse(doc.date)) / 86_400_000) : 0
+  inTx(ctx, (tx) => {
+    dteOf(tx)!.replace(dteRequest({
+      id, type: doc.type, date: doc.date, time: doc.time, establishmentId: getSeries(tx, doc.seriesId).establishmentId, receptor: buyer.receptor,
+      lines: linesOf(tx, id), totals: doc, condition: doc.condition, creditDays: days, paymentCode: doc.paymentCode, paymentRef: doc.paymentRef,
+      notes: doc.notes, originalId: doc.originalId, export: doc.exportData ? JSON.parse(doc.exportData) as SaleValues['export'] : null,
+    }))
+    tx.db.update(d).set({ customer: JSON.stringify(buyer.snapshot), customerName: buyer.snapshot.name, updatedAt: nowIso() }).where(eq(d.id, id)).run()
+    auditIn(tx, 'corregir', 'venta', id, { number: doc.number })
   })
 }
 
