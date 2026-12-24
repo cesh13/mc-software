@@ -1,0 +1,82 @@
+// What each picture shows. A picture is named after the section of the manual it goes in.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Page = any
+type Prepare = { path?: string; query?: string; run?: (page: Page) => Promise<unknown> }
+
+const field = (page: Page, label: string) => page.locator('label', { hasText: new RegExp(`^${label}`) }).locator('input, select').first()
+
+// Steps before the picture, by name. With `path`, an extra picture that is not a menu option.
+export const PREPARE: Record<string, Prepare> = {
+  'contabilidad-partidas': { query: 'id=$ENTRY' },
+  'contabilidad-catalogo': { run: (p) => p.getByText('Banco Ejemplo, cuenta corriente').click() },
+  'contabilidad-reportes-mayor': {
+    run: async (p) => {
+      await p.getByRole('combobox', { name: 'Cuenta' }).fill('110102')
+      await p.keyboard.press('Enter')
+    },
+  },
+  'inventario-reportes-kardex': { run: (p) => field(p, 'Producto').fill('A-001') },
+  'inventario-movimientos-nuevo': {
+    path: '/inventario/movimientos',
+    run: async (p) => {
+      await p.keyboard.press('F2')
+      await field(p, 'Tipo de movimiento').selectOption({ label: 'EC - Entrada por compra' })
+      await field(p, 'Bodega').selectOption({ label: 'B1 - Bodega central' })
+      await field(p, 'Documento del proveedor').fill('CCF 4602')
+      await p.getByLabel('Código línea 1').fill('A-002')
+      await p.getByLabel('Cantidad línea 1').fill('12')
+      await p.getByLabel('Costo línea 1').fill('1.85')
+    },
+  },
+  'inventario-toma-fisica-hoja': {
+    path: '/inventario/toma-fisica',
+    run: async (p) => {
+      await p.locator('tbody button').first().click()
+      await p.getByLabel('Contado A-001').fill('44')
+      await p.getByLabel('Contado A-002').fill('14')
+      await p.getByLabel('Contado A-003').fill('498')
+      await p.keyboard.press('F10')
+    },
+  },
+  'ayuda-panel': {
+    path: '/contabilidad/partidas',
+    query: 'id=$ENTRY',
+    run: (p) => p.keyboard.press('F1'),
+  },
+}
+
+// Numbered marks: element, title and explanation.
+export const MARKS: Record<string, [selector: string, title: string, text: string][]> = {
+  inicio: [
+    ['nav a:has-text("MC Software")', 'Inicio', 'Regresa a esta pantalla desde cualquier parte.'],
+    ['nav a:has-text("Catálogo de cuentas")', 'Menú', 'Todas las opciones que su usuario puede usar. Presione el título de un grupo para esconderlo o mostrarlo.'],
+    ['header select', 'Empresa', 'La empresa en la que está trabajando. Si tiene acceso a varias, cámbiela aquí.'],
+    ['header >> text=Mes de trabajo', 'Mes de trabajo', 'El mes en el que se registran las partidas y los movimientos.'],
+    ['header >> text=Ayuda (F1)', 'Ayuda', 'Explica la pantalla que está viendo.'],
+    ['header >> text=Ana Ejemplo', 'Su usuario', 'Su nombre y su rol. Todo lo que haga queda registrado con este nombre.'],
+    ['[aria-label="Cerrar sesión"]', 'Cerrar sesión', 'Úselo al terminar, sobre todo si comparte la computadora.'],
+  ],
+  'contabilidad-partidas': [
+    ['main >> text=/^2026$/', 'Mes', 'Mes de trabajo. Las partidas se ven un mes a la vez.'],
+    ['[role=toolbar]', 'Barra de botones', 'Agregar, buscar, anular, modificar y las demás acciones. Debajo de cada botón está su tecla.'],
+    ['main >> text=/^Tipo$/ >> visible=true', 'Encabezado', 'Tipo, número, fecha y concepto de la partida.'],
+    ['main >> text=/^Aplicada$/ >> visible=true', 'Estado', 'Aplicada, Borrador o Anulada. Solo las aplicadas suman en los saldos.'],
+    ['main table >> visible=true', 'Líneas', 'Las cuentas con su detalle, cargo y abono.'],
+    ['[aria-label="Totales"]', 'Totales', 'Total de cargos y abonos. La diferencia debe ser cero; si no, se pone en rojo.'],
+  ],
+  'inventario-movimientos-nuevo': [
+    ['main >> text=/^Tipo de movimiento$/', 'Tipo de movimiento', 'Decide si es entrada, salida o transferencia. La pantalla cambia según lo que elija.'],
+    ['main >> text=/^Bodega$/', 'Bodega', 'Dónde entra o de dónde sale el producto.'],
+    ['[aria-label="Código línea 1"]', 'Producto', 'Escriba el código o parte del nombre. Se abre sola la línea siguiente.'],
+    ['main th:has-text("Existencia")', 'Existencia', 'Lo que hay ahora en esa bodega.'],
+    ['main th:has-text("Costo unitario")', 'Costo unitario', 'Solo se pide en las entradas.'],
+    ['[role=toolbar]', 'Grabar', 'Con F10 se graba y se actualizan la existencia y el costo.'],
+  ],
+  'inventario-toma-fisica-hoja': [
+    ['main th:has-text("Existencia")', 'Existencia', 'Lo que dice el sistema a la fecha del conteo.'],
+    ['main th:has-text("Contado")', 'Contado', 'Escriba lo que encontró. Enter baja a la siguiente línea.'],
+    ['main th:has-text("Diferencia")', 'Diferencia', 'En rojo, lo que falta.'],
+    ['main >> text=Ocultar existencia', 'Conteo a ciegas', 'Esconde lo que dice el sistema para contar sin guiarse por esa cifra.'],
+    ['main >> text=Aprobar y ajustar', 'Aprobar y ajustar', 'Crea los ajustes. Hágalo cuando termine de contar.'],
+  ],
+}

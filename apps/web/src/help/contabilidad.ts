@@ -1,7 +1,6 @@
 import type { ScreenHelp } from './types'
+import { contabilidadCierresHelp } from './contabilidad-cierres'
 import { reportesContablesHelp } from './reportes-contables'
-
-const INACTIVOS = 'Muestra también los registros desactivados, en gris. Elija uno y use **Reactivar** para volver a usarlo.'
 
 const pantallas: ScreenHelp[] = [
   {
@@ -36,7 +35,7 @@ const pantallas: ScreenHelp[] = [
           'Escriba el número o parte del concepto. También puede filtrar por tipo.',
           'Elija con las flechas y abra con `Enter`, o con doble clic.',
         ],
-        note: 'La búsqueda es dentro del mes de trabajo. Para ver las anuladas marque **Ver anuladas**.',
+        note: 'La búsqueda es dentro del mes de trabajo. Para ver las anuladas marque **Ver anuladas**. Si solo recuerda el monto, use **Consultar montos**.',
       },
       {
         title: 'Copiar una partida a otro mes',
@@ -51,6 +50,16 @@ const pantallas: ScreenHelp[] = [
         title: 'Anular una partida',
         steps: ['Abra la partida y presione **Anular** (`F8`).', 'Confirme. La partida deja de sumar en los saldos y conserva su número.'],
         note: 'No se borra: sigue visible en Buscar con **Ver anuladas** y su número no se vuelve a usar.',
+      },
+      {
+        title: 'Cambiar el número de una partida',
+        steps: ['Abra la partida y presione **Cambiar número**.', 'Escriba el número nuevo y el motivo.', 'Presione **Cambiar**.'],
+        note: 'El número debe estar libre en ese mes y tipo. Los de partidas anuladas no se vuelven a usar. El cambio queda en la bitácora.',
+      },
+      {
+        title: 'Adjuntar el comprobante a una partida',
+        steps: ['Abra la partida ya grabada.', 'Al pie, en **Adjuntos**, presione **Adjuntar archivo** y elija uno o varios archivos.', 'Para verlo después, haga clic en su nombre: se descarga.'],
+        note: 'Acepta PDF, imágenes, Excel, Word y otros, de hasta 15 MB cada uno.',
       },
       {
         title: 'Imprimir una partida',
@@ -77,6 +86,7 @@ const pantallas: ScreenHelp[] = [
       Abono: 'Monto que se abona (haber).',
     },
     buttons: {
+      'Cambiar número': 'Corrige el número de la partida y pide el motivo.',
       Aplicar: 'Convierte un borrador que cuadra en partida aplicada. Desde ese momento afecta saldos y reportes.',
     },
     tips: [
@@ -94,7 +104,33 @@ const pantallas: ScreenHelp[] = [
         a: 'Alguien grabó antes con ese número. El sistema toma el siguiente libre y se lo avisa.',
       },
     ],
-    related: ['/contabilidad/tipos-partida', '/contabilidad/reportes/descuadradas', '/contabilidad/periodos'],
+    related: ['/contabilidad/consultar-montos', '/contabilidad/tipos-partida', '/contabilidad/reportes/descuadradas', '/contabilidad/periodos'],
+  },
+  {
+    path: '/contabilidad/consultar-montos',
+    summary: 'Encuentra partidas por su monto, en cualquier mes. Sirve cuando sabe cuánto fue pero no recuerda la fecha ni el número.',
+    tasks: [
+      {
+        title: 'Encontrar una partida por su monto',
+        steps: ['Escriba el **Monto** y presione `Enter` o **Buscar**.', 'Haga clic en una fila para abrir la partida.'],
+        note: 'Si salen muchos resultados, ponga fechas o una cuenta.',
+      },
+      {
+        title: 'Buscar entre dos montos',
+        steps: ['Escriba el menor en **Monto** y el mayor en **Hasta (opcional)**.', 'Presione **Buscar**.'],
+      },
+    ],
+    fields: {
+      Monto: 'Monto que busca, con centavos.',
+      'Hasta (opcional)': 'Llénelo para buscar entre dos montos. Vacío busca el monto exacto.',
+      'Buscar en': '**Líneas de la partida** busca en cada cargo y abono. **Total de la partida** busca en la suma de los cargos o de los abonos.',
+      Lado: 'Busca en los cargos, en los abonos o en ambos.',
+      Desde: 'Opcional. No muestra partidas anteriores a esta fecha.',
+      Hasta: 'Opcional. No muestra partidas posteriores a esta fecha.',
+      'Incluir anuladas': 'Muestra también las partidas anuladas, que aparecen tachadas.',
+    },
+    tips: ['También aparecen los borradores. La columna **Estado** lo indica.', 'Se muestran como máximo 500 resultados.'],
+    related: ['/contabilidad/partidas', '/contabilidad/reportes/mayor'],
   },
   {
     path: '/contabilidad/catalogo',
@@ -120,9 +156,19 @@ const pantallas: ScreenHelp[] = [
         steps: ['Elija la cuenta y presione **Eliminar** (`F8`).', 'Confirme. La cuenta queda inactiva y no se ofrece en partidas nuevas.'],
         note: 'No se puede con cuentas que ya tienen movimientos ni con las que tienen subcuentas activas.',
       },
+      {
+        title: 'Cambiar el código de una cuenta',
+        steps: [
+          'Elija la cuenta y presione **Cambiar código**.',
+          'Escriba el código nuevo y el motivo.',
+          'Si la cuenta agrupa a otras, deje marcada la casilla para cambiar también las que empiezan con ese código.',
+          'Presione **Cambiar**.',
+        ],
+        note: 'Los movimientos se conservan. El código nuevo se verá también en los reportes de meses anteriores.',
+      },
     ],
     fields: {
-      Código: 'Código de la cuenta según su catálogo. Después de grabar ya no se puede cambiar.',
+      Código: 'Código de la cuenta según su catálogo. Para corregirlo después use **Cambiar código**.',
       Nombre: 'Nombre que aparece en las partidas y los reportes.',
       Tipo: 'Activo, Pasivo, Capital, Gastos, Ingresos, Cuentas de orden o Cuentas contra. Decide en qué estado financiero aparece. Las subcuentas lo toman de su cuenta padre.',
       'Agrupación de presupuesto': 'Opcional. Reúne cuentas de distintas ramas bajo un mismo grupo de presupuesto.',
@@ -132,110 +178,12 @@ const pantallas: ScreenHelp[] = [
     },
     buttons: {
       Agrupaciones: 'Abre la lista de agrupaciones de presupuesto para agregarlas, renombrarlas o desactivarlas.',
+      'Cambiar código': 'Corrige el código de la cuenta elegida sin perder sus movimientos. Pide el motivo.',
       Reactivar: 'Aparece al elegir una cuenta inactiva. La vuelve a habilitar.',
     },
     tips: ['Si va a agregar varias cuentas, elija primero la cuenta padre: el código y el tipo se llenan a partir de ella.'],
     related: ['/contabilidad/reportes/revision-catalogo', '/contabilidad/centros-costo'],
   },
-  {
-    path: '/contabilidad/tipos-partida',
-    summary: 'Define las clases de partida que usa la empresa, por ejemplo Ingreso, Egreso o Diario. Cada tipo lleva su propia numeración, que empieza de nuevo cada mes.',
-    tasks: [
-      {
-        title: 'Agregar un tipo de partida',
-        steps: ['Presione **Agregar** (`F2`).', 'Escriba un código de 2 caracteres y el nombre.', 'Grabe con `F10`.'],
-      },
-      {
-        title: 'Modificar un tipo de partida',
-        steps: ['Elija el tipo en la lista y presione **Modificar** (`F4`), `Enter` o doble clic.', 'Cambie los datos y grabe con `F10`.'],
-      },
-    ],
-    fields: {
-      Código: 'Dos letras o números, por ejemplo PD. Aparece delante del número de la partida: PD-000012.',
-      Nombre: 'Nombre del tipo, hasta 25 caracteres.',
-      'Ancho del número': 'Cantidad de dígitos del número. Con 6, la partida 12 se muestra como 000012.',
-      'Usa bancos': 'Identifica los tipos que se usan para operaciones de bancos.',
-      'Mostrar inactivos': INACTIVOS,
-    },
-    tips: ['**Eliminar** no borra el tipo: lo desactiva para que no se use en partidas nuevas.'],
-    related: ['/contabilidad/partidas'],
-  },
-  {
-    path: '/contabilidad/centros-costo',
-    summary: 'Los centros de costo permiten saber a qué área, sucursal o proyecto pertenece cada gasto o ingreso.',
-    tasks: [
-      {
-        title: 'Empezar a usar centros de costo',
-        steps: [
-          'Agregue aquí cada centro con **Agregar** (`F2`).',
-          'En el **Catálogo de cuentas**, marque **Requiere centro de costo** en las cuentas que quiera repartir.',
-          'Al usar esas cuentas en una partida, el sistema pedirá el centro de costo.',
-          'Consulte el resultado filtrando por centro en el **Balance de comprobación** o el **Libro mayor**.',
-        ],
-      },
-    ],
-    fields: {
-      Código: 'Hasta 3 caracteres, por ejemplo ADM o V01.',
-      Nombre: 'Nombre del área, sucursal o proyecto.',
-      'Mostrar inactivos': INACTIVOS,
-    },
-    tips: ['Un centro de costo que ya tiene movimientos no se puede desactivar.'],
-    related: ['/contabilidad/catalogo', '/contabilidad/reportes/balance-comprobacion'],
-  },
-  {
-    path: '/contabilidad/periodos',
-    summary: 'Cierra los meses ya revisados para que nadie cambie sus partidas, y los vuelve a abrir si hace falta corregir.',
-    tasks: [
-      {
-        title: 'Cerrar un mes',
-        steps: [
-          'Revise que la columna **Borradores** del mes esté en cero.',
-          'Presione **Cerrar mes** en la fila del mes y confirme.',
-        ],
-        note: 'Si hay borradores, el sistema no deja cerrar y le ofrece un enlace para verlos.',
-      },
-      {
-        title: 'Abrir un mes cerrado',
-        steps: ['Presione **Abrir mes** en la fila del mes.', 'Escriba el motivo. Es obligatorio y queda en la bitácora con su nombre.', 'Haga la corrección y vuelva a cerrar el mes.'],
-      },
-    ],
-    columns: {
-      'Partidas aplicadas': 'Partidas que cuadran y suman en los saldos.',
-      Borradores: 'Partidas sin terminar. Deben aplicarse o anularse antes de cerrar.',
-      Anuladas: 'Partidas anuladas del mes. No impiden el cierre.',
-    },
-    tips: ['Este cierre es solo de Contabilidad. El inventario tiene su propio cierre de mes.'],
-    related: ['/contabilidad/reportes/descuadradas', '/contabilidad/cierre-anual', '/inventario/cierre'],
-  },
-  {
-    path: '/contabilidad/cierre-anual',
-    summary: 'Prepara la partida de cierre del ejercicio: deja en cero las cuentas de ingresos y gastos y lleva la diferencia a la cuenta de utilidad o pérdida.',
-    tasks: [
-      {
-        title: 'Hacer el cierre anual',
-        steps: [
-          'Revise que todas las partidas del año estén aplicadas y que el último mes del ejercicio siga abierto.',
-          'Escriba el año, elija el tipo de partida y la cuenta de utilidad o pérdida.',
-          'Presione **Vista previa** y revise las líneas y el resultado. Todavía no se graba nada.',
-          'Si está bien, presione **Aplicar cierre** y confirme.',
-          'Cierre el último mes en **Cierre de mes**.',
-        ],
-      },
-      {
-        title: 'Corregir un cierre ya hecho',
-        steps: ['Abra la partida de cierre en **Elaboración de partidas** y anúlela.', 'Haga las correcciones.', 'Vuelva a esta pantalla y genere el cierre otra vez.'],
-        note: 'Solo un supervisor o el propietario puede anular la partida de cierre.',
-      },
-    ],
-    fields: {
-      'Año fiscal': 'Año del ejercicio que va a cerrar. Debajo se muestran los meses que abarca.',
-      'Tipo de partida': 'Tipo con el que se grabará la partida de cierre.',
-      'Cuenta de utilidad o pérdida': 'Cuenta de detalle que recibe el resultado del año. No puede ser de ingresos ni de gastos.',
-      Fecha: 'Fecha de la partida de cierre. Se propone el último día del ejercicio.',
-    },
-    tips: ['Cada ejercicio puede tener una sola partida de cierre.', 'El estado de resultados no toma en cuenta la partida de cierre, así que sigue mostrando los ingresos y gastos del año.'],
-    related: ['/contabilidad/periodos', '/contabilidad/reportes/estado-resultados'],
-  },
 ]
 
-export const contabilidadHelp: ScreenHelp[] = [...pantallas, ...reportesContablesHelp]
+export const contabilidadHelp: ScreenHelp[] = [...pantallas, ...contabilidadCierresHelp, ...reportesContablesHelp]

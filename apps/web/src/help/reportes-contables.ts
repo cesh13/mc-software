@@ -91,6 +91,43 @@ export const reportesContablesHelp: ScreenHelp[] = [
     related: ['/contabilidad/reportes/balance-general'],
   },
   {
+    path: '/contabilidad/reportes/comparativos',
+    summary: 'Pone un reporte de dos meses lado a lado y muestra cuánto cambió cada cuenta, en dólares y en porcentaje. Al abrirlo compara con el mismo mes del año anterior.',
+    tasks: [
+      {
+        title: 'Comparar dos meses',
+        steps: ['Elija el **Reporte**: balance de comprobación, balance general o estado de resultados.', 'Elija el **Mes** y, en **Comparar con**, el otro mes.', 'Revise las columnas **Variación** y **%**.'],
+      },
+    ],
+    fields: {
+      Reporte: 'Cuál de los tres reportes quiere comparar.',
+      Mes: 'Mes principal. Va en la primera columna.',
+      'Comparar con': 'Mes contra el que se compara. Va en la segunda columna.',
+      Saldos: 'Solo en el balance general. **Acumulados** muestra el saldo al final del mes; **Mensuales**, lo que se movió en ese mes.',
+      'Hasta nivel': NIVEL,
+      'Centro de costo': CENTRO,
+    },
+    columns: { Variación: 'Primera columna menos segunda.', '%': 'Variación en porcentaje. Una raya indica que no había saldo con qué comparar.' },
+    buttons: { Imprimir: IMPRIMIR },
+    tips: [APLICADAS, 'En el estado de resultados cada columna va desde el inicio de su ejercicio hasta el mes elegido.'],
+    related: ['/contabilidad/reportes/balance-general', '/contabilidad/reportes/estado-resultados'],
+  },
+  {
+    path: '/contabilidad/reportes/saldos-centro-costo',
+    summary: 'Muestra los saldos de las cuentas repartidos por centro de costo, con una columna para cada centro. Al final está el resultado de cada uno: ingresos menos gastos.',
+    tasks: [
+      { title: 'Ver cuánto gastó un área', steps: ['Elija el mes.', 'En **Centro de costo** elija el área.', 'Haga clic en una cuenta para ver sus movimientos en el libro mayor.'] },
+    ],
+    fields: {
+      Saldos: '**Acumulados** suma hasta el final del mes. **Mensuales** muestra solo lo de ese mes.',
+      'Centro de costo': 'Deje **Todos** para ver una columna por centro, o elija uno.',
+      'Hasta nivel': NIVEL,
+    },
+    buttons: { Imprimir: IMPRIMIR },
+    tips: [APLICADAS, 'Solo incluye movimientos con centro de costo. Por eso el total de una cuenta puede ser menor que en el balance de comprobación.'],
+    related: ['/contabilidad/centros-costo', '/contabilidad/reportes/balance-comprobacion'],
+  },
+  {
     path: '/contabilidad/reportes/descuadradas',
     summary: 'Reúne las partidas pendientes de revisar: los borradores y las que vinieron del sistema anterior con diferencia entre cargos y abonos.',
     tasks: [
