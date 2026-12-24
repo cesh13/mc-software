@@ -22,6 +22,7 @@ const FIELDS: FormField[] = [
   { key: 'email', label: 'Correo', kind: 'text', maxLength: 120, span: 2 },
   { key: 'address', label: 'Dirección', kind: 'text', maxLength: 250, span: 2 },
   { key: 'isForeign', label: 'Es extranjero', kind: 'check' },
+  { key: 'isLargeTaxpayer', label: 'Es gran contribuyente', kind: 'check' },
   { key: 'passport', label: 'Pasaporte', kind: 'text', maxLength: 25 },
   { key: 'foreignId', label: 'Documento de extranjero', kind: 'text', maxLength: 25 },
 ]
@@ -91,6 +92,7 @@ export function PartiesScreen() {
               isCustomer: edit?.isCustomer ?? role === 'customer', isSupplier: edit?.isSupplier ?? role === 'supplier',
               nrc: edit?.nrc ?? '', nit: edit?.nit ?? '', dui: edit?.dui ?? '', phone: edit?.phone ?? '',
               email: edit?.email ?? '', address: edit?.address ?? '', isForeign: edit?.isForeign ?? false,
+              isLargeTaxpayer: edit?.isLargeTaxpayer ?? false,
               passport: edit?.passport ?? '', foreignId: edit?.foreignId ?? '',
             }}
             onClose={close}

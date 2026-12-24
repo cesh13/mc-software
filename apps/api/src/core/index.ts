@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { registerSettings, type SettingDef } from '@accounting/shared'
+import { TAX_RATE_SETTINGS, registerSettings, type SettingDef } from '@accounting/shared'
 import type { ServiceFactory } from '@accounting/shared/server'
 import { CORE_PROVIDER, type ServiceDirectory } from '../lib/services.js'
 import { periodsService } from './periods.js'
@@ -18,6 +18,7 @@ export const CORE_SETTINGS: SettingDef[] = [
 // Contracts the platform itself provides to every module.
 export function registerCoreServices(directory: ServiceDirectory): void {
   registerSettings(CORE_SETTINGS)
+  registerSettings(TAX_RATE_SETTINGS)
   directory.register('periods', CORE_PROVIDER, periodsService as ServiceFactory)
   directory.register('settings', CORE_PROVIDER, settingsService as ServiceFactory)
   directory.register('sequences', CORE_PROVIDER, sequencesService as ServiceFactory)

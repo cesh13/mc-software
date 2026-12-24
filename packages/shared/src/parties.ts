@@ -71,6 +71,7 @@ const fields = {
   passport: optionalText('El pasaporte', 25),
   foreignId: optionalText('El documento de extranjero', 25),
   isForeign: z.boolean(),
+  isLargeTaxpayer: z.boolean(),
   economicActivityCode: optionalText('El código de actividad económica', 10),
   email: z
     .string()
@@ -101,6 +102,7 @@ export const partyInput = z
     isCustomer: fields.isCustomer.default(false),
     isSupplier: fields.isSupplier.default(false),
     isForeign: fields.isForeign.default(false),
+    isLargeTaxpayer: fields.isLargeTaxpayer.default(false),
   })
   .refine((p) => p.isCustomer || p.isSupplier, { message: ROLE_REQUIRED, path: ['isCustomer'] })
 export type PartyInput = z.input<typeof partyInput>
@@ -113,6 +115,7 @@ export const partyUpdate = z.object({
   isCustomer: fields.isCustomer.optional(),
   isSupplier: fields.isSupplier.optional(),
   isForeign: fields.isForeign.optional(),
+  isLargeTaxpayer: fields.isLargeTaxpayer.optional(),
   tradeName: fields.tradeName,
   nit: fields.nit,
   nrc: fields.nrc,
@@ -157,6 +160,8 @@ export type Party = {
   passport: string | null
   foreignId: string | null
   isForeign: boolean
+  // Classified by Hacienda as "gran contribuyente": decides IVA withholding and perception.
+  isLargeTaxpayer: boolean
   economicActivityCode: string | null
   email: string | null
   phone: string | null
@@ -174,7 +179,7 @@ export type PartyList = { items: Party[]; total: number }
 // What other modules read through the `parties` lookup (contratos §7).
 export type PartyInfo = Pick<
   Party,
-  'id' | 'code' | 'name' | 'kind' | 'nit' | 'nrc' | 'dui' | 'isCustomer' | 'isSupplier' | 'isForeign' | 'isActive'
+  'id' | 'code' | 'name' | 'kind' | 'nit' | 'nrc' | 'dui' | 'isCustomer' | 'isSupplier' | 'isForeign' | 'isLargeTaxpayer' | 'isActive'
 >
 
 // Bound to one empresa by its factory. `db` is a Drizzle handle or a transaction.
