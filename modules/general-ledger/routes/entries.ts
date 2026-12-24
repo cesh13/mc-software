@@ -1,10 +1,12 @@
 import { Hono } from 'hono'
 import { requirePermission, type ModuleEnv } from '@accounting/shared/server'
 import {
+  amountSearchQuery,
   copyEntryInput,
   entryInput,
   entryListQuery,
   nextNumberQuery,
+  renumberEntryInput,
   unbalancedQuery,
   type NextNumber,
 } from '@accounting/shared'
@@ -12,6 +14,8 @@ import { ctxOf } from '../lib/context.js'
 import { respond } from '../lib/errors.js'
 import { listEntries, unbalancedEntries } from '../services/entries-read.js'
 import { getEntry } from '../services/entry-detail.js'
+import { searchByAmount } from '../services/amount-search.js'
+import { renumberEntry } from '../services/entry-renumber.js'
 import { createEntry, updateEntry } from '../services/entries-write.js'
 import { applyEntry, copyEntry, unapplyEntry, voidEntry } from '../services/entry-actions.js'
 import { activeEntryType } from '../services/entry-rules.js'
@@ -30,6 +34,9 @@ router.get('/entries/next-number', requirePermission('gl.entry.view'), (c) => {
 })
 router.get('/entries/unbalanced', requirePermission('gl.report.view'), (c) =>
   c.json(unbalancedEntries(ctxOf(c), unbalancedQuery.parse(c.req.query()).period)),
+)
+router.get('/entries/by-amount', requirePermission('gl.entry.view'), (c) =>
+  c.json(searchByAmount(ctxOf(c), amountSearchQuery.parse(c.req.query()))),
 )
 router.get('/entries/:id', requirePermission('gl.entry.view'), (c) => c.json(getEntry(ctxOf(c), c.req.param('id'))))
 
@@ -50,6 +57,10 @@ router.post('/entries/:id/unapply', requirePermission('gl.entry.unapply'), (c) =
 router.post('/entries/:id/void', requirePermission('gl.entry.void'), (c) =>
   c.json(voidEntry(ctxOf(c), c.req.param('id'))),
 )
+router.post('/entries/:id/renumber', requirePermission('gl.entry.renumber'), async (c) => {
+  const input = renumberEntryInput.parse(await c.req.json())
+  return c.json(renumberEntry(ctxOf(c), c.req.param('id'), input))
+})
 router.post('/entries/:id/copy', requirePermission('gl.entry.create'), async (c) => {
   const input = copyEntryInput.parse(await c.req.json())
   return c.json(copyEntry(ctxOf(c), c.req.param('id'), input), 201)

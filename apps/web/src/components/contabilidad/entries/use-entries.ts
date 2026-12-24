@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { CopyEntryInput, Entry, EntryInput, EntryListItem, EntrySaveResult, NextNumber } from '@accounting/shared'
+import type { CopyEntryInput, Entry, EntryInput, EntryListItem, EntrySaveResult, NextNumber, RenumberEntryInput } from '@accounting/shared'
 import { apiFetch, qs } from '@/lib/api'
 import { useEmpresa } from '@/lib/empresa'
 import { GL_API, glKeys } from './use-gl-setup'
@@ -57,9 +57,13 @@ export function useEntryMutations() {
   })
   const apply = useMutation({ mutationFn: (id: string) => post<Entry>(`/${id}/apply`), onSuccess: done })
   const voidEntry = useMutation({ mutationFn: (id: string) => post<Entry>(`/${id}/void`), onSuccess: done })
+  const renumber = useMutation({
+    mutationFn: (v: { id: string; input: RenumberEntryInput }) => post<Entry>(`/${v.id}/renumber`, v.input),
+    onSuccess: done,
+  })
   const copy = useMutation({
     mutationFn: (v: { id: string; input: CopyEntryInput }) => post<EntrySaveResult>(`/${v.id}/copy`, v.input),
     onSuccess: done,
   })
-  return { save, apply, voidEntry, copy }
+  return { save, apply, voidEntry, renumber, copy }
 }
