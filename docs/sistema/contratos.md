@@ -398,25 +398,34 @@ traslado "borrar el mes y reinsertar el rango" (integracion-legado E1–E3). **P
 `accounts-payable` (compras, sujeto excluido, retenciones), `sales` (contribuyentes y consumidor final), `banking`
 y `general-ledger` ("Ingresar al IVA / Renta"); `dte` (solo `updateDte`, al aceptarse el documento).
 
+**Construido (24/12/2026).** Los tipos viven en `packages/shared/src/tax.ts` (columnas de cada libro en `TAX_AMOUNTS`),
+`tax-requests.ts` (esquema Zod `taxEntryRequest`), `tax-catalogs.ts` (códigos de Hacienda) y `packages/shared/src/server/tax-books.ts` (interfaz `TaxBooks`).
+
 ```ts
-export type TaxBook = 'compras' | 'ventas_contribuyente' | 'ventas_consumidor' | 'renta_retenida';
-
-export interface TaxEntryRequest {
-  book: TaxBook; sourceModule: 'cxp' | 'ventas' | 'bancos' | 'gl'; sourceRef: string;
-  period: string;                 // AAAA-MM del libro; por omisión el mes de documentDate
-  documentDate: string; documentTypeCode: string; number: string;
-  partyId: string | null; partySnapshot: { name: string; nrc?: string; nit?: string; dui?: string };
-  amounts: Record<string, string>;     // columnas del libro según `book` (esquema Zod por libro)
-  dte?: { generationCode: string; controlNo: string; seal?: string } | null;   // los dos primeros existen al emitir (§6); el sello llega al aceptarse
-  glEntryId?: string | null;
+interface TaxBooks {                                    // servicio 'taxBooks', opcional: null si `tax` está apagado
+  register(req: TaxEntryRequest): { taxEntryId: string };        // upsert por (sourceModule, sourceRef, book)
+  void(ref: { sourceModule; sourceRef; book }, reason: string, kind?: 'anulado' | 'extraviado' | 'error'): void;
+  updateDte(ref: { sourceModule; sourceRef }, dte: { generationCode; controlNo; seal? }): void;  // lo llama `dte` al aceptar
+  find(ref): { taxEntryId: string; period: string } | null;
 }
-
-export interface TaxBooks {
-  register(tx: Tx, req: TaxEntryRequest): { taxEntryId: string };   // upsert por (sourceModule, sourceRef, book)
-  void(tx: Tx, ref: { sourceModule: string; sourceRef: string; book: TaxBook }, reason: string): void;
-  updateDte(tx: Tx, ref: { sourceModule: string; sourceRef: string }, dte: TaxEntryRequest['dte']): void;  // lo llama el módulo `dte` al aceptar
-}
+// Cálculo: tasas vigentes a la fecha del documento + funciones puras, sin depender de que `tax` esté activo.
+const rates = taxRatesAt(settings, documentDate);                             // @accounting/shared/server
+purchaseTaxes({ taxable, otherIsLarge: supplier.isLargeTaxpayer }, rates);    // { vat, vatWithheld, vatPerceived }
+saleTaxes({ taxable, otherIsLarge: customer.isLargeTaxpayer }, rates);
 ```
+
+Reglas para quien registra:
+
+- **Importes siempre positivos.** La nota de crédito (`documentTypeCode: '05'`) resta por su tipo, no por su signo.
+- `documentTypeCode` es el código de Hacienda (01, 03, 05, 06, 11, 12, 13, 14…). `documentClass` 4 = DTE y exige `dte`.
+- `partyId` puede ser `null`; `partySnapshot` (nombre, NRC, NIT, DUI) se guarda como estaba al registrar.
+- Un documento de sujeto excluido (14) va en `compras` con `excludedAmount` y su renta en `incomeTaxWithheld`. **La renta
+  de un documento se informa una sola vez:** si va en su renglón de compras no se registra otro en `renta_retenida`.
+- El comprobante de retención (07) que respalda `vatWithheld` va en `withholding`. En compras, `vatWithheldFull` es la retención del 13 %.
+- `vatAdvance` es el anticipo del 2 %: en compras, el que le cobraron a la empresa; en ventas, el que ella cobró.
+- `classification` (tipo de operación, costo o gasto, sector, tipo de costo; en ventas, tipo de ingreso) es opcional al
+  registrar: lo que falte se completa en IVA antes de generar los anexos, y volver a registrar sin ella no la borra.
+- La marca "gran contribuyente" del tercero es `PartyInfo.isLargeTaxpayer`; la de la empresa, el ajuste `tax.isLargeTaxpayer`.
 
 - **Período:** `assertOpen(['tax'])` sobre `period`; si está cerrado o presentado, `register` falla y el consumidor
   ofrece al usuario el siguiente período abierto para compras (registro tardío, permitido en el legado); ventas no
