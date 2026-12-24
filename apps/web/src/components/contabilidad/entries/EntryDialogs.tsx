@@ -2,13 +2,14 @@
 
 import { errorMessage } from '@/lib/api'
 import { ConfirmDialog } from '@/components/ui/feedback'
+import { ChangeCodeDialog } from '../ChangeCodeDialog'
 import { CopyDialog } from './CopyDialog'
 import { SavePrompts } from './SavePrompts'
 import { SearchDialog } from './SearchDialog'
 import { UNSAVED_MESSAGE } from './use-unsaved-guard'
 import type { EntryScreenState } from './use-entry-screen'
 
-export type OpenDialog = 'search' | 'copy' | 'void' | null
+export type OpenDialog = 'search' | 'copy' | 'void' | 'renumber' | null
 
 // Every dialog of the entry screen. `close` returns focus to where it was.
 export function EntryDialogs({
@@ -45,6 +46,21 @@ export function EntryDialogs({
           onClose={close}
           onCopy={async (target) => {
             if (await s.copyTo(target)) dismiss()
+          }}
+        />
+      )}
+      {dialog === 'renumber' && entry && (
+        <ChangeCodeDialog
+          title={`Cambiar número de la partida ${entry.entryTypeCode}-${entry.number}`}
+          label="Número nuevo"
+          current={entry.number}
+          maxLength={10}
+          digitsOnly
+          note="El número nuevo debe estar libre en el mismo mes y tipo. Los números de partidas anuladas no se reutilizan."
+          onClose={close}
+          onSave={async (number, reason) => {
+            await s.renumberCurrent(number, reason)
+            close()
           }}
         />
       )}

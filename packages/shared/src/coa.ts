@@ -159,6 +159,8 @@ export const COA_ERROR_CODES = [
   'budget_group_in_use',
   'code_duplicate',
   'code_immutable',
+  'code_unchanged',
+  'code_too_long',
   'parent_conflict',
   'parent_not_found',
   'parent_inactive',

@@ -9,6 +9,7 @@ export const NAV: NavGroup[] = [
     moduleId: 'general-ledger',
     links: [
       { label: 'Elaboración de partidas', path: '/contabilidad/partidas', permission: 'gl.entry.view' },
+      { label: 'Consultar montos', path: '/contabilidad/consultar-montos', permission: 'gl.entry.view' },
       { label: 'Catálogo de cuentas', path: '/contabilidad/catalogo', permission: 'coa.account.view' },
       { label: 'Tipos de partida', path: '/contabilidad/tipos-partida', permission: 'gl.entry_type.view' },
       { label: 'Centros de costo', path: '/contabilidad/centros-costo', permission: 'gl.cost_center.view' },
