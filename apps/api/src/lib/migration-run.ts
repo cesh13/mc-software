@@ -27,7 +27,7 @@ export type TrialRequest = { id: string; root: string; importers: string[]; sigl
 export function executeTrial(db: Db, req: TrialRequest): void {
   let inspection: InspectionResult | null = null
   try {
-    inspection = inspectLegacyRoot(req.root)
+    inspection = inspectLegacyRoot(req.root, req.importers)
     const copy = memoryCopy(db)
     try {
       const results = runImporters(copy as unknown as SqlHandle, req.importers, {
@@ -48,4 +48,10 @@ export function executeTrial(db: Db, req: TrialRequest): void {
       inspection: inspection ? JSON.stringify(inspection) : null, results: '[]',
     }).where(eq(runs.id, req.id)).run()
   }
+}
+
+// A run that was under way when the server stopped would block every later one.
+export function closeInterruptedRuns(db: Db): void {
+  db.update(runs).set({ status: 'failed', finishedAt: nowIso(), error: 'El servidor se detuvo antes de terminar.', results: '[]' })
+    .where(eq(runs.status, 'running')).run()
 }

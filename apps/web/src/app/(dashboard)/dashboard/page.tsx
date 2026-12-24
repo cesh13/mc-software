@@ -8,6 +8,7 @@ import { apiFetch } from '@/lib/api'
 import { NAV } from '@/lib/nav'
 import { usePermissions } from '@/lib/permissions'
 import { useCurrentUser } from '@/lib/session'
+import { BackupNotice } from '@/components/backup/BackupNotice'
 import { Loading, PageHeader } from '@/components/ui/feedback'
 import { plainHelp } from '@/components/help/HelpText'
 
@@ -35,6 +36,7 @@ export default function DashboardPage() {
   return (
     <div className="max-w-5xl">
       <PageHeader title="Inicio" subtitle={user ? `Bienvenido, ${user.name}. ¿Qué desea hacer?` : '¿Qué desea hacer?'} />
+      <BackupNotice />
       <a
         href={`/manual.html#${manualAnchor('/primeros-pasos')}`}
         target="_blank"

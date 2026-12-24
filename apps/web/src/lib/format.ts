@@ -27,3 +27,17 @@ export function formatDate(iso: string | null | undefined): string {
   const [y, m, d] = iso.slice(0, 10).split('-')
   return `${d}/${m}/${y}`
 }
+
+const dateTime = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'America/El_Salvador', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+})
+
+// Moment in El Salvador time: 'DD/MM/AAAA HH:MM'
+export const formatDateTime = (iso: string): string => dateTime.format(new Date(iso)).replace(', ', ' ')
+
+// 8806400 → '8.4 MB'
+export function formatSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  const mb = bytes / 1024 / 1024
+  return mb < 1024 ? `${mb.toFixed(1)} MB` : `${(mb / 1024).toFixed(1)} GB`
+}

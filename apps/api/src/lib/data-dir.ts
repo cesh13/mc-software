@@ -6,4 +6,6 @@ export function getDataDir(): string {
   return process.env.ACCOUNTING_DATA_DIR ?? process.cwd()
 }
 
+export const databasePath = (): string => path.join(getDataDir(), 'accounting.db')
 export const filesDir = (): string => path.join(getDataDir(), 'files')
+export const defaultBackupDir = (): string => path.join(getDataDir(), 'backups')

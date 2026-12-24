@@ -39,14 +39,26 @@ Cada corrida queda en un historial con su informe, quién la hizo, la carpeta y 
 | Permiso | `core.migration.run`, sin paquete: solo el Propietario, salvo que se conceda |
 | Carpeta | Ruta absoluta en el servidor; los DBF se abren solo para leer. Sin subida de archivos por el navegador |
 | Privacidad | Los informes guardan cantidades y llaves (códigos, NRC, períodos), nunca filas completas |
-| Aplicar | **No en V1.** V2: respaldo automático, modo mantenimiento de la empresa e importación en una transacción |
+| Aplicar | **Hecho (V2, MS-23).** Ver la sección Aplicar |
 
 ## Pendiente (V2 y siguientes)
 
 - Hoy los hallazgos de *bloquea* también admiten decisión; en V2 "Aplicar" debe exigir que no quede ninguno.
 - Las muestras se guardan hasta 500 por hallazgo (suficiente para la lista de revisión de terceros).
 
-- "Aplicar" con respaldo y modo mantenimiento.
 - Importadores de cada módulo nuevo (Bancos, CxP…) con sus revisiones: forma parte del "terminado" de cada módulo.
 - Hilo aparte para corridas largas: la prueba de Inventario con la copia real tarda unos 17 segundos y mientras corre el
   servidor no atiende.
+
+## Aplicar (MS-23)
+
+Desde el resultado de una prueba terminada, **Aplicar** la repite sobre los datos reales (`lib/migration-apply.ts`):
+
+- Se habilita cuando no queda ningún hallazgo que *bloquea* y todos los de *decidir* tienen la decisión "Aceptar tal cual".
+  "Corregir" y "Pendiente" lo detienen: hay que corregir y volver a probar, o resolver la duda.
+- Primero hace un respaldo; si no se puede, no importa.
+- Todos los importadores corren en **una sola transacción**. Si uno falla, o aparece un hallazgo que la prueba no tenía, no
+  queda nada.
+- Mientras importa, el servidor no atiende a nadie (un proceso, controlador síncrono): eso hace de modo mantenimiento.
+- Una prueba se aplica una vez. Queda en el historial como "Importación real", con su respaldo, y en la bitácora.
+- Faltar tablas de módulos que no se están importando ya no bloquea: es informativo.
