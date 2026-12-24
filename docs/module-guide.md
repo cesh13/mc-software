@@ -51,7 +51,7 @@ router.post('/things', requirePermission('mod.thing.create'), async (c) => {
 - **Servicios entre módulos** (`c.get('services')`): `services.require<T>('ledger', ctx)` o `get` (opcional, `null`
   si el módulo proveedor no está activo para la empresa). Se pasa el contexto **de la transacción** del
   consumidor. El manifiesto declara `provides` y `consumes: { required, optional }`. Contratos del núcleo:
-  `periods`, `settings`, `sequences`; de módulos: `ledger` (general-ledger), `parties`, `stock` (inventory). Tipos en
+  `periods`, `settings`, `sequences`, `exports`, `files` ([exportaciones.md](sistema/exportaciones.md)); de módulos: `ledger` (general-ledger), `parties`, `stock` (inventory). Tipos en
   `@accounting/shared/server` (`PeriodsService`, `SettingsService`, `SequencesService`, `LedgerPosting`, `Stock`).
 - **Configuración por empresa:** el manifiesto declara `settings: SettingDef[]` (esquema Zod, valor por omisión,
   `dated` si tiene vigencia); se lee con el servicio `settings`. Nunca escribir tasas ni cuentas en el código.

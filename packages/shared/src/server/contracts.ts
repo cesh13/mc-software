@@ -3,6 +3,8 @@ import type { SequenceDef, SequenceNumber, SettingValue } from '../settings.js'
 import type { EntryRef, PostEntryRequest, PostPreview, SourceRefKey, VoidResult } from '../ledger.js'
 import type { Money } from '../money.js'
 import type { OnHandQuery, StockPostRequest, StockPostResult, StockRef, StockReverseOptions } from '../stock.js'
+import type { StoredFile } from '../files.js'
+import type { ExportFormat, ReportDoc } from '../report-doc.js'
 import type { ServiceContext } from './services.js'
 
 // Contract `periods`, provided by the platform core (contratos.md §2).
@@ -73,4 +75,25 @@ export interface Stock {
   find(ref: StockRef): StockPostResult | null
   onHand(q: OnHandQuery): string
   averageCost(itemId: string): string
+}
+
+// Contract `exports`, provided by the platform core (exportaciones.md §1).
+export type ExportedFile = { name: string; mime: string; bytes: Uint8Array }
+export interface ExportsService {
+  // Never inside a transaction: rendering a PDF is asynchronous.
+  render(doc: ReportDoc, format: ExportFormat): Promise<ExportedFile>
+}
+
+// Contract `files`, provided by the platform core (exportaciones.md §2). Files
+// belong to the empresa of the context and to one record (entity + entityId).
+// Content is stored encrypted outside the database; the row goes through ctx.db,
+// so a rolled back transaction leaves no visible file.
+export interface FilesService {
+  save(input: { entity: string; entityId: string; name: string; bytes: Uint8Array }): StoredFile
+  list(entity: string, entityId: string): StoredFile[]
+  get(id: string): StoredFile | null
+  // Verifies the checksum before returning the content.
+  read(id: string): { file: StoredFile; bytes: Uint8Array }
+  // Hides the file; content is kept.
+  void(id: string): void
 }
