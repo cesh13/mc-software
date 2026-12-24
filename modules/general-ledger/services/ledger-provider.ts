@@ -10,6 +10,7 @@ import { isPeriodClosed } from './periods.js'
 import {
   contractError, ctxFrom, findLive, prepare, refOf, sameContent, type EntryRow, type Prepared,
 } from './ledger-common.js'
+import { accountMovements, entryLinesOf } from './ledger-read.js'
 import { voidGenerated } from './ledger-void.js'
 
 // Inserts a generated entry, always 'aplicada', numbered by the GL (contratos.md §1.3).
@@ -83,6 +84,11 @@ export function ledgerProvider(s: ServiceContext): LedgerPosting {
     balances: (accountIds, at) => {
       if (!isIsoDate(at)) throw contractError('Fecha inválida (AAAA-MM-DD).', 400, 'invalid_date')
       return balancesAt(ctx, accountIds, at)
+    },
+    lines: (entryId) => entryLinesOf(ctx, entryId),
+    movements: (accountIds, from, to) => {
+      if (!isIsoDate(from) || !isIsoDate(to)) throw contractError('Fecha inválida (AAAA-MM-DD).', 400, 'invalid_date')
+      return accountMovements(ctx, accountIds, from, to)
     },
     preview: (req) => {
       const p = prepare(ctx, req)

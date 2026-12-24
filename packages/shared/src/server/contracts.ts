@@ -1,8 +1,11 @@
 import type { PeriodArea, PeriodStateRow, PeriodStatus } from '../periods.js'
 import type { SequenceDef, SequenceNumber, SettingValue } from '../settings.js'
-import type { EntryRef, PostEntryRequest, PostPreview, SourceRefKey, VoidResult } from '../ledger.js'
+import type {
+  EntryRef, LedgerEntryLine, LedgerMovementLine, PostEntryRequest, PostPreview, SourceRefKey, VoidResult,
+} from '../ledger.js'
 import type { Money } from '../money.js'
-import type { OnHandQuery, StockPostRequest, StockPostResult, StockRef, StockReverseOptions } from '../stock.js'
+import type { ApOpenDocument } from '../payables.js'
+import type { ItemAccounts, OnHandQuery, StockPostRequest, StockPostResult, StockRef, StockReverseOptions } from '../stock.js'
 import type { ServiceContext } from './services.js'
 
 // Contract `periods`, provided by the platform core (contratos.md §2).
@@ -56,6 +59,10 @@ export interface LedgerPosting {
   // Read only: debit minus credit of each account, applied entries dated up to
   // `at` (AAAA-MM-DD, inclusive). Accounts without postings come as '0.00'.
   balances(accountIds: string[], at: string): Map<string, Money>
+  // Read only: lines of one entry of the empresa, voided ones included.
+  lines(entryId: string): LedgerEntryLine[]
+  // Read only: lines posted to some accounts between two days (inclusive), in date order.
+  movements(accountIds: string[], from: string, to: string): LedgerMovementLine[]
 }
 
 // Contract `stock`, provided by inventory (contratos.md §3). The only way another
@@ -73,4 +80,28 @@ export interface Stock {
   find(ref: StockRef): StockPostResult | null
   onHand(q: OnHandQuery): string
   averageCost(itemId: string): string
+  // Default accounts of some products, for the consumer's entry.
+  accountsOf(itemIds: string[]): Map<string, ItemAccounts>
+}
+
+// Contract `payables`, provided by accounts-payable (contratos.md §4). Banking pays
+// supplier documents through it. Bind it to a context on the caller's transaction.
+export type PaymentRequest = {
+  bankDocumentId: string
+  partyId: string
+  date: string
+  // How the payment reads in the supplier's statement, e.g. 'CH 000123'.
+  reference: string
+  applications: { documentId: string; amount: string }[]
+}
+export interface Payables {
+  // Checks supplier, state and balance of each document and records the payment.
+  // Returns what to debit, by payable account.
+  applyPayment(req: PaymentRequest): { accountId: string; amount: Money }[]
+  // Undoes the payment of a bank document. `reversedOn`: null when it never counted
+  // (open month), or the day of the reversal. No payment is not an error.
+  reversePayment(bankDocumentId: string, reversedOn: string | null): void
+  openDocuments(partyId: string): ApOpenDocument[]
+  // Current applications of a bank document.
+  paymentsOf(bankDocumentId: string): { documentId: string; typeCode: string; number: string; amount: Money }[]
 }
