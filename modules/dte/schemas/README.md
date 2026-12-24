@@ -10,8 +10,7 @@
 | `invalidacion-schema-v3.json` | Evento de invalidación | 3 |
 | `contingencia-schema-v4.json` | Evento de contingencia | 4 |
 
-**Procedencia:** copia incluida en el paquete npm `n8n-nodes-facturacion-es` (licencia MIT), tomada el 24/12/2026. El sitio
-de Hacienda (factura.gob.sv, "JSON Schemas (Anexo)") no era accesible desde el entorno donde se construyó el módulo.
-**Pendiente:** compararlos con el archivo oficial antes de usar el ambiente de pruebas o de producción.
+**Procedencia:** copia incluida en el paquete npm `n8n-nodes-facturacion-es` (licencia MIT). Comparada el 24/12/2026 con el
+archivo oficial de factura.gob.sv ("JSON Schemas (Anexo)", archivos del 27/07/2026): los siete son **idénticos byte por byte**.
 
 No se editan a mano: una normativa nueva entra como archivo nuevo.

@@ -41,6 +41,15 @@ test('factura to an anonymous customer: price with VAT, cash in the till, no rec
   assert.equal(w.book.entries.get(doc.id)!.amounts.taxableGross, '17.81')
 })
 
+test('factura of 25,000.00 or more: the customer must be identified; below it is not asked', async () => {
+  const w = await setup()
+  const at = (unitPrice: string, over = {}) =>
+    w.sell(w.sale({ seriesId: w.series.F, partyId: null, condition: 'contado', ...over }, [{ itemId: w.items.service, quantity: '1', unitPrice }]))
+  assertCode(await at('25000'), 'buyer_required', 400)
+  assertCode(await at('25000', { customerName: 'Persona de Prueba' }), 'buyer_required', 400)
+  for (const r of [await at('24999.99'), await at('25000', { customerName: 'Persona de Prueba', customerDocument: '01234567-8' })]) assert.ok(r.status < 300, JSON.stringify(r.json))
+})
+
 test('cash sale to a customer: charge and receipt at once, nothing owed', async () => {
   const w = await setup()
   const doc = await w.sold(w.sale({ condition: 'contado', paymentCode: '01' }))

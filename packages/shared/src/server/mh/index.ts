@@ -1,5 +1,6 @@
 // Catalogs published by Hacienda for the electronic documents (CAT-*), normativa 2.0.
-// Copied from the npm package sv-dte-catalogs (MIT) on 24/12/2026.
+// From the npm package sv-dte-catalogs (MIT), corrected on 24/12/2026 against Hacienda's
+// own file (factura.gob.sv, catalogs v1.2): activities, customs offices and Cabañas.
 import activities from './activities.json' with { type: 'json' }
 import countries from './countries.json' with { type: 'json' }
 import customs from './customs.json' with { type: 'json' }

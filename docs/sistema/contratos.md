@@ -648,8 +648,8 @@ externa: el trabajador corre dentro de la API con el contexto de la empresa. **B
 intento (`dte_attempts`) en la misma transacción que lo registra; `via: 'dte'`.
 
 **Resuelto con la norma (24/12/2026):** el documento se contabiliza y entra a los libros **al grabar**, con su fecha de generación;
-el rechazado corregido conserva número y código; plazos de invalidación y contingencia (§6.7). **Abierto:** valor de `waitMs`,
-monto para exigir receptor en la factura y lo anotado en MS-59.
+el rechazado corregido conserva número y código; plazos de invalidación y contingencia (§6.7). **Abierto:** valor de `waitMs`
+y lo anotado en MS-59.
 
 ### 6.11 Pruebas y referencia
 

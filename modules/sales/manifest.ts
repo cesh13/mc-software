@@ -34,6 +34,8 @@ export const manifest: ModuleManifest = {
     setting('damagedWarehouseId', 'Bodega para producto vencido o averiado (vacía: la de la venta)', id, null),
     // PREGUNTAS P21: INV64 rounds VAT on the document, not on each line.
     setting('vatRounding', 'Redondeo del IVA', z.enum(['total', 'linea']), 'total'),
+    // Below it Hacienda forbids asking (notice of 05/09/2024, Código Tributario art. 119-G b).
+    setting('identifyBuyerFrom', 'Monto desde el que la factura exige identificar al cliente', z.string().regex(/^\d+(\.\d{1,2})?$/, 'Monto inválido.'), '25000.00'),
     setting('incomeType', 'Tipo de ingreso para renta', z.string().refine((v) => v in INCOME_TYPES, 'Tipo inválido.'), '3'),
   ],
   consumes: {
