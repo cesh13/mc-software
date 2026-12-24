@@ -1,5 +1,5 @@
 import type { Dte, ServiceContext } from '@accounting/shared/server'
-import { fromService } from '../lib/context.js'
+import { fromService, settingsOf } from '../lib/context.js'
 import { deliver, dueDocuments, reconcile, transmit } from './delivery.js'
 import { reportContingencies } from './contingency.js'
 import { requestInvalidation, sendInvalidations } from './invalidation.js'
@@ -20,7 +20,7 @@ export function dteProvider(s: ServiceContext): Dte {
     transmit: async (ref, opts) => {
       const doc = findDoc(ctx, ref)
       if (doc?.state === 'invalidacion_pendiente') await sendInvalidations(ctx, doc.id)
-      return transmit(ctx, ref, opts?.waitMs)
+      return transmit(ctx, ref, opts?.waitMs ?? settingsOf(ctx).get<number>('dte', 'waitSeconds') * 1000)
     },
     reconcile: (ref) => reconcile(ctx, ref),
   }

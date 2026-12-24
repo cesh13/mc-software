@@ -57,9 +57,10 @@ export const customerTermsInput = z.object({
 })
 export type CustomerTermsInput = z.input<typeof customerTermsInput>
 
-export const RECEIPT_FORMS = ['EF', 'CH', 'DE', 'TR'] as const
+// Not 'DE': in the legacy that code is a document returned uncollected.
+export const RECEIPT_FORMS = ['EF', 'CH', 'DP', 'TR'] as const
 export type ReceiptForm = (typeof RECEIPT_FORMS)[number]
-export const RECEIPT_FORM_LABELS: Record<ReceiptForm, string> = { EF: 'Efectivo', CH: 'Cheque', DE: 'Depósito', TR: 'Transferencia' }
+export const RECEIPT_FORM_LABELS: Record<ReceiptForm, string> = { EF: 'Efectivo', CH: 'Cheque', DP: 'Depósito', TR: 'Transferencia' }
 
 export const receiptInput = z.object({
   clientRef: z.string().trim().min(8).max(64).optional(),
@@ -67,7 +68,7 @@ export const receiptInput = z.object({
   date,
   form: z.enum(RECEIPT_FORMS, { error: 'Elija la forma de pago.' }),
   amount,
-  // DE and TR: the bank account where the money arrived.
+  // DP and TR: the bank account where the money arrived.
   accountId: id,
   bank: text(60),
   checkNumber: text(30),
@@ -82,7 +83,7 @@ export const receiptInput = z.object({
   const need = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message })
   if (v.form === 'CH' && !v.bank) need('bank', 'Escriba el banco del cheque.')
   if (v.form === 'CH' && !v.checkNumber) need('checkNumber', 'Escriba el número de cheque.')
-  if ((v.form === 'DE' || v.form === 'TR') && !v.accountId) need('accountId', 'Elija la cuenta de banco.')
+  if ((v.form === 'DP' || v.form === 'TR') && !v.accountId) need('accountId', 'Elija la cuenta de banco.')
 })
 export type ReceiptInput = z.input<typeof receiptInput>
 export type ReceiptValues = z.output<typeof receiptInput>

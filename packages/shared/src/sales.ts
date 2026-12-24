@@ -80,6 +80,8 @@ export function saleTotals(lines: readonly SaleCalcLine[], o: SaleCalcOptions): 
   if (priceIncludesVat(o.type)) {
     vat = o.rounding === 'linea' ? byLine : splitGross(priced, o.rates.vatRate).vat
     taxable = subMoney(priced, vat)
+    // A large taxpayer withholds on facturas too, on the amount without VAT (INV64 §3.6).
+    vatWithheld = saleTaxes({ taxable, otherIsLarge: !!o.customerIsLarge }, o.rates).vatWithheld
   } else if (o.type !== 'E') {
     const t = saleTaxes({ taxable: priced, otherIsLarge: !!o.customerIsLarge }, o.rates)
     const goods = o.goodsTaxable === undefined ? t : saleTaxes({ taxable: o.goodsTaxable, otherIsLarge: !!o.customerIsLarge }, o.rates)
@@ -124,6 +126,7 @@ export const saleInput = z.object({
   creditDays: z.number().int().min(0).max(365).nullish().transform((v) => v ?? null),
   warehouseId: z.string().min(1, 'Elija la bodega.'),
   salespersonId: z.string().nullish().transform((v) => v || null),
+  purchaseOrder: text(30),
   lines: z.array(z.object({
     itemId: z.string().min(1, 'Elija el producto.'),
     description: text(500),
@@ -234,7 +237,7 @@ export type SaleSummary = {
   partyId: string | null; customerName: string; total: Money; vat: Money; status: SaleStatus; dteState: string | null
 }
 export type SaleDocument = SaleSummary & SaleTotals & {
-  seriesId: string; time: string; customer: SaleCustomer; warehouseId: string | null; salespersonId: string | null
+  seriesId: string; time: string; customer: SaleCustomer; warehouseId: string | null; salespersonId: string | null; purchaseOrder: string | null
   paymentCode: string; paymentRef: string | null; notes: string | null; originalId: string | null; originalNumber: string | null
   reason: CreditReason | null; entryId: string | null; voidReason: string | null; voidedAt: string | null
   totalCost?: Money; createdAt: string; lines: SaleLine[]; related: SaleSummary[]

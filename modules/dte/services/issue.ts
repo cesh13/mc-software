@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { DteIssued, DteIssueRequest, DteRef } from '@accounting/shared'
 import { newId, nowIso, RuleError } from '@accounting/shared/server'
 import { dteDocuments as d } from '../schema.js'
-import { auditIn, environmentOf, profileOf, sha256, type Ctx } from '../lib/context.js'
+import { auditIn, environmentOf, localNow, profileOf, sha256, type Ctx } from '../lib/context.js'
 import { buildDte, type Related } from './build.js'
 import { establishment, nextControlNo, openContingency } from './establishments.js'
 
@@ -42,6 +42,9 @@ export function issue(ctx: Ctx, req: DteIssueRequest): DteIssued {
   const est = establishment(ctx, req.establishmentId)
   if (!est.isActive) throw new RuleError(`El establecimiento ${est.name} está inactivo.`, 409, 'establishment_inactive')
   const env = environmentOf(ctx)
+  if (env !== 'simulado' && req.date !== localNow().date) {
+    throw new RuleError('Los documentos electrónicos se emiten con la fecha de hoy.', 409, 'dte_date')
+  }
   const related = relatedOf(ctx, req)
   const contingency = openContingency(ctx, est.id)
   const controlNo = nextControlNo(ctx, env, est, req.type, req.date)

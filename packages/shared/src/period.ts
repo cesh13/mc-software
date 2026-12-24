@@ -56,3 +56,6 @@ export function lastDayOfPeriod(period: Period): string {
 export function periodLabel(period: Period): string {
   return `${MONTH_NAMES[Number(period.slice(5, 7)) - 1]} ${period.slice(0, 4)}`
 }
+
+// '2026-12-24' → '24/12/2026', for messages.
+export const formatDmy = (iso: string): string => iso.split('-').reverse().join('/')
