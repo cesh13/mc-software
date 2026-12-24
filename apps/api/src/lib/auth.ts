@@ -38,10 +38,17 @@ function createAuth() {
         banned: { type: 'boolean', defaultValue: false, input: false },
         banReason: { type: 'string', required: false, input: false },
         banExpires: { type: 'string', required: false, input: false },
+        mustChangePassword: { type: 'boolean', defaultValue: false, input: false },
       },
     },
   })
 }
+
+// The only Better Auth endpoints reachable over HTTP. Accounts and passwords go
+// through /api/users and /api/account, which check permissions and audit.
+export const PUBLIC_AUTH_PATHS: ReadonlySet<string> = new Set([
+  '/api/auth/sign-in/email', '/api/auth/sign-out', '/api/auth/get-session',
+])
 
 type AuthInstance = ReturnType<typeof createAuth>
 
