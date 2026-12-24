@@ -1,4 +1,5 @@
 import type { ScreenHelp } from './types'
+import { analisisContableHelp } from './analisis-contable'
 import { reportesContablesHelp } from './reportes-contables'
 
 const INACTIVOS = 'Muestra también los registros desactivados, en gris. Elija uno y use **Reactivar** para volver a usarlo.'
@@ -36,7 +37,7 @@ const pantallas: ScreenHelp[] = [
           'Escriba el número o parte del concepto. También puede filtrar por tipo.',
           'Elija con las flechas y abra con `Enter`, o con doble clic.',
         ],
-        note: 'La búsqueda es dentro del mes de trabajo. Para ver las anuladas marque **Ver anuladas**.',
+        note: 'La búsqueda es dentro del mes de trabajo. Para ver las anuladas marque **Ver anuladas**. Si solo conoce el monto, use **Consultar montos**.',
       },
       {
         title: 'Copiar una partida a otro mes',
@@ -81,6 +82,7 @@ const pantallas: ScreenHelp[] = [
       Abono: 'Monto que se abona (haber).',
     },
     buttons: {
+      'Cambiar número': 'Le da otro número a la partida, dentro del mismo tipo y mes. Pide un motivo, que queda en la bitácora.',
       Aplicar: 'Convierte un borrador que cuadra en partida aplicada. Desde ese momento afecta saldos y reportes.',
     },
     tips: [
@@ -126,7 +128,7 @@ const pantallas: ScreenHelp[] = [
       },
     ],
     fields: {
-      Código: 'Código de la cuenta según su catálogo. Después de grabar ya no se puede cambiar.',
+      Código: 'Código de la cuenta según su catálogo. Después de grabar solo se cambia con el botón **Cambiar código**.',
       Nombre: 'Nombre que aparece en las partidas y los reportes.',
       Tipo: 'Activo, Pasivo, Capital, Gastos, Ingresos, Cuentas de orden o Cuentas contra. Decide en qué estado financiero aparece. Las subcuentas lo toman de su cuenta padre.',
       'Agrupación de presupuesto': 'Opcional. Reúne cuentas de distintas ramas bajo un mismo grupo de presupuesto.',
@@ -136,6 +138,7 @@ const pantallas: ScreenHelp[] = [
     },
     buttons: {
       Agrupaciones: 'Abre la lista de agrupaciones de presupuesto para agregarlas, renombrarlas o desactivarlas.',
+      'Cambiar código': 'Le da otro código a la cuenta elegida, y a sus subcuentas si lo indica. Pide un motivo. Las partidas y los saldos se conservan.',
       Reactivar: 'Aparece al elegir una cuenta inactiva. La vuelve a habilitar.',
     },
     tips: ['Si va a agregar varias cuentas, elija primero la cuenta padre: el código y el tipo se llenan a partir de ella.'],
@@ -242,4 +245,4 @@ const pantallas: ScreenHelp[] = [
   },
 ]
 
-export const contabilidadHelp: ScreenHelp[] = [...pantallas, ...reportesContablesHelp]
+export const contabilidadHelp: ScreenHelp[] = [...pantallas, ...reportesContablesHelp, ...analisisContableHelp]
