@@ -10,7 +10,7 @@ import { Field, Input } from '@/components/ui/form'
 
 export default function LoginPage() {
   const router = useRouter()
-  const [email, setEmail] = useState('')
+  const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -20,9 +20,9 @@ export default function LoginPage() {
     setError('')
     setLoading(true)
     try {
-      const { error: err } = await authClient.signIn.email({ email, password })
+      const { error: err } = await authClient.signIn.email({ email: login.trim(), password })
       if (err) {
-        setError('Correo o contraseña incorrectos.')
+        setError('Usuario o contraseña incorrectos.')
         return
       }
       router.push('/')
@@ -38,11 +38,14 @@ export default function LoginPage() {
       <div className="w-full max-w-sm rounded-lg border border-gray-200 bg-white p-8 shadow-sm">
         <PageHeader title="Iniciar sesión" />
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <Field label="Correo electrónico">
-            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+          <Field label="Usuario o correo">
+            <Input
+              name="login" value={login} onChange={(e) => setLogin(e.target.value)}
+              autoComplete="username" autoCapitalize="none" spellCheck={false} required autoFocus
+            />
           </Field>
           <Field label="Contraseña">
-            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </Field>
           {error && <Alert>{error}</Alert>}
           <Button type="submit" variant="primary" disabled={loading}>

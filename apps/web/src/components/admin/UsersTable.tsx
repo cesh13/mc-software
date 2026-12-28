@@ -26,6 +26,7 @@ const Row = memo(function Row({
       className={cx('cursor-default hover:bg-blue-50/50', selected && selectedRowClass, u.banned && 'text-gray-400')}
     >
       <Td className="font-medium">{u.name}</Td>
+      <Td>{u.username}</Td>
       <Td>{u.email}</Td>
       <Td className="whitespace-nowrap">{isRole(u.role) ? ROLE_LABELS[u.role] : u.role}</Td>
       <Td>{empresas}</Td>
@@ -63,7 +64,7 @@ export function UsersTable({
     <div ref={wrapRef} tabIndex={0} onKeyDown={onKeyDown} aria-label="Usuarios" className="rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
       <Table>
         <thead>
-          <tr><Th>Nombre</Th><Th>Correo</Th><Th>Rol</Th><Th>Empresas</Th><Th>Estado</Th></tr>
+          <tr><Th>Nombre</Th><Th>Usuario</Th><Th>Correo</Th><Th>Rol</Th><Th>Empresas</Th><Th>Estado</Th></tr>
         </thead>
         <tbody>
           {rows.map((u) => (

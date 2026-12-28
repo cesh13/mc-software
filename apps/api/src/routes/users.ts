@@ -6,11 +6,12 @@ import { RuleError, nowIso, type CurrentUser, type Db } from '@accounting/shared
 import { coreEmpresas, coreUserEmpresas, user as userTable } from '../db/schema.js'
 import { writeAudit } from '../lib/audit.js'
 import { setPassword } from '../lib/passwords.js'
+import { placeholderEmail, realEmail } from '../lib/identity.js'
 import { loadOverrides } from '../lib/permissions.js'
 import { createInput, grantsInput, passwordInput, patchInput } from '../lib/user-inputs.js'
 import type { PlatformDeps } from '../middleware/module-context.js'
 
-export type CreateAccountInput = { name: string; email: string; password: string }
+export type CreateAccountInput = { name: string; email: string; username?: string; password: string }
 export type CreateAccount = (input: CreateAccountInput) => Promise<{ id: string }>
 export type UsersRouteOptions = { createAccount?: CreateAccount }
 
@@ -22,7 +23,7 @@ const betterAuthCreateAccount: CreateAccount = async (input) => {
 }
 
 type Env = { Variables: { user: CurrentUser } }
-type Target = { id: string; role: string; banned: boolean | null }
+type Target = { id: string; email: string; role: string; banned: boolean | null }
 
 // User administration (legacy USUARIOS / USREMP). Requires `core.users.manage`.
 export function createUsersRoute(deps: PlatformDeps, options: UsersRouteOptions = {}) {
@@ -41,7 +42,7 @@ export function createUsersRoute(deps: PlatformDeps, options: UsersRouteOptions 
 
   const findTarget = (db: Db, id: string): Target => {
     const t = db
-      .select({ id: userTable.id, role: userTable.role, banned: userTable.banned })
+      .select({ id: userTable.id, email: userTable.email, role: userTable.role, banned: userTable.banned })
       .from(userTable)
       .where(eq(userTable.id, id))
       .get()
@@ -67,26 +68,32 @@ export function createUsersRoute(deps: PlatformDeps, options: UsersRouteOptions 
     for (const empresaId of ids) tx.insert(coreUserEmpresas).values({ userId, empresaId, createdAt: nowIso() }).run()
   }
 
+  const checkUsername = (db: Db, username: string, ownerId?: string) => {
+    const taken = db.select({ id: userTable.id }).from(userTable).where(eq(userTable.username, username)).get()
+    if (taken && taken.id !== ownerId) throw new RuleError('Ese nombre de usuario ya está en uso.', 409, 'usuario_duplicado')
+  }
+
   const grantsOf = (db: Db, userId: string) =>
     db.select({ id: coreUserEmpresas.empresaId }).from(coreUserEmpresas)
       .where(eq(coreUserEmpresas.userId, userId)).all().map((r) => r.id)
 
   const view = (db: Db, id: string) => {
     const u = db
-      .select({ id: userTable.id, name: userTable.name, email: userTable.email, role: userTable.role, banned: userTable.banned })
+      .select({ id: userTable.id, name: userTable.name, username: userTable.username, email: userTable.email, role: userTable.role, banned: userTable.banned })
       .from(userTable).where(eq(userTable.id, id)).get()
-    return u && { ...u, banned: Boolean(u.banned), empresaIds: grantsOf(db, id) }
+    return u && { ...u, email: realEmail(u.email), banned: Boolean(u.banned), empresaIds: grantsOf(db, id) }
   }
 
   route.get('/', (c) => {
     const db = deps.db()
     const grants = db.select().from(coreUserEmpresas).all()
     const rows = db
-      .select({ id: userTable.id, name: userTable.name, email: userTable.email, role: userTable.role, banned: userTable.banned })
+      .select({ id: userTable.id, name: userTable.name, username: userTable.username, email: userTable.email, role: userTable.role, banned: userTable.banned })
       .from(userTable).orderBy(userTable.name).all()
     return c.json(
       rows.map((u) => ({
         ...u,
+        email: realEmail(u.email),
         banned: Boolean(u.banned),
         empresaIds: grants.filter((g) => g.userId === u.id).map((g) => g.empresaId),
       })),
@@ -99,15 +106,18 @@ export function createUsersRoute(deps: PlatformDeps, options: UsersRouteOptions 
     requireOwnerFor(me, input.role)
     const db = deps.db()
     checkEmpresas(db, input.empresaIds)
-    if (db.select({ id: userTable.id }).from(userTable).where(eq(userTable.email, input.email)).get()) {
+    if (input.username) checkUsername(db, input.username)
+    if (input.email && db.select({ id: userTable.id }).from(userTable).where(eq(userTable.email, input.email)).get()) {
       throw new RuleError('Ya existe un usuario con ese correo.', 409, 'correo_duplicado')
     }
     let created: { id: string }
     try {
-      created = await createAccount({ name: input.name, email: input.email, password: input.password })
+      created = await createAccount({
+        name: input.name, email: input.email ?? placeholderEmail(), username: input.username, password: input.password,
+      })
     } catch (err) {
       if (/exist|already|duplicate|unique/i.test(String((err as Error)?.message))) {
-        throw new RuleError('Ya existe un usuario con ese correo.', 409, 'correo_duplicado')
+        throw new RuleError('Ya existe una cuenta con ese usuario o correo.', 409, 'correo_duplicado')
       }
       throw err
     }
@@ -116,7 +126,7 @@ export function createUsersRoute(deps: PlatformDeps, options: UsersRouteOptions 
       replaceGrants(tx, created.id, input.empresaIds)
       writeAudit(tx, { userId: me.id, empresaId: null }, {
         module: 'core', action: 'crear', entity: 'usuario', entityId: created.id,
-        detail: { name: input.name, email: input.email, role: input.role, empresaIds: input.empresaIds },
+        detail: { name: input.name, username: input.username, email: input.email, role: input.role, empresaIds: input.empresaIds },
       })
     })
     return c.json(view(db, created.id), 201)
@@ -145,6 +155,10 @@ export function createUsersRoute(deps: PlatformDeps, options: UsersRouteOptions 
       if (!target.banned && others.length === 0) {
         throw new RuleError('Debe quedar al menos un propietario activo.', 409, 'ultimo_propietario')
       }
+    }
+    if (input.username) checkUsername(db, input.username, id)
+    if (input.username === null && !realEmail(target.email)) {
+      throw new RuleError('Esta cuenta no tiene correo: necesita un nombre de usuario para entrar.', 409, 'usuario_requerido')
     }
     db.transaction((tx) => {
       tx.update(userTable).set({ ...input, updatedAt: nowIso() }).where(eq(userTable.id, id)).run()

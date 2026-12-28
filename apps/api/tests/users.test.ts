@@ -37,7 +37,7 @@ test('lists users with their empresa ids', async () => {
   const res = await app.request('/api/users')
   assert.equal(res.status, 200)
   assert.deepEqual(res.json, [
-    { id: 'u1', name: 'Nombre u1', email: 'u1@x.com', role: 'digitador', banned: false, empresaIds: ['empresa-test'] },
+    { id: 'u1', name: 'Nombre u1', username: null, email: 'u1@x.com', role: 'digitador', banned: false, empresaIds: ['empresa-test'] },
   ])
 })
 

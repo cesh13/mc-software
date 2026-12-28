@@ -22,6 +22,8 @@ export const user = sqliteTable('user', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   email: text('email').notNull().unique(),
+  // Optional second way to sign in, in lower case. See lib/identity.ts for accounts without email.
+  username: text('username').unique(),
   emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
   image: text('image'),
   createdAt: isoTimestamp('created_at').notNull(),
