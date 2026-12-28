@@ -3,6 +3,23 @@
 Versiones publicadas en el feed de actualizaciones, de la más nueva a la más antigua.
 Para publicar una versión: skill `ship-mc-update` (ver `docs/prueba-interna.md`).
 
+## 0.7.0 - 2026-12-28
+- Ya no se necesita correo para crear cuentas ni para entrar: basta un nombre de usuario y una contraseña.
+  El correo es opcional y las cuentas existentes siguen entrando igual que antes.
+- Cada usuario puede cambiar su propia contraseña, y un supervisor puede restablecer la de otro.
+- Se agregaron los módulos de Bancos, Cuentas por pagar, Ventas, Cuentas por cobrar, Facturación electrónica,
+  IVA, Activo fijo y Planilla. Se activan por empresa en Configuración.
+  La Facturación electrónica todavía no está certificada con Hacienda: usarla solo para pruebas.
+- Inventario: conteo físico con ajuste automático, comparación con el saldo contable, avisos de existencias y
+  reporte de vencimiento de lotes.
+- Contabilidad: presupuesto por cuenta y centro de costo, balances comparativos, formatos del Estado de
+  Resultados, búsqueda de partidas por monto e importación del catálogo y las partidas desde CSV.
+- Se agregó la pantalla de clientes y proveedores.
+- Los reportes se exportan a PDF y Excel, y se pueden adjuntar archivos cifrados.
+- Se agregaron la copia de seguridad diaria cifrada y su restauración.
+- Se agregó ayuda en cada pantalla (botón "?" o F1).
+- Actualiza la base de datos al iniciar (respaldar la carpeta de datos antes).
+
 ## 0.6.0 - 2026-11-26
 - Se agregó el módulo de Inventario (piloto de existencias, sin facturación): productos, bodegas, grupos,
   tipos de movimiento, entradas, salidas, ajustes y transferencias con costo promedio y partida contable
