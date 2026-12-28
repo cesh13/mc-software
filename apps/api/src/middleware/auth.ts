@@ -1,6 +1,7 @@
 import { createMiddleware } from 'hono/factory'
 import { RuleError, type CurrentUser } from '@accounting/shared/server'
 import { getAuth } from '../lib/auth.js'
+import { realEmail } from '../lib/identity.js'
 
 type SessionInfo = { user: CurrentUser; token: string; mustChangePassword: boolean }
 
@@ -12,7 +13,7 @@ export async function currentSession(headers: Headers): Promise<SessionInfo | nu
   const u = session.user as any
   if (u.banned) return null
   return {
-    user: { id: u.id, name: u.name, email: u.email, role: u.role ?? 'consulta' },
+    user: { id: u.id, name: u.name, email: realEmail(u.email) ?? '', role: u.role ?? 'consulta' },
     token: session.session.token,
     mustChangePassword: Boolean(u.mustChangePassword),
   }

@@ -10,7 +10,7 @@ import { Checkbox, Field, Input, Select } from '@/components/ui/form'
 import { PasswordInput } from '@/components/ui/password-input'
 import { EmpresaChecklist } from './EmpresaChecklist'
 import {
-  ASSIGNABLE_ROLES, ROLE_DESCRIPTIONS, useUserMutations,
+  ASSIGNABLE_ROLES, ROLE_DESCRIPTIONS, USERNAME_HINT, USERNAME_PATTERN, useUserMutations,
   type AdminUser, type AssignableRole,
 } from './use-users'
 
@@ -31,6 +31,7 @@ export function UserDialog({
   const { create, update, setBanned } = useUserMutations()
   const initialRole = user ? asAssignable(user.role) : 'consulta'
   const [name, setName] = useState(user?.name ?? '')
+  const [username, setUsername] = useState(user?.username ?? '')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [mustChange, setMustChange] = useState(true)
@@ -46,15 +47,19 @@ export function UserDialog({
   const hiddenIds = ids.filter((i) => !known.has(i)) // grants to empresas this caller cannot see are kept
   const pending = create.isPending || update.isPending || setBanned.isPending
   const error = create.error ?? update.error ?? setBanned.error
-  const invalid = !name.trim() || (!user && (!/^\S+@\S+\.\S+$/.test(email.trim()) || password.length < 8))
+  const login = username.trim().toLowerCase()
+  const mail = user ? user.email ?? '' : email.trim()
+  const invalid = !name.trim() || (!login && !mail) || (!!login && !USERNAME_PATTERN.test(login))
+    || (!user && ((!!mail && !/^\S+@\S+\.\S+$/.test(mail)) || password.length < 8))
 
   async function save() {
     try {
       if (!user) {
-        await create.mutateAsync({ name, email, password, mustChangePassword: mustChange, role, empresaIds: role === 'owner' ? [] : ids })
+        await create.mutateAsync({ name, username, email, password, mustChangePassword: mustChange, role, empresaIds: role === 'owner' ? [] : ids })
       } else {
-        const patch: { name?: string; role?: string } = {}
+        const patch: { name?: string; username?: string | null; role?: string } = {}
         if (name.trim() !== user.name) patch.name = name
+        if (login !== (user.username ?? '')) patch.username = login || null
         if (role !== initialRole) patch.role = role
         const grants = role === 'owner' ? undefined : ids
         const changed = grants && [...grants].sort().join() !== [...user.empresaIds].sort().join()
@@ -99,11 +104,17 @@ export function UserDialog({
           <Field label="Nombre">
             <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoFocus disabled={locked} />
           </Field>
+          <Field label="Usuario" hint={USERNAME_HINT}>
+            <Input
+              value={username} onChange={(e) => setUsername(e.target.value)} maxLength={30} disabled={locked}
+              autoComplete="off" autoCapitalize="none" spellCheck={false}
+            />
+          </Field>
           {user ? (
-            <Field label="Correo"><Input value={user.email} readOnly /></Field>
+            user.email && <Field label="Correo"><Input value={user.email} readOnly /></Field>
           ) : (
             <>
-              <Field label="Correo">
+              <Field label="Correo" hint="Opcional si escribió un usuario.">
                 <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
               </Field>
               <Field label="Contraseña" hint="Mínimo 8 caracteres.">

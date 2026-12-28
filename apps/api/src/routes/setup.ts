@@ -2,6 +2,8 @@ import { Hono } from 'hono'
 import { eq } from 'drizzle-orm'
 import { getDb } from '../db/client.js'
 import { getAuth } from '../lib/auth.js'
+import { placeholderEmail } from '../lib/identity.js'
+import { setupInput } from '../lib/user-inputs.js'
 import { user } from '../db/schema.js'
 
 const setup = new Hono()
@@ -19,11 +21,7 @@ setup.post('/complete', async (c) => {
     return c.json({ error: 'Setup already complete' }, 400)
   }
 
-  const { name, email, password } = await c.req.json<{
-    name: string
-    email: string
-    password: string
-  }>()
+  const { name, username, email, password } = setupInput.parse(await c.req.json())
 
   const auth = getAuth()
   const authBase = process.env.BETTER_AUTH_URL ?? 'http://localhost:3001'
@@ -36,7 +34,7 @@ setup.post('/complete', async (c) => {
     const signUpReq = new Request(`${authBase}/api/auth/sign-up/email`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name, email, password }),
+      body: JSON.stringify({ name, username, email: email ?? placeholderEmail(), password }),
     })
 
     const signUpRes = await auth.handler(signUpReq)

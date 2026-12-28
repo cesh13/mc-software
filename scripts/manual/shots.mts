@@ -85,7 +85,7 @@ async function main() {
     await page.goto(`${BASE}/login/`)
     await settle()
     await shot('entrar')
-    await page.fill('input[type=email]', DEMO_USER.email)
+    await page.fill('input[name=login]', DEMO_USER.username)
     await page.fill('input[type=password]', DEMO_USER.password)
     await page.click('button[type=submit]')
     await page.getByText('Seleccione la empresa').waitFor()

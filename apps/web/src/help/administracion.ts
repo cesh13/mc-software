@@ -34,7 +34,7 @@ export const administracionHelp: ScreenHelp[] = [
         title: 'Agregar un usuario',
         steps: [
           'Presione **Agregar** (`F2`).',
-          'Escriba el nombre, el correo y una contraseña de al menos 8 caracteres. Con el correo y la contraseña iniciará sesión.',
+          'Escriba el nombre, un **Usuario** (por ejemplo **ana.lopez**) y una contraseña de al menos 8 caracteres. El correo es opcional.',
           'Elija el **Rol** y marque las empresas en las que trabajará.',
           'Presione **Grabar**.',
         ],
@@ -53,7 +53,8 @@ export const administracionHelp: ScreenHelp[] = [
       { title: 'Quitar el acceso a alguien', steps: ['Elija el usuario y presione **Modificar** (`F4`).', 'Presione **Bloquear** y confirme. Lo que registró se conserva.'] },
     ],
     fields: {
-      Correo: 'Con este correo inicia sesión. No se puede cambiar después.',
+      Usuario: 'El nombre corto con el que inicia sesión. No distingue mayúsculas. Se puede cambiar después; la contraseña sigue siendo la misma.',
+      Correo: 'Opcional. Si lo escribe, también puede iniciar sesión con él. No se puede cambiar después.',
       Contraseña: 'Mínimo 8 caracteres. Entréguesela a la persona en privado.',
       'Contraseña temporal': 'La usará una sola vez, si deja marcado que la cambie al entrar.',
       'Pedir que la cambie al entrar': 'La persona no podrá trabajar hasta elegir una contraseña que solo ella conozca.',

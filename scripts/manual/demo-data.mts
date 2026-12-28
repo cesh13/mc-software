@@ -3,7 +3,7 @@ import { seedBancos } from './demo-bancos.mts'
 import { seedFixedAssets } from './demo-fixed-assets.mts'
 import { seedSales } from './demo-sales.mts'
 
-export const DEMO_USER = { name: 'Ana Ejemplo', email: 'ana@ejemplo.com', password: 'demostracion' }
+export const DEMO_USER = { name: 'Ana Ejemplo', username: 'ana', email: 'ana@ejemplo.com', password: 'demostracion' }
 export const DEMO_MODULES = ['inventory', 'banking', 'accounts-payable', 'fixed-assets']
 
 export async function seed(base: string): Promise<string> {
@@ -28,8 +28,8 @@ export async function seed(base: string): Promise<string> {
   await api('/api/empresas', { name: 'Servicios de Muestra, S.A. de C.V.', siglas: 'MUESTRA' })
   for (const id of DEMO_MODULES) await api(`/api/empresa-modules/${empresa}/${id}`, { enabled: true }, 'PUT')
 
-  for (const [name, email, role] of [['Beto Muestra', 'beto@ejemplo.com', 'supervisor'], ['Carla Prueba', 'carla@ejemplo.com', 'digitador_consulta'], ['Dino Inventado', 'dino@ejemplo.com', 'consulta']]) {
-    await api('/api/users', { name, email, role, password: DEMO_USER.password, empresaIds: [empresa] })
+  for (const [name, username, email, role] of [['Beto Muestra', 'beto', 'beto@ejemplo.com', 'supervisor'], ['Carla Prueba', 'carla.prueba', '', 'digitador_consulta'], ['Dino Inventado', 'dino', '', 'consulta']]) {
+    await api('/api/users', { name, username, email, role, password: DEMO_USER.password, empresaIds: [empresa] })
   }
 
   const COA = '/api/chart-of-accounts/accounts'

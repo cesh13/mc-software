@@ -53,7 +53,7 @@ export async function start(opts: { manifests?: ModuleManifest[] } = {}) {
   await runPlatformMigrations()
 
   // 3. Initialize auth (needs open DB)
-  initAuth()
+  initAuth(getDb() as unknown as Db)
 
   const app = new Hono()
   app.onError(handleError)
