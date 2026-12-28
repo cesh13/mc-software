@@ -71,6 +71,7 @@ const fields = {
   passport: optionalText('El pasaporte', 25),
   foreignId: optionalText('El documento de extranjero', 25),
   isForeign: z.boolean(),
+  isLargeTaxpayer: z.boolean(),
   economicActivityCode: optionalText('El código de actividad económica', 10),
   email: z
     .string()
@@ -83,6 +84,8 @@ const fields = {
   address: optionalText('La dirección', 250),
   departmentCode: optionalText('El código de departamento', 4),
   municipalityCode: optionalText('El código de municipio', 4),
+  districtCode: optionalText('El código de distrito', 4),
+  countryCode: optionalText('El código de país', 4),
 }
 
 const code = z
@@ -101,6 +104,7 @@ export const partyInput = z
     isCustomer: fields.isCustomer.default(false),
     isSupplier: fields.isSupplier.default(false),
     isForeign: fields.isForeign.default(false),
+    isLargeTaxpayer: fields.isLargeTaxpayer.default(false),
   })
   .refine((p) => p.isCustomer || p.isSupplier, { message: ROLE_REQUIRED, path: ['isCustomer'] })
 export type PartyInput = z.input<typeof partyInput>
@@ -113,6 +117,7 @@ export const partyUpdate = z.object({
   isCustomer: fields.isCustomer.optional(),
   isSupplier: fields.isSupplier.optional(),
   isForeign: fields.isForeign.optional(),
+  isLargeTaxpayer: fields.isLargeTaxpayer.optional(),
   tradeName: fields.tradeName,
   nit: fields.nit,
   nrc: fields.nrc,
@@ -125,6 +130,8 @@ export const partyUpdate = z.object({
   address: fields.address,
   departmentCode: fields.departmentCode,
   municipalityCode: fields.municipalityCode,
+  districtCode: fields.districtCode,
+  countryCode: fields.countryCode,
 })
 export type PartyUpdate = z.input<typeof partyUpdate>
 
@@ -157,12 +164,16 @@ export type Party = {
   passport: string | null
   foreignId: string | null
   isForeign: boolean
+  // Classified by Hacienda as "gran contribuyente": decides IVA withholding and perception.
+  isLargeTaxpayer: boolean
   economicActivityCode: string | null
   email: string | null
   phone: string | null
   address: string | null
   departmentCode: string | null
   municipalityCode: string | null
+  districtCode: string | null
+  countryCode: string | null
   isActive: boolean
   legacyRefs: PartyLegacyRef[]
   createdAt: string
@@ -174,12 +185,19 @@ export type PartyList = { items: Party[]; total: number }
 // What other modules read through the `parties` lookup (contratos §7).
 export type PartyInfo = Pick<
   Party,
-  'id' | 'code' | 'name' | 'kind' | 'nit' | 'nrc' | 'dui' | 'isCustomer' | 'isSupplier' | 'isForeign' | 'isActive'
+  'id' | 'code' | 'name' | 'kind' | 'nit' | 'nrc' | 'dui' | 'isCustomer' | 'isSupplier' | 'isForeign' | 'isLargeTaxpayer' | 'isActive'
+>
+
+// What an electronic document says about its receiver.
+export type PartyFiscal = PartyInfo & Pick<
+  Party,
+  'tradeName' | 'passport' | 'foreignId' | 'economicActivityCode' | 'email' | 'phone' | 'address' | 'departmentCode' | 'municipalityCode' | 'districtCode' | 'countryCode'
 >
 
 // Bound to one empresa by its factory. `db` is a Drizzle handle or a transaction.
 export interface PartiesLookup<D = unknown> {
   get(db: D, id: string): PartyInfo | null
+  fiscal(db: D, id: string): PartyFiscal | null
   byNrc(db: D, nrc: string): PartyInfo | null
   search(db: D, q: string): PartyInfo[]
 }

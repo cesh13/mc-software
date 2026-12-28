@@ -333,7 +333,7 @@ El "programa externo" que los specs de Inventario e IVA daban por perdido es el 
 | S4 | El mes de trabajo se recuerda por empresa en cada computadora. | `apps/web/src/lib/work-period.ts` |
 | S5 | Componentes de pantalla hechos a mano con Tailwind; shadcn/Radix no está instalado. | `apps/web/src/components/ui` |
 | S6 | Las pantallas viven en `apps/web`, no dentro de cada módulo. | — |
-| S7 | El código de una cuenta no se puede cambiar después de creada. | `modules/chart-of-accounts/services` |
+| S7 | *(Reemplazado, MS-28)* El código de una cuenta y el número de una partida se cambian con un botón propio, permiso de supervisor, motivo y bitácora. Editar la cuenta no cambia su código. | `modules/chart-of-accounts/services/account-recode.ts`, `modules/general-ledger/services/entry-renumber.ts` |
 | S8 | Cambiar el tipo de una cuenta cambia también el de sus sub-cuentas; se rechaza si alguna tiene movimientos. | igual |
 | S9 | Una partida en borrador cuenta como "movimiento" para impedir eliminar una cuenta. | `services/usage.ts` |
 | S10 | Una partida nueva se graba como *aplicada* si cuadra; si no, se ofrece guardarla como borrador. | `modules/general-ledger/services` |
@@ -373,10 +373,12 @@ Las 11 preguntas abiertas de CONTAC siguen en [open-questions.md](contac/open-qu
   anterior no la usa, así que no hace falta**) y, al modificar
   una partida importada que sigue descuadrada, solo ofrece guardarla como borrador.
 - **Partida de apertura** en el importador para clientes sin historial completo (no hizo falta aquí).
-- **Tablas y pantallas no construidas:** diseñador de estados de resultados (pregunta 8),
-  presupuestos (solo se importan), configuración contable por empresa (cuentas de IVA, tasas),
-  "Subir partida contable" e "Importar catálogo" (pregunta 10), consolidación (pregunta 11),
-  libros legales foliados (pregunta 9).
+- **Construido el 2026-12-24** (rama `integracion/modulos`): presupuesto y su reporte contra lo real,
+  importar catálogo y partidas desde CSV, balances comparativos, saldos por centro de costo,
+  formatos del estado de resultados, consultar montos y cambio de número o código.
+  Detalle en [contac/ampliacion-2026-12.md](contac/ampliacion-2026-12.md).
+- **Pantallas no construidas:** configuración contable por empresa (cuentas de IVA, tasas),
+  consolidación (pregunta 11), libros legales foliados (pregunta 9) y los reportes por confirmar (pregunta 7).
 - **Integraciones:** choque de correlativos con Bancos e "Ingresar al IVA / Renta" llegan con esos módulos.
 - **Usuarios:** falta pantalla para crear usuarios con los roles nuevos y asignarles empresas
   (la API de empresas ya lo permite).

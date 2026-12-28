@@ -143,10 +143,10 @@ El catálogo `CCTMOV` (18 filas; es el mismo de CxC) define el código de 2 cara
 ## 5. Contribuyentes (proveedores) y clientes
 
 - `CONTRIBU` (proveedores/contribuyentes, 610) y `CLIENTES` (1,158) son los maestros fiscales; la llave es el **NRC/registro** (`FREGI`, hasta 14 caracteres con guion) [V]. Ambas se mantienen desde IVA64 y se **sincronizan en un solo sentido** desde `PROVEDOR` (CxP) y `CCCLI01` (CxC) por `pasa.prg` o al transferir (crea o actualiza; nunca borra) [V].
-- Campos: nombre, NIT, dirección, departamento y municipio (validados contra `CCDEP01`/`CCMUN01`: "Departamento no puede quedar en blanco", "Departamento no Existe", "Municipio no Existe"), actividad, tipo (`TIPOC`, combo "Nacional, Extranjero"; en los datos valen 1 (604 filas) y 0 (6): el significado de cada número queda por confirmar), **gran contribuyente** (`GRANCON` en proveedores, `GRANCLI` en clientes), DUI, actividad económica, y en proveedores `NRESOLU`/`NSERIE` (resolución y serie del proveedor, que se copian al documento de compra) [V].
+- Campos: nombre, NIT, dirección, departamento y municipio (validados contra `CCDEP01`/`CCMUN01`: "Departamento no puede quedar en blanco", "Departamento no Existe", "Municipio no Existe"), actividad, tipo (`TIPOC`, combo "Nacional, Extranjero"; en los datos valen 1 (604 filas) y 0 (6): 1 = Nacional, 2 = Extranjero por el orden de la lista, 0 = sin dato), **gran contribuyente** (`GRANCON` en proveedores, `GRANCLI` en clientes), DUI, actividad económica, y en proveedores `NRESOLU`/`NSERIE` (resolución y serie del proveedor, que se copian al documento de compra) [V].
 - Alta duplicada: "Contribuyente ya Existe !!!". Alta "al vuelo" desde un documento: "Proveedor no registrado, desea Adicionarlo en este Momento" / "Cliente no registrado…", que abre la pantalla de maestro [V].
-- **Datos:** 166 compras apuntan a un NRC que no existe en `CONTRIBU` y 27 ventas a uno que no existe en `CLIENTES`; 2,395 renglones de IVAFIS tienen el NRC vacío [D]. Sin NRC el archivo de Hacienda cae al DUI o queda vacío (§13).
-- Corrección de NRC: "Cambiar el No. de Registro de un Cliente / Proveedor" reemplaza el NRC en **todos** los documentos (`REPLACE ALL fregi, fnom`) tras avisar "VERIFIQUE NO SE HA INGRESADO DOCUMENTOS CON ESE REGISTRO"; "Cambiar el NIT en Renta" hace lo mismo en `RENTAT`. No revisan mes cerrado [V].
+- **Datos:** 166 compras apuntan a un NRC que no existe en `CONTRIBU` y 27 ventas a uno que no existe en `CLIENTES`; 2,395 renglones de IVAFIS tienen el NRC vacío [D]: 2,394 con total 0 y 1,165 con "ANUL" en el nombre, es decir, **documentos anulados**. Sin NRC el archivo de Hacienda cae al DUI o queda vacío (§13).
+- Corrección de NRC: "Cambiar el No. de Registro de un Cliente / Proveedor" (si el registro no tiene documentos avisa y **se detiene**; no comprueba que el NRC nuevo exista) reemplaza el NRC en **todos** los documentos (`REPLACE ALL fregi, fnom`) tras avisar "VERIFIQUE NO SE HA INGRESADO DOCUMENTOS CON ESE REGISTRO"; "Cambiar el NIT en Renta" hace lo mismo en `RENTAT`. No revisan mes cerrado [V].
 - **Nueva plataforma:** un `tax_taxpayers` con `kind` (`supplier`/`customer`/`both`), enlace opcional a `ap_suppliers`/`ar_customers`, NRC único por empresa, y el cambio de NRC es una operación auditada que crea una nueva versión sin tocar documentos cerrados.
 
 ## 6. Registro de compras (`ivacomp2`)
@@ -183,15 +183,17 @@ El catálogo `CCTMOV` (18 filas; es el mismo de CxC) define el código de 2 cara
 - **Exclusión mutua interno/importación:** la compra interna (`intex`, `intgr`) solo se puede digitar si `impex = 0` y `impgr = 0`, y a la inversa. Es decir, **un documento es interno o de importación, no ambos** [V].
 - **IVA retenido (1 %):** si la empresa es gran contribuyente (`grandex`), el proveedor **no** lo es, y se digitó número de comprobante de retención: `ivare = ROUND(intgr × cfg_ivare / 100, 2)`. El campo "No.Comp.de Retencion" solo se habilita en ese caso (`m.grandex AND !contribu.grancon`) y el botón "Imp. Retención" solo para `grandex` [V].
 - **IVA percibido:** si la empresa **no** es gran contribuyente y el proveedor sí lo es: `ivaper = ROUND(intgr × cfg_ivare / 100, 2)`. **Se usa la tasa de retención (`cfg_ivare`), no la de percepción (`cfg_ivape`)**, igual que en Bancos (hallazgo ya registrado en BANCOC §9.2) [V]. No hay base mínima.
-- **Fecha:** obligatoria; no mayor que el mes de trabajo.
+- **Fecha:** obligatoria; no mayor que el mes de trabajo. En los datos 1,871 compras entran de 1 a 3 meses tarde y 42 más de 3, el límite del manual (art. 63 de la Ley de IVA). Nueva plataforma: más de 3 períodos o fecha futura se bloquean; lo primero admite un permiso especial.
 - **No.Comp.de Retencion:** se normaliza a 10 dígitos con ceros (`TRANS(VAL(x),"@L 9999999999")`) y debe ser único en toda la tabla ("# Retencion ya fue asignado a otro documento") [V].
 - **Resolución y serie:** al elegir el proveedor se precargan las del maestro (`contribu.nresolu`, `contribu.nserie`) y se pueden editar [V].
 
 ### 6.3 Altas, cambios, bajas [V]
 
 - **Llave de unicidad:** `fcomp + fregi + ftipo` (índice `fcomp`): al digitar tipo y comprobante con proveedor existente, "Comprobante ya fue ingresado" y carga el existente. En los datos hay **167 llaves repetidas** entre filas vivas [D].
+  **Verificación 24/12/2026:** la pantalla está filtrada por mes, así que solo evita repetidos **dentro del mes de trabajo**: 84 de las 167 están en meses distintos, 83 en el mismo y 34 tienen igual fecha e importe. Nueva plataforma: unicidad por empresa, proveedor, tipo y número en **todos** los períodos; al importar, marcar como posible doble registro.
 - Agregar con `nretencion`: además del renglón del documento, inserta en el mismo `COMPRAS` un renglón de **retención** (`fcomp = nretencion`, `retencion = .T.`, `ivare`, mismo proveedor, `transf = .F.`) [V].
 - Modificar: si el mes está cerrado, "Mes cerrado, no puede modificarse...". Eliminar: confirmación "Seguro de Eliminar"; borra el documento **y** su renglón de retención (busca por `nretencion`) y deja bitácora.
+  **Verificación 24/12/2026:** la búsqueda es solo por número, así que borra el **primer** documento con ese número en el mes, sea del proveedor que sea (68 números compartidos por dos proveedores en el mismo mes [D]). No reproducir: se anula por id.
 - Pantalla de consulta: Anterior/Siguiente ("Es el primer código!" / "Es el último codigo!"), "Buscar" (`vercomp`), "Ver Todo" (`verivaco`), "Imp. Retención" (reporte `qwreten.frx`: "DOCUMENTO No. CCF … DE FECHA …", base, IVA, monto retenido y la cantidad en letras con `enletra.prg`; "No tiene Comprobante de Retencion" si está vacío).
 - Bitácora: "Agrego/Modifico/Elimino La Compra No. {tipo} {número} Del Cliente {NRC} {nombre}" (programa "Compras a Contribuyentes").
 
@@ -202,7 +204,7 @@ Combos de `ivacomp2` e `ivaexcl` (el valor guardado es el índice, numérico):
 - **Clasificación** (`clasific`): Costo · Gasto.
 - **Sector** (`sector`): Industria · Comercio · Agropecuaria · Servicio/Profesiones/Artes y Oficios.
 - **Tipo de Costo/Gasto** (`tipocosto`): Gastos de Venta sin Donación · Gastos Administrativos sin Donación · Gastos Financieros sin Donación · Costo de Artículos Producidos/Comprados Importaciones/Internaciones · Costo de Artículos Producidos/Comprados Internos · Costos Indirectos de Fabricación · Mano de Obra.
-Se usan desde la era del DTE: solo 966–959 de 19,494 compras las traen [D]. El índice 0 existe en los datos (417–425 filas) además del vacío: **el "0" no es lo mismo que sin dato** (*inferido*: valor por defecto del combo, a revisar con el negocio). Los códigos que se exportan al anexo 3 son estos números tal cual **(verificar contra el instructivo vigente)**.
+Se usan desde la era del DTE: solo 966–959 de 19,494 compras las traen [D]. El índice 0 existe en los datos (417–425 filas) además del vacío: **el "0" no es lo mismo que sin dato** (*inferido*: valor por defecto del combo, a revisar con el negocio). Los códigos que se exportan al anexo 3 son estos números tal cual; coinciden con los del manual vigente, faltan solo el 4 (mixta), 8 y 9 ([anexos-f07.md](anexos-f07.md)). El 0 se importa como "sin clasificar" (3,190 de 4,156 compras desde febrero de 2024 [D]).
 
 ### 6.5 "Es Compra" frente a gasto [V]
 
@@ -224,7 +226,8 @@ Casilla `compra` (solo se habilita para `ftipo = "C0"`). El libro impreso etique
 - Al digitar la compra excluida: `renexcl = gravaexcl × 0.10` (**sin ROUND**, editable) [V]. `ivaexcl` se digita a mano (el cálculo con `ivax` está comentado).
 - Unicidad: solo por número de comprobante (`SEEK(fcomp)`; índice `fcomp2`), a diferencia del libro principal [V].
 - Al grabar fuerza `excl = .T.`, `salfec = mesact`.
-- El anexo de excluidos exporta `gravaexcl` y `ivaexcl`; **no** exporta `renexcl` (renta retenida) (§13.5). **(verificar)**
+- **Verificación 24/12/2026:** hay un botón **Anular** que pone los montos en 0 y marca `ANULADO`. La pantalla abre todas las compras sin filtro: grabar sobre una normal la convierte en excluida. Nueva plataforma: documento propio (tipo 14) y anulación que conserva los montos.
+- El anexo de excluidos exporta `gravaexcl` y `ivaexcl`; **no** exporta `renexcl` (renta retenida) (§13.5); es correcto, el manual no la pide ahí.
 - Bitácora: programa "Compras a Excluidos".
 
 ## 8. Ventas a contribuyentes — crédito fiscal (`ivamfis2`)
@@ -238,7 +241,7 @@ Casilla `compra` (solo se habilita para `ftipo = "C0"`). El libro impreso etique
 - **Total:** `totalv = fexpo + fviex + fvgne + fvgiv + ivaper`. **No** suma `ivare` ni `ivaant` (el valor guardado excluye la retención del cliente) [V]. En los datos el total cumple la fórmula en las 47,516 filas [D] (porque la mayoría vienen de la transferencia).
 - Defecto del movimiento: `ftipo = "C0"`; para `C0` nuevo precarga `nresolu`/`nserie` desde `EMPRESAS.CFRESOLU/CFSERIE`.
 - Unicidad: `fcomp + ftipo` salvo `ftipo = "C5"` (comprobantes de retención, que pueden repetirse por cliente), y después `fcomp + ftipo + fregi`. Ya existe → "Comprobante ya fue ingresado" y lo carga. En los datos: 4 llaves repetidas [D].
-- Modificar/Eliminar/Agregar revisan mes cerrado ("Mes cerrado, no puede modificarse..."). **Eliminar pide confirmación antes de revisar si el mes está cerrado.**
+- Modificar/Eliminar/Agregar revisan mes cerrado ("Mes cerrado, no puede modificarse..."). **Eliminar pide confirmación antes de revisar si el mes está cerrado**, pero sí lo revisa.
 - Bitácora: programa "Ventas de Credito Fiscal".
 - "Leer json": igual que §6.6 con campos del receptor (segunda aparición de `nrc`, `nombre`, etc.): `totalGravada` → `fvgne`, `totalExenta` → `fviex`, `ivaPerci1` → `ivaper`, `fvgiv` recalculado con `ivax`; `m.sucursal = "1"`, `m.fpago = 2`, `clasedoc = 4`.
 
@@ -246,10 +249,10 @@ Casilla `compra` (solo se habilita para `ftipo = "C0"`). El libro impreso etique
 
 - Cada renglón de `ivafac` es un **rango de documentos de un día**: `fcomp1` (del), `fcomp2` (al), `ffec`, `ftipo`; importes `fvexen` (exentas), `vexensuje` (exentas no sujetas a proporcionalidad), `vnsujeta` (no sujetas), `fvgra` (**ventas brutas gravadas**), `exporta` (exportaciones fuera del área), `vexpdentro`, `vexpservi`, `vzonaf`, `vtercer`, `totalv`, más serie/resolución y los dos extremos del DTE (`codgenera`/`ncontrol` del primero y `codgeneraf`/`ncontrolf` del último) [V].
 - **Total en pantalla:** `totalv = fvexen + vexensuje + vnsujeta + fvgra + exporta + vexpdentro + expservi + vzonaf + vtercer`, **pero al grabar** se recalcula como `fvexen + fvgra + exporta + vexpdentro + expservi + vzonaf` (sin `vexensuje`, `vnsujeta`, `vtercer`) [V]. Los dos cálculos difieren cuando hay importes en esas tres columnas; en los datos están vacías (0 filas) [D]. Además el nombre `expservi` no existe en la tabla (la columna es `vexpservi`).
-- Unicidad: `fcomp1 + fcomp2` ("Comprobantes ya fueron ingresado"). Cada `fcomp` se rellena con ceros a 10 dígitos. En los datos 1 renglón tiene `fcomp1 > fcomp2` y en 499 de 802 `fcomp1 = fcomp2` [D].
+- Unicidad: `fcomp1 + fcomp2` ("Comprobantes ya fueron ingresado"). Cada `fcomp` se rellena con ceros a 10 dígitos. En los datos 1 renglón tiene `fcomp1 > fcomp2` y en 499 de 802 `fcomp1 = fcomp2` [D] (un documento por renglón; 471 llegaron por transferencia).
 - Al agregar precarga serie/resolución desde `EMPRESAS.FASERIE/FARESOLU`.
 - **El IVA no se captura ni se guarda**: el libro lo calcula sobre el **total mensual** de ventas gravadas brutas:
-  `IVA del mes = TOTGRA − ROUND(TOTGRA / (1 + ivax/100), 2)` y `venta neta = ROUND(TOTGRA / (1 + ivax/100), 2)`, con exentas y exportaciones aparte ("CALCULO DEL DEBITO FISCAL") [V, `ivarfa01.frx`]. Es decir, **el redondeo ocurre una sola vez sobre el total del mes**, no por documento. Esto es lo que el cliente espera ver; el cálculo por documento (que hace el sistema nuevo si se guarda por factura) puede diferir en centavos. **(verificar si es lo requerido por el instructivo)**
+  `IVA del mes = TOTGRA − ROUND(TOTGRA / (1 + ivax/100), 2)` y `venta neta = ROUND(TOTGRA / (1 + ivax/100), 2)`, con exentas y exportaciones aparte ("CALCULO DEL DEBITO FISCAL") [V, `ivarfa01.frx`]. Es decir, **el redondeo ocurre una sola vez sobre el total del mes**, no por documento. Esto es lo que el cliente espera ver; el cálculo por documento (que hace el sistema nuevo si se guarda por factura) puede diferir en centavos. En los datos, calcular por renglón difiere en 49 de 89 meses, **como máximo $0.02** [D]. **(verificar si es lo requerido por el instructivo)**
 - El libro agrupa por tipo de movimiento: ventas (`C0`), notas de débito (`C4`) y devoluciones/notas de crédito (`A*`, en negativo).
 - Bitácora: "Ventas de Consumidor Final"; el mes cerrado se verifica con el índice `salfec` de **IVAFIS** (alias `cierre`), no de `ivafac` (§15).
 
@@ -278,6 +281,8 @@ Todo depende de **dos banderas**: gran contribuyente de la empresa (`grandex`) y
 
 - En CCF la columna del libro se rotula **"PERCIBIDO"** si la empresa es gran contribuyente y **"RETENIDO"** si no; en el libro de compras es **"RETENIDO"** (gran contribuyente) o **"PERCIBIDO"** (el resto) [V]. Es decir, la **misma columna** guarda conceptos distintos según el régimen de la empresa, y el libro puede mostrar `ivare` o `ivaper` indistintamente: en CCF `IIF(ivaper=0, ivare, ivaper)` [V].
 - En compras, el libro imprime `ivare` para `grandex` solo si el renglón es de retención (`retencion`), y `ivaper` en los demás casos [V].
+- **Verificación 24/12/2026:** en compras, lo capturado guarda el IVA retenido en `IVARE` y lo transferido en `IVAR`; el libro imprime solo `IVARE`, así que lo transferido sale en 0. Nueva plataforma: un solo campo.
+- En los datos [D]: percepción en compras 162 de 169 al 1 %, 6 con 13 % (error de captura) y 25 con base menor de $100; retención en ventas 159 de 160 al 1 %, ninguna con base menor de $100; los 43 renglones `CR`/`C5` traen solo la retención, sin base; el anticipo aparece en 9 filas de 2021 al 10 %, la configuración dice 1 % y el F-07 vigente 2 %: tasa con vigencia, no tomarla del código.
 - **Nueva plataforma:** columnas separadas (`vat_withheld_by_us`, `vat_withheld_to_us`, `vat_perceived_by_us`, `vat_perceived_to_us`, `vat_advance`) con una sola fórmula en un servicio de `tax`; la lógica de "quién retiene a quién" se decide con la clasificación de ambas partes **(verificar contra la norma vigente: umbrales y tasas)**.
 
 ## 12. Libros impresos (diseño legal)
@@ -287,8 +292,9 @@ El encabezado imprime nombre de la empresa, "REGISTRO No.", "NIT.", "MES:" y la 
 
 ### 12.1 Libro de compras (`ivarco04.frx`)
 - Origen: `COMPRAS` donde `salfec = mesact` (más `ffec` dentro del rango si "Por Fechas"), orden por `ffec`. Antes de imprimir: las filas con `ivar > 0` y tipo no `A*` pasan `ivar` a negativo [V].
-- **Columnas:** CORR. · EMIS. (fecha, dd/mm) · NUM. · COMPROB. (prefijo `C`/`G`/`R` + número) · IDENTF. EXCL. (NRC del excluido) · REGISTRO (NRC) · NOMBRE DEL PROVEEDOR · COMPRAS EXENTAS (**Internas**, **Importaciones**) · COMPRAS GRAVADAS (**Internas**, **Importaciones**) · IVA (**crédito fiscal interno**, **importaciones**) · RETENIDO / PERCIBIDO · anticipo a cuenta · TOTAL COMPRAS · COMP. EXCL.
-- **Pie:** TOTALES de la página y generales; PARCIAL DE COMPRA, PARCIAL DE GASTOS y PARCIAL DE NOTAS DE CRÉDITO del mes; las notas de débito (`C4`) cuentan como compra/gasto en positivo en los parciales; firma y cargo de `FIRMAS.MEM`.
+- **Columnas:** CORR. · EMIS. (fecha, dd/mm) · NUM. · COMPROB. (prefijo `C`/`G`/`R` + número) · IDENTF. EXCL. (NRC del excluido) · REGISTRO (NRC) · NOMBRE DEL PROVEEDOR · COMPRAS EXENTAS (**Internas**, **Importaciones**) · COMPRAS GRAVADAS (**Internas**, **Importaciones**) · IVA (**crédito fiscal interno**, **importaciones**) · RETENIDO / PERCIBIDO · anticipo a cuenta · **OTROS IMPUES.** (Cotrans + Fovial + otros) · TOTAL COMPRAS · COMP. EXCL. (`gravaexcl`).
+- **Pie:** TOTALES de la página y generales; PARCIAL DE COMPRA, PARCIAL DE GASTOS y PARCIAL DE NOTAS DE CRÉDITO del mes; las notas de débito (`C4`) van en su propio **PARCIAL DE NOTAS DE DEBITO DEL MES**, no en compras ni gastos; firma y cargo de `FIRMAS.MEM`.
+- Los Excel anteriores tienen errores en notas y totales: la paridad se compara contra el **impreso**, no contra el Excel.
 - La exportación a Excel agrega las filas "TOTAL COMPRAS", "TOTAL GASTOS", "TOTAL NOTAS DE CREDITO", "TOTAL NOTAS DE DEBITO" y "TOTAL" con las mismas columnas (Corr, Fecha, Comprob, Registro, Proveedor, internas/importaciones exentas, gravadas, IVA interno e importaciones, retenido/percibido, "retención" `ivarete`, total, IVA excluido).
 - El rótulo de la columna IVA cambia a "CTA.IVA" si la empresa **no** es gran contribuyente y a "IVA" si lo es (`m.grandex`).
 - Dos formatos de salida: papel (`ivarco04`) y texto (`ivadco03`), y variantes por rango de meses (`ivadco05`) y por proveedor (`ivarco03`).
@@ -296,11 +302,12 @@ El encabezado imprime nombre de la empresa, "REGISTRO No.", "NIT.", "MES:" y la 
 ### 12.2 Libro de ventas a contribuyentes (`ivarcf01.frx`)
 - Título "LIBRO DE VENTAS A CONTRIBUYENTES FISCALES", subencabezados "VENTAS INTERNAS A CONTRIBUYENTES" / "DETALLE DEL LIBRO".
 - **Columnas:** CORR. · EMIS. (fecha) · NUM. · No. DE COMPROB. · REGISTRO No. · NOMBRE DEL CLIENTE · VENTAS EXENTAS (`fviex`) · VENTAS GRAVADAS (`fvgne`) · DÉBITO FISCAL (`fvgiv`) · IVA RETENIDO / PERCIBIDO (según régimen) · ANTIC. A CTA. (`ivaant`) · TOTAL VENTA (`totalv`). Los `A*` salen negativos.
+- NUM. es el día con un contador diario; el total es la suma de componentes, no `totalv`. Cierra con tres bloques: consumidor final, contribuyentes y TOTALES. Filtro: Todos / Notas de Crédito / Notas de Débito / Créditos Fiscales.
 - **Totales:** VENTAS A CONTRIBUYENTES (`C0`), NOTAS DE DÉBITO (`C4`), NOTAS DE CRÉDITO (`A*`) y T O T A L E S. Hay también un bloque "CONSUMIDORES FINALES" que muestra el cálculo del IVA de consumidor final con la misma fórmula del §9 sobre `GRA − GRA/(1+ivax/100)` [V].
 - Variantes: por cliente (`ivarcf03`), anual por meses (`ivarcf02`), texto (`ivadcf01`, `ivadcf02`). Existe también una columna de EXPORTACIONES (`fexpo`) que no se usa (0 filas).
 
 ### 12.3 Libro de ventas a consumidor final (`ivarfa01.frx`)
-- Título "LIBRO DE VENTAS A CONSUMIDOR FINAL". Una fila **por día**: DIA · DEL No. · AL No. · VENTAS EXENTAS · VENTAS GRAVADAS (brutas) · EXPORTACIONES · TOTAL VENTAS DEL DÍA; con la misma lógica de signo y subtotales de ventas / devoluciones (`A*`) / notas de débito (`C4`).
+- Título "LIBRO DE VENTAS A CONSUMIDOR FINAL". Una fila **por día**: DIA · DEL No. · AL No. · VENTAS EXENTAS · VENTAS GRAVADAS (brutas) · EXPORTACIONES · TOTAL VENTAS DEL DÍA; EXPORTACIONES suma las cinco variantes; con la misma lógica de signo y subtotales de ventas / devoluciones (`A*`) / notas de débito (`C4`).
 - Pie "CALCULO DEL DEBITO FISCAL": TOTAL VENTA GRAVADA, VENTAS NETAS GRAVADAS (`ROUND(TOTGRA/IVA,2)`), % DÉBITO FISCAL (`TOTGRA − ROUND(TOTGRA/IVA,2)`), exentas y exportaciones.
 
 **Nueva plataforma:** el libro es un reporte de solo lectura sobre los documentos (PDF y Excel), con la numeración de folios opcional (pregunta 25), totales por tipo y las mismas fórmulas; la verificación de paridad exige que cuadre al centavo con el impreso del sistema anterior.
@@ -310,12 +317,14 @@ El encabezado imprime nombre de la empresa, "REGISTRO No.", "NIT.", "MES:" y la 
 Todos se generan en la carpeta indicada ("Directorio de Copia", `getdir()`), con nombre por defecto `CCOA` (o `f930`, `f910`), y el sistema anterior **no valida** que el período esté cerrado ni que los libros cuadren. En todos, el NIT/NRC se exporta **sin guiones**; si el tercero no tiene NIT ni DUI, se usa el NRC en lugar del NIT [V].
 Los formatos legales deben confirmarse contra el instructivo vigente de Hacienda **(verificar)**; lo que sigue es lo que el sistema escribe.
 
+> **No copiar estos archivos.** Los anexos nuevos se construyen con las columnas del manual vigente, que difieren en varios puntos: [anexos-f07.md](anexos-f07.md).
+
 ### 13.1 "Archivos Hacienda IVA" (`genarchi`) — Excel (.XLS)
 La pantalla ofrece "Archivo Texto / Archivo Excel" pero **todas las rutas escriben `.XLS`** (`COPY ... TYPE XLS`); las líneas CSV están comentadas. Siete botones:
 
 ### 13.2 Anexo "Compras Locales" (anexo `3`)
 Filtro: `COMPRAS` con `salfec = mesact` (**ignora el rango de fechas**) y `(impgr > 0 OR intgr + intex > 0)`, unida a `CONTRIBU`. Antes: `intex += fovial + cotrans + otrosi` (los otros impuestos se suman a "exentas internas") [V].
-**Tipo de documento:** `C0` con `intgr > 0` → `03`; `C0` con `impgr > 0` → `12`; `A1`/`A3` → `05`; `C4` → `06` **(verificar `12`)**.
+**Tipo de documento:** `C0` con `intgr > 0` → `03`; `C0` con `impgr > 0` → `12`; `A1`/`A3` → `05`; `C4` → `06` (el manual confirma `12`).
 **Columnas, en orden:** FECHA (dd/mm/aaaa) · CLASE DE DOCUMENTO (`clasedoc`) · TIPO DE DOCUMENTO · NÚMERO DE DOCUMENTO (el código de generación del DTE; si no hay, el número) · NIT · NOMBRE · COMPRAS EXENTAS INTERNAS · INTERNACIONES EXENTAS (`interexen`) · IMPORTACIONES EXENTAS (`impex`) · COMPRAS GRAVADAS INTERNAS · INTERNACIONES GRAVADAS (`intergrav`) · IMPORTACIONES GRAVADAS (`impgr`) · IMPORTACIONES DE SERVICIOS (`impgravs`) · IVA (**`ivaint + ivaimp`**) · TOTAL (`totalc`) · DUI (sin guiones) · TIPO DE OPERACIÓN · CLASIFICACIÓN · SECTOR · TIPO DE COSTO/GASTO · NÚMERO DE ANEXO (`3` fijo). Orden por fecha.
 **Notas:** los renglones de retención y los de excluidos quedan fuera (no tienen `intgr/intex/impgr`); los importes de notas de crédito salen **positivos** (no se aplica el signo `A*`) — a diferencia del libro impreso **(verificar)**.
 
@@ -339,6 +348,9 @@ Filtro: `COMPRAS` con `salfec = mesact` y `excl`. **Columnas:** TIPO (`2` fijo) 
 - **Percepción:** si la empresa es gran contribuyente → ventas CCF con `ivaper > 0` (anexo `9`, tipo `03`); si no → compras con `ivaper > 0` (anexo `8`, tipo `03`). Mismas columnas que arriba, más código de generación, número de control y sello en el caso de ventas.
 - "Todo el mes" (`salfec = mesact`) o "Por fechas" (`ffec` entre fechas).
 
+### 13.6 bis "Documentos Anulados"
+Séptimo botón de `genarchi` (la primera versión de esta especificación no lo mencionaba): lee los documentos de cartera con monto 0. Al construir se toma de los documentos anulados e invalidados de ventas.
+
 ### 13.7 Exportaciones
 Lee **directo de CxC** (`CCMOV01` con `FTICOM = "E"` y `FMON > 0`), no de `ivafac` [V]: ver pregunta 24.
 
@@ -355,22 +367,24 @@ Opciones: **Percepciones / Retenciones / Anticipo a cuenta**; "Proceder" imprime
 - **F930 v1** — texto de ancho fijo (SDF): `nombre` C40 · `nit` C14 · `calix` C1 · `modx` C1 · `docux` C1 · `numdoc` C16 · `montos` C15 (**en centavos, relleno de ceros**) · `ingresos` C12 (centavos) · `periodo` C6 (`MMAAAA`).
 - **F930 v2** — Excel: `nit` · `nombre` · `calix` · `modx` · `docux` · `fecha` · `serie` · `numdoc` · `montos` (decimal) · `ingresos` (decimal) · `periodo`.
 
+- **Verificación 24/12/2026:** "Por Fechas" de la v2 falla en retenciones cuando la empresa no es gran contribuyente (campo inexistente) y se ignora en anticipos.
+
 ### 13.9 F910 (`f910`) — renta retenida anual (Excel)
-Fuente: `RENTAT` con `ffec` en el rango, agrupado por NIT y código de ingreso. Columnas: NOMBRE C40 · NIT C14 · CÓDIGO DE INGRESO · MONTO SUJETO anual · bonificaciones · IMPUESTO RETENIDO anual · aguinaldo exento · aguinaldo gravado · ISSS · AFP · IPSFA · CEFAFA · BM · **monto gravado por mes (12 columnas)** · **renta retenida por mes (12)** · 12 columnas de aguinaldo (siempre 0) · año. ISSS, AFP, IPSFA, CEFAFA, bonificaciones y aguinaldos se escriben como **0**: la pantalla no los captura aunque `RENTAT` tiene `afp`/`isss` [V]. Un error conocido: la columna de bonificaciones se rellena con el valor de CEFAFA.
+Fuente: `RENTAT` con `ffec` en el rango, agrupado por NIT y código de ingreso. Columnas: NOMBRE C40 · NIT C14 · CÓDIGO DE INGRESO · MONTO SUJETO anual · bonificaciones · IMPUESTO RETENIDO anual · aguinaldo exento · aguinaldo gravado · ISSS · AFP · IPSFA · CEFAFA · BM · **monto gravado por mes (12 columnas)** · **renta retenida por mes (12)** · 12 columnas de aguinaldo (siempre 0) · año. ISSS, AFP, IPSFA, CEFAFA, bonificaciones y aguinaldos se escriben como **0**: la pantalla no los captura aunque `RENTAT` tiene `afp`/`isss` [V]. Un error conocido: la columna de bonificaciones se rellena con el valor de CEFAFA. Los montos van en **centavos con ceros a la izquierda (15)** y el rango debe empezar en el mes de trabajo (nueva plataforma: leer del período).
 
 ### 13.10 F987 v1/v2/v3 y COA — formatos anteriores
 - **COA** (`ivarcoa`, "COA de Compras / de Crédito Fiscal / de Importaciones"): texto de ancho fijo (`.DAT`) o Excel; registro `ncr` C14 (NRC sin último guion) · `periodo` C2 · `fecha` C8 (`AAAAMMDD`) · `tdocum` C1 · `ndocu` C25 · `iva` C11 (centavos con ceros). Tipo de documento: compras `C0` normal `1`, retención `4`, nota `2`/`A1`/`A3`; ventas `C0` → `1`, `A1/A3` → `2`, `C4` → `3`, `C5` → `4`. El IVA sale **tal como está guardado**.
 - **F987 v1** (texto SDF `.TXT`/`.DAT`/`.XLS`): `periodo` C2 · `tipodoc` C1 · `ncr` C14 · `fecha` C8 · `tdocum` C1 · `ndocu` C20 · `mopc` C11 (monto de la operación, centavos) · `iva` C11 (**recalculado: base × 0.13**, centavos) · `ann` C4. Variantes: Compras Locales, Crédito Fiscal, Importaciones, "Consumidor Final < 200" y "> 200".
   Consumidor final menor o igual a 200 (sin IVA) se resume **por día**: `fecha` C8 · `regis` C8 (cantidad de documentos) · `mopc` · `iva` · `ann`; mayor de 200 va **por cliente**.
-- **F987 v2** (Excel, dos archivos: "e" resumen por NIT y "d" detalle) y **v3** (Excel; el resumen por NIT está comentado y solo sale el archivo de detalle): resumen por NIT `concepto` C1 (`1` compras, `4` ventas) · `tipodoc` C1 · `nit` C14 · `nombre` · `montoop` · `ivaop`; detalle con periodo, NIT, nombre, fecha, clase de documento, tipo, serie, número preimpreso, control, monto e IVA. IVA = **base × 0.13**.
+- **F987 v2** (Excel, dos archivos: "e" resumen por NIT y "d" detalle) y **v3** (Excel; el resumen por NIT está comentado y solo sale el archivo de detalle): resumen por NIT `concepto` C1 (`1` compras, `4` ventas) · `tipodoc` C1 · `nit` C14 · `nombre` · `montoop` · `ivaop`; detalle con periodo, NIT, nombre, fecha, clase de documento, tipo, serie, número preimpreso, control, monto e IVA. IVA = **base × 0.13** en ventas; en la v3 las compras usan el IVA **guardado**. No se migra salvo que alguien lo pida.
 - **Estado:** las versiones se acumularon (v1 sigue en el menú); no hay forma de saber cuál es la vigente **(verificar)** (preguntas 20–21).
 
 ### 13.11 "Subir Libros de IVA" (carga CSV, `subiriva`) [V]
-Tres cargas desde un `.csv` (se elige el archivo con `GETFILE`) sin encabezado:
+Tres cargas desde un `.csv` (se elige el archivo con `GETFILE`). **La primera línea se pierde**, así que el archivo necesita encabezado:
 - **Compras:** `tipodoc, annmes, fecha, comprob, nombre, registro, ninterno, nresolucion, nserie, nretencion, gravadaint, ivaint, ivare, exentaint, exeimp, gravadaimp, ivaimp, totalcom` (18 columnas). Si el mes `annmes` ya tiene filas en `COMPRAS`: "Ya existen datos para ese mes, no puede subirlo". Fecha en formato `dd/mm/aaaa`.
-- **Ventas crédito fiscal:** `tipodoc, fecha, comprob, nombre, registro, gravada, iva, ivaper, exenta, totalven, ivare`; el mes se toma de la **primera fila**; si ya hay filas del mes, "Ya existen datos para ese mes, no puede subirlo".
-- **Ventas consumidor final:** `tipodoc, fecha, documentoi, documentof, gravado, exento, exportaciones, totalven`; asigna `fcomp2 = documentoi` (**error: debería ser `documentof`**) [V]. Esto explica los 499 renglones con `fcomp1 = fcomp2` en los datos *(inferido)*.
-- No valida que el tercero exista, que el total cuadre, el mes cerrado ni los duplicados; no marca `transf`. Para ventas el mes de **todas** las filas es el de la primera.
+- **Ventas crédito fiscal:** `tipodoc, fecha, comprob, nombre, registro, gravada, iva, ivaper, exenta, totalven, ivare`; el mes sale de la fecha de **cada fila**; si ya hay filas del mes, "Ya existen datos para ese mes, no puede subirlo".
+- **Ventas consumidor final:** `tipodoc, fecha, documentoi, documentof, gravado, exento, exportaciones, totalven`; asigna `fcomp2 = documentoi` (**error: debería ser `documentof`**) [V]. No explica los 499 renglones con `fcomp1 = fcomp2`: 471 llegaron por transferencia [D].
+- No valida que el tercero exista, que el total cuadre, el mes cerrado ni los duplicados; no marca `transf`.
 
 ## 14. Conexión con Contabilidad, Bancos/CxP, CxC e Inventario
 
@@ -388,7 +402,7 @@ Tres cargas desde un `.csv` (se elige el archivo con `GETFILE`) sin encabezado:
 
 - **Cierre** (`ivacierr`): pide mes y año ("Esta opción cierra los movimientos del Mes Seleccionado, y fija los saldos. Ya no Podrá hacer modificaciones"), anota la bitácora ("Cerro el mes de {mes} del {año}") y marca `cerrado = .T.` en **todos** los renglones de `salfec` = ese mes en `COMPRAS`, `ivafac` e `IVAFIS`, **solo si el primer renglón del mes no estaba ya cerrado** [V].
 - **Abrir mes cerrado** (`abririva`): lo contrario, solo si el primero estaba cerrado; bitácora "Abrio el Mes de …" [V].
-- **Qué bloquea:** agregar, modificar, eliminar y transferir **de ese libro** (se consulta el índice `salfec` del propio libro con `SEEK mesact`; si el primer renglón del mes está `cerrado`, no deja). Excepciones: las ventas de consumidor final consultan la tabla `IVAFIS`; `RENTAT` consulta `COMPRAS`; los cambios de NRC/NIT, la carga CSV y la eliminación de un renglón de ventas no revisan [V].
+- **Qué bloquea:** agregar, modificar, eliminar y transferir **de ese libro** (se consulta el índice `salfec` del propio libro con `SEEK mesact`; si el primer renglón del mes está `cerrado`, no deja). Excepciones: las ventas de consumidor final consultan la tabla `IVAFIS`; `RENTAT` consulta `COMPRAS`; los cambios de NRC/NIT, la carga CSV, **agregar consumidor final, todo el control de renta y "Leer json"** no revisan [V]; ventas CCF sí revisa al eliminar.
 - Un mes **sin renglones** no se puede cerrar (no hay nada que marcar); si luego se cargan filas a ese mes (por ejemplo con la carga CSV, que no revisa el cierre), quedan abiertas.
 - En los datos **ningún renglón está cerrado** (0 en las tres tablas) [D]: el cierre mensual no se usa en esta copia.
 - **Nueva plataforma:** `tax_periods` por empresa y período con estado `open`/`closed`/`filed` (presentado), usuario y fecha; toda escritura exige período abierto (de este libro, sin excepciones); se puede cerrar un mes vacío; las correcciones de un mes presentado se registran como un ajuste en el siguiente período abierto (pregunta 26).

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { errorMessage } from '@/lib/api'
-import { formatDate } from '@/lib/format'
+import { formatDateTime } from '@/lib/format'
 import { Alert, Loading } from '@/components/ui/feedback'
 import { Table, Td, Th, rowClass } from '@/components/ui/table'
 import { SEVERITY_STYLES } from './FindingsList'
@@ -18,12 +18,13 @@ export function RunHistory() {
   return (
     <Table>
       <thead>
-        <tr><Th>Fecha</Th><Th>Usuario</Th><Th>Carpeta</Th><Th>Importadores</Th><Th>Estado</Th><Th>Hallazgos</Th><Th /></tr>
+        <tr><Th>Fecha</Th><Th>Qué se hizo</Th><Th>Usuario</Th><Th>Carpeta</Th><Th>Importadores</Th><Th>Estado</Th><Th>Hallazgos</Th><Th /></tr>
       </thead>
       <tbody>
         {runs.data.map((r) => (
           <tr key={r.id} className={rowClass}>
-            <Td>{formatDate(r.startedAt)}</Td>
+            <Td>{formatDateTime(r.startedAt)}</Td>
+            <Td>{r.mode === 'aplicar' ? <strong>Importación real</strong> : 'Prueba'}</Td>
             <Td>{r.startedByName ?? r.startedBy}</Td>
             <Td className="max-w-xs truncate font-mono text-xs">{r.root}</Td>
             <Td>{r.importers.join(', ')}</Td>

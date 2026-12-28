@@ -205,3 +205,13 @@ una importación completa debe correr en minutos.
 - Copia viva de `DATAMOV` (con las columnas fiscales) y de la tabla `RESOL` (usada por `danulado`; no está en el disco).
 - La configuración del proceso externo del DTE (qué hace, dónde corre): ver open-questions.
 - Una copia de CONTAC posterior a 2024-03 y de cxc64/IVA64 del mismo día que INV64.
+
+## Al importar las ventas (verificado con los datos, 2026-12-24)
+
+- Número = 2 dígitos de año + 8 de correlativo; reinicia cada año. Hay 3 pares tipo + número repetidos.
+- 86 CCF y 7 facturas vigentes no tienen líneas; casi todos están en cero y sin fecha: no importarlos.
+- 35 facturas repiten producto y lote, y 125 usan más de una bodega: no poner restricción única por producto. Máximo real: 18 líneas.
+- Los 3,015 documentos anulados no conservan importes ni líneas.
+- Notas de crédito: 2,176, de ellas 254 anuladas. 40 apuntan a una factura que no existe, 33 se hicieron a más de 90 días, 1 supera
+  a la factura y en 57 el abono de cartera no coincide con el total.
+- La cartera `C0` coincide con el total, salvo 6 CCF y 5 facturas (3 de ellas sin cartera).

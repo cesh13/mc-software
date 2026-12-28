@@ -11,7 +11,7 @@ export function importEntryTypes(ctx: Ctx, widths: Map<string, number>): void {
   for (const r of ctx.src['tipopar']!) {
     const code = str(r['tipopar'])
     if (!code || ctx.entryTypes.has(code)) continue
-    const id = newId()
+    const id = ctx.previousTypes.get(code) ?? newId()
     insert.run(id, ctx.empresaId, code, str(r['nombre']), r['bancos'] === true ? 1 : 0, widths.get(code) ?? 6, ctx.now, ctx.now)
     ctx.entryTypes.set(code, id)
     bump(ctx.report, 'gl_entry_types')
@@ -27,7 +27,7 @@ export function importCostCenters(ctx: Ctx): void {
   for (const r of ctx.src['ccosto']!) {
     const code = str(r['codigo'])
     if (!code || ctx.costCenters.has(code)) continue
-    const id = newId()
+    const id = ctx.previousCenters.get(code) ?? newId()
     insert.run(id, ctx.empresaId, code, str(r['descrip']), ctx.now, ctx.now)
     ctx.costCenters.set(code, id)
     bump(ctx.report, 'gl_cost_centers')

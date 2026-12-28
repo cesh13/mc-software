@@ -6,10 +6,12 @@ import { apiFetch, errorMessage } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Alert, PageHeader } from '@/components/ui/feedback'
 import { Field, Input } from '@/components/ui/form'
+import { USERNAME_HINT } from '@/components/admin/use-users'
 
 export default function SetupPage() {
   const router = useRouter()
   const [name, setName] = useState('')
+  const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -30,7 +32,7 @@ export default function SetupPage() {
     try {
       await apiFetch('/api/setup/complete', {
         method: 'POST',
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({ name, username, email, password }),
       })
       router.push('/login')
     } catch (err) {
@@ -50,8 +52,14 @@ export default function SetupPage() {
           <Field label="Nombre completo">
             <Input type="text" value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
           </Field>
-          <Field label="Correo electrónico">
-            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Field label="Usuario" hint={USERNAME_HINT}>
+            <Input
+              value={username} onChange={(e) => setUsername(e.target.value)} maxLength={30}
+              autoComplete="username" autoCapitalize="none" spellCheck={false} required
+            />
+          </Field>
+          <Field label="Correo electrónico (opcional)">
+            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
           <Field label="Contraseña" hint="Mínimo 8 caracteres.">
             <Input

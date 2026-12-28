@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { AuditPage } from '@accounting/shared'
 import { apiFetch, ApiError, EMPRESA_KEY, qs } from '@/lib/api'
 import { getApiBase } from '@/lib/api-base'
+import { moduleName } from '@/lib/module-names'
 import { getStored } from '@/lib/local-store'
 
 export const PAGE_SIZE = 50
@@ -26,6 +27,12 @@ export function useAudit(f: AuditFilterState, page: number, activeEmpresaId: str
     queryFn: () => apiFetch(`/api/audit${qs({ ...f, limit: PAGE_SIZE, offset: page * PAGE_SIZE })}`),
     placeholderData: (prev) => prev,
   })
+}
+
+// Module names for the filter and the list; 'core' is the platform itself.
+export function useModuleNames(): { id: string; name: string }[] {
+  const { data } = useQuery<{ id: string; name: string }[]>({ queryKey: ['modules'], queryFn: () => apiFetch('/api/modules') })
+  return [{ id: 'core', name: 'Administración' }, ...(data ?? []).map((m) => ({ id: m.id, name: moduleName(m) }))]
 }
 
 // Downloads the CSV with the same filters (not paged).

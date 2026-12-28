@@ -27,7 +27,7 @@ Conteos = registros vivos (sin marcados como borrados). No se copió ningún dat
 | `QUEDAN` | **Documento por pagar** | `provedor` + `tipcomp` + `comprob` (llave natural), `quedan` C10 (número de quedan), `orden`, `fecha`, `recibido`, `vence`, `plazo`, `afecta`/`exenta`/`iva`/`ivare`/`ivaper`/`renta`/`otrocar`/`total`, `cargo`/`abono`/`saldo`/`pagos` N12.2, `pagado`, `anulado`, `cancelado` C10 (doc. bancario que lo pagó), `tipo`, `provision`/`provisiona` L, `tipopar` + `numdoc` (**partida de la provisión**), `salfec`, `moneda`, `siiva`, `compra`, `nretencion` C10, `nresolu`/`nserie`/`npimp`, `clasedoc`, `origen`, `pard`, `obser` M | 204 |
 | `MOVQUE` | **Pago aplicado** a un documento | `provedor` + `tipcomp` + `comprob`, `ctabanco` + `tipo` + `numdoc` + `salfec` (documento bancario), `pago` N12.2, `porcen`, `fechach`, `operacion`, `sistema` (L: cancelación manual) | 162 |
 | `NCREDEB` | Notas de crédito/débito | `provedor`, `tipcomp`, `comprob` (la nota), `tipcomp2`+`comprob2` (documento al que se aplica), `fecha`, `recibido`, montos, `operacion`, `ivare`/`ivaper`, `renta`, `provision`/`provisiona`, `tipopar`+`numdoc`, `siiva`, `compras` | 8 |
-| `PROVISIO` | Líneas de provisión de cada documento | `provedor` + `doc` + `numero`, `cta`, `concepto`, `cargo`/`abono`, `ccosto`, `provision`, `origen` (1 documento, otro = nota), `renta`, `pard` | 638 |
+| `PROVISIO` | Líneas de provisión de cada documento | `provedor` + `doc` + `numero`, `cta`, `concepto`, `cargo`/`abono`, `ccosto`, `provision`, `origen` (no distingue: vacío o 0, tanto en compras como en notas [D]), `renta`, `pard` | 638 |
 | `UNIDADES` | Sucursales | `codigo` C10, `nombre`, `tipo` | 0 |
 
 ### Compartidas con CONTAC (no son de Bancos)

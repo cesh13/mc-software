@@ -64,6 +64,41 @@
       "when": 1794766922721,
       "tag": "0008_deep_miek",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798124734587,
+      "tag": "0009_core_files",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798125333511,
+      "tag": "0010_must_change_password",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1798134635119,
+      "tag": "0011_migration_apply",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798152239092,
+      "tag": "0012_bored_moonstone",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1798496476426,
+      "tag": "0013_username",
+      "breakpoints": true
     }
   ]
 }

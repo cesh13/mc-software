@@ -51,7 +51,7 @@ router.post('/things', requirePermission('mod.thing.create'), async (c) => {
 - **Servicios entre módulos** (`c.get('services')`): `services.require<T>('ledger', ctx)` o `get` (opcional, `null`
   si el módulo proveedor no está activo para la empresa). Se pasa el contexto **de la transacción** del
   consumidor. El manifiesto declara `provides` y `consumes: { required, optional }`. Contratos del núcleo:
-  `periods`, `settings`, `sequences`; de módulos: `ledger` (general-ledger), `parties`, `stock` (inventory). Tipos en
+  `periods`, `settings`, `sequences`, `exports`, `files` ([exportaciones.md](sistema/exportaciones.md)); de módulos: `ledger` (general-ledger), `parties`, `stock` (inventory). Tipos en
   `@accounting/shared/server` (`PeriodsService`, `SettingsService`, `SequencesService`, `LedgerPosting`, `Stock`).
 - **Configuración por empresa:** el manifiesto declara `settings: SettingDef[]` (esquema Zod, valor por omisión,
   `dated` si tiene vigencia); se lee con el servicio `settings`. Nunca escribir tasas ni cuentas en el código.
@@ -84,6 +84,14 @@ modules/<id>/
   routes/      # sub-routers de Hono, delgados: validan, llaman al servicio, responden
 packages/shared/src/<módulo>.ts   # contratos Zod y tipos de entrada/salida (los usa la web)
 ```
+
+## Piezas compartidas del servidor
+
+En `@accounting/shared/server`, para no repetirlas en cada módulo:
+
+- `module-kit`: contexto (`contextFor`, `providerContext`), `inTx`, `auditIn`, `nextNumber`, `periodsOf`, `settingsOf`.
+- `catalog-kit`: un catálogo con código, nombre y activo (`catalog`, `catalogRouter`) y la validación de cuentas (`assertAccount`).
+- `periods-kit`: rutas de cierre y reapertura de mes de un área (`periodsRouter`).
 
 ## Pruebas
 

@@ -1,11 +1,13 @@
 import { betterAuth } from 'better-auth'
+import { createAuthMiddleware } from 'better-auth/api'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { getDb } from '../db/client.js'
 import * as schema from '../db/schema.js'
+import type { Db } from '@accounting/shared/server'
+import { signInEmail } from './identity.js'
 
-function createAuth() {
+function createAuth(db: Db) {
   return betterAuth({
-    database: drizzleAdapter(getDb(), {
+    database: drizzleAdapter(db, {
       provider: 'sqlite',
       schema: {
         user: schema.user,
@@ -16,6 +18,13 @@ function createAuth() {
     }),
     baseURL: process.env.BETTER_AUTH_URL ?? 'http://localhost:3001',
     emailAndPassword: { enabled: true },
+    // The sign-in form sends a user name or an email in the same field.
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== '/sign-in/email' || typeof ctx.body?.email !== 'string') return
+        return { context: { body: { ...ctx.body, email: signInEmail(db, ctx.body.email) } } }
+      }),
+    },
     session: {
       expiresIn: 8 * 60 * 60,  // 8 hours
       updateAge: 60 * 60,       // refresh if older than 1 hour
@@ -34,21 +43,29 @@ function createAuth() {
     // Expose role + banned fields in session so requireRole middleware can read them
     user: {
       additionalFields: {
+        username: { type: 'string', required: false },
         role: { type: 'string', defaultValue: 'member', input: false },
         banned: { type: 'boolean', defaultValue: false, input: false },
         banReason: { type: 'string', required: false, input: false },
         banExpires: { type: 'string', required: false, input: false },
+        mustChangePassword: { type: 'boolean', defaultValue: false, input: false },
       },
     },
   })
 }
 
+// The only Better Auth endpoints reachable over HTTP. Accounts and passwords go
+// through /api/users and /api/account, which check permissions and audit.
+export const PUBLIC_AUTH_PATHS: ReadonlySet<string> = new Set([
+  '/api/auth/sign-in/email', '/api/auth/sign-out', '/api/auth/get-session',
+])
+
 type AuthInstance = ReturnType<typeof createAuth>
 
 let _auth: AuthInstance | null = null
 
-export function initAuth(): AuthInstance {
-  _auth = createAuth()
+export function initAuth(db: Db): AuthInstance {
+  _auth = createAuth(db)
   return _auth
 }
 

@@ -68,13 +68,24 @@ function archives(root: string): string[] {
 const monthsBetween = (a: string, b: string) =>
   (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7))
 
-function copyFindings(modules: ModuleInspection[], arch: string[], empresas: InspectionResult['empresas']): Finding[] {
+function copyFindings(
+  modules: ModuleInspection[], arch: string[], empresas: InspectionResult['empresas'], importing?: string[],
+): Finding[] {
   const out: Finding[] = []
   const present = modules.filter((m) => m.folder)
-  const missingReq = present.flatMap((m) => m.tables.filter((t) => t.required && !t.found).map((t) => `${m.id}/${t.table}`))
-  if (missingReq.length) out.push({
-    key: 'copia:tabla_obligatoria_faltante', severity: 'bloquea', title: 'Faltan tablas obligatorias', count: missingReq.length,
-    samples: missingReq, recommendation: 'Pedir de nuevo la copia de esos módulos, completa.',
+  const missingIn = (list: ModuleInspection[]) =>
+    list.flatMap((m) => m.tables.filter((t) => t.required && !t.found).map((t) => `${m.id}/${t.table}`))
+  // An import only needs the modules it reads; a plain review of the folder, all of them.
+  const needed = (m: ModuleInspection) => !importing || (m.importer !== null && importing.includes(m.importer))
+  const missing = missingIn(present.filter(needed))
+  if (missing.length) out.push({
+    key: 'copia:tabla_obligatoria_faltante', severity: 'bloquea', title: 'Faltan tablas obligatorias', count: missing.length,
+    samples: missing, recommendation: 'Pedir de nuevo la copia de esos módulos, completa.',
+  })
+  const later = missingIn(present.filter((m) => !needed(m)))
+  if (later.length) out.push({
+    key: 'copia:tabla_faltante_otro_modulo', severity: 'info', title: 'Faltan tablas de módulos que no se importan ahora',
+    count: later.length, samples: later, recommendation: 'No impide esta importación. Hará falta una copia completa para importar esos módulos.',
   })
   const ranges = present.filter((m) => m.dateRange).map((m) => ({ id: m.id, to: m.dateRange!.to }))
   if (ranges.length > 1) {
@@ -106,7 +117,8 @@ function copyFindings(modules: ModuleInspection[], arch: string[], empresas: Ins
 }
 
 // Read-only check of a legacy MCERP folder (docs/sistema/migracion.md, paso 1).
-export function inspectLegacyRoot(root: string, now = new Date().toISOString()): InspectionResult {
+// `importing`: importers about to run; without it every module must be complete.
+export function inspectLegacyRoot(root: string, importing?: string[], now = new Date().toISOString()): InspectionResult {
   if (!path.isAbsolute(root)) throw new Error('Indique una ruta completa (por ejemplo D:\\MCERP).')
   if (!existsSync(root) || !statSync(root).isDirectory()) throw new Error(`No existe la carpeta ${root}.`)
   const modules = MODULES.map((m) => inspectModule(root, m))
@@ -121,5 +133,5 @@ export function inspectLegacyRoot(root: string, now = new Date().toISOString()):
     empresas = []
   }
   const arch = archives(root)
-  return { root, inspectedAt: now, modules, archives: arch, empresas, findings: copyFindings(modules, arch, empresas) }
+  return { root, inspectedAt: now, modules, archives: arch, empresas, findings: copyFindings(modules, arch, empresas, importing) }
 }

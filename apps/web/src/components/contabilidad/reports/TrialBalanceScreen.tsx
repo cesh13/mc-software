@@ -13,6 +13,7 @@ import { MoneyTd, Table, Td, Th, rowClass } from '@/components/ui/table'
 import { ReportFrame, totalRowClass } from './ReportFrame'
 import { CostCenterSelect, LevelSelect, indentStyle, usePeriodParam } from './params'
 import { useReport } from './api'
+import { trialBalanceDoc } from './export-docs'
 
 export function TrialBalanceScreen() {
   const router = useRouter()
@@ -37,6 +38,7 @@ export function TrialBalanceScreen() {
     <ReportFrame
       title="Balance de comprobación"
       range={periodLabel(period)}
+      exportDoc={data ? () => trialBalanceDoc(data, 'Balance de comprobación', periodLabel(period)) : null}
       loading={isLoading}
       error={error}
       empty={data && data.rows.length === 0 ? 'No hay cuentas para mostrar con estos parámetros.' : null}

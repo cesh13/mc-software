@@ -26,12 +26,17 @@ export const ptyParties = sqliteTable(
     passport: text('passport'),
     foreignId: text('foreign_id'),
     isForeign: integer('is_foreign', { mode: 'boolean' }).notNull().default(false),
+    // Classified as "gran contribuyente" (legacy GRANCON / GRANCLI).
+    isLargeTaxpayer: integer('is_large_taxpayer', { mode: 'boolean' }).notNull().default(false),
     economicActivityCode: text('economic_activity_code'),
     email: text('email'),
     phone: text('phone'),
     address: text('address'),
     departmentCode: text('department_code'),
     municipalityCode: text('municipality_code'),
+    districtCode: text('district_code'),
+    // Country of a foreign customer (CAT-020), for export invoices.
+    countryCode: text('country_code'),
     isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
     // JSON array of { table, key } for imported parties; null when captured here.
     legacyRefs: text('legacy_refs'),

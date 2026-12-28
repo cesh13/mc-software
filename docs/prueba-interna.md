@@ -184,8 +184,8 @@ los datos**: para eliminarlos por completo, borrar `%APPDATA%\MC Software` y la 
   el programa en marcha. Si la PC se reinicia y nadie inicia sesión, nadie puede conectarse.
 - **La llave de cifrado está atada al usuario de Windows** (Administrador de credenciales). Reinstalar Windows,
   cambiar de usuario o perder el perfil deja la base ilegible. **No hay llave de recuperación todavía.**
-- **Sin respaldo automático.** Copiar `%APPDATA%\MC Software\data` a mano (con el programa cerrado) y
-  la copia solo se abre con la llave de este usuario de Windows (ver punto anterior).
+- **Los respaldos diarios solo se abren con la llave de este usuario de Windows** (ver punto anterior). Conviene elegir una
+  carpeta en otro disco en Administración › Respaldos. Ver [respaldos.md](sistema/respaldos.md).
 - **Instalador sin firma de código:** SmartScreen advierte en cada instalación nueva.
 - **Feed de actualizaciones por HTTP simple:** el instalador descargado se verifica con SHA-512 del
   manifiesto, pero el manifiesto no va firmado ni cifrado; usar HTTPS y firma de código antes de producción.

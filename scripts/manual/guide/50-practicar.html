@@ -1,0 +1,30 @@
+<!-- id: practicar | title: Practicar | group: Para empezar -->
+<p class="lead">Dos ejercicios para entender lo que hace el sistema. Nada de lo que escriba aquí se guarda ni toca sus datos.</p>
+
+<h3>¿Cuadra la partida?</h3>
+<p>Una partida se puede grabar cuando la suma de los cargos es igual a la de los abonos. Aquí falta algo: el alquiler es de 650.00 y al banco le pusieron menos. Corríjalo.</p>
+<div class="practica" data-practica="partida">
+  <table>
+    <thead><tr><th>Cuenta</th><th class="n">Cargo</th><th class="n">Abono</th></tr></thead>
+    <tbody>
+      <tr><td>Alquiler de la oficina</td><td class="n"><input inputmode="decimal" value="250.00" aria-label="Cargo de alquiler de la oficina"></td><td class="n"><input inputmode="decimal" value="" aria-label="Abono de alquiler de la oficina"></td></tr>
+      <tr><td>Alquiler de la sala de ventas</td><td class="n"><input inputmode="decimal" value="400.00" aria-label="Cargo de alquiler de la sala"></td><td class="n"><input inputmode="decimal" value="" aria-label="Abono de alquiler de la sala"></td></tr>
+      <tr><td>Banco, cuenta corriente</td><td class="n"><input inputmode="decimal" value="" aria-label="Cargo de banco"></td><td class="n"><input inputmode="decimal" value="600.00" aria-label="Abono de banco"></td></tr>
+    </tbody>
+    <tfoot><tr><td>Totales</td><td class="n" data-cargo></td><td class="n" data-abono></td></tr></tfoot>
+  </table>
+  <p class="resultado" role="status" data-resultado></p>
+</div>
+
+<h3>¿Cómo se calcula el costo promedio?</h3>
+<p>El inventario usa **costo promedio**. Cada compra mezcla su costo con el de lo que ya había. Las salidas se valúan al promedio de ese momento y no lo cambian.</p>
+<div class="practica" data-practica="promedio">
+  <div class="campos">
+    <label>Ya había (unidades)<input inputmode="decimal" name="q0" value="35"></label>
+    <label>A un costo de<input inputmode="decimal" name="c0" value="3.75"></label>
+    <label>Compra (unidades)<input inputmode="decimal" name="q1" value="30"></label>
+    <label>A un costo de<input inputmode="decimal" name="c1" value="4.05"></label>
+    <label>Después salen (unidades)<input inputmode="decimal" name="q2" value="10"></label>
+  </div>
+  <p class="resultado" role="status" data-resultado></p>
+</div>

@@ -99,7 +99,7 @@ export function importCatalog(ctx: Ctx): void {
     }
     const level = declared !== null && declared >= 1 ? declared : expected
     const groupCode = str(n.row['codigoa'])
-    const id = newId()
+    const id = ctx.previousAccounts.get(n.code) ?? newId()
     ctx.accounts.set(n.code, id)
     insert.run(
       id, ctx.empresaId, n.code, str(n.row['nombrecta']), type,

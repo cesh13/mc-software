@@ -12,7 +12,7 @@ Los memos viven en `ACTIVO.FPT` y `CCOSTOa.FPT`.
 | Tabla | Contenido | Campos clave | Registros |
 |---|---|---|---|
 | `ACTIVO` | **Ficha del activo** y contadores de depreciación | `CODIGOA` C10 (índice `codigoa`, único de hecho); `DESCRIP` C50; `CCOSTO` C10 → `CCOSTOa`; `CODIGOC` C10 → `CLASIFI`; `PROVEEDOR` C10 → `PROVEDOR` (CONTAC); `EMPLEADO` C10 → `EMPLEADO`; `CCOSTOC` C3 → `CCOSTO` (CONTAC); `FECHACOM` D; `VCOMPRA`, `VDEPRE`, `CUOTADEP`, `CUOTAANU` N12.2; `VRESIDUAL` **N2**; `NANOS` N12.2; `NCUOTAS` N12; `PORCEN` N5.2; `ACTIVOD` N10; `CTAACTIVO`, `CTADEPRE`, `CTAGASTO`, `CTAPERAF` C14 → `CATALOGO`; contadores `VACUMULA`, `DEANTACUM`, `SALDODEPRE` N12.2 y `NCUOTADE` N10; `DEPRE` L; `MODELO`, `SERIE` C40; `GARANTIA` C35; `OBSERVACIO` memo | **143** (1,420 borrados, 1,372 en blanco) |
-| `MOVDEPRE` | **Línea de depreciación** (una por activo y mes) | `CODIGOA` C10; `SALFEC` C6 (AAAAMM); `VALORDEP` N12.2; `TIPOPAR` C2 + `NUMERO` C7 (la partida); `FECHAD` D (fecha de la partida); `CONCEPTO` C100; `CTACARGO`, `CTAABONO` C16; `NCUOTA` N10; `FECHAE` D; `USUARIOE` C10; `CCOSTO` C3; `ACTIVOA` C10 (siempre vacío). Índices: `salfec` = `SALFEC+ACTIVOA` y `codigoa` = `CODIGOA+SALFEC` | **1,623** (239 borrados) — 14 meses, 202201 a 202302 |
+| `MOVDEPRE` | **Línea de depreciación** (una por activo y mes) | `CODIGOA` C10; `SALFEC` C6 (AAAAMM); `VALORDEP` N12.2; `TIPOPAR` C2 + `NUMERO` C7 (la partida); `FECHAD` D (fecha de la partida); `CONCEPTO` C100; `CTACARGO`, `CTAABONO` C16; `NCUOTA` N10; `FECHAE` D; `USUARIOE` C10; `CCOSTO` C3; `ACTIVOA` C10 (siempre vacío). Índices: `salfec` = `SALFEC+ACTIVOA` y `codigoa` = `CODIGOA+SALFEC` | **1,623** (239 borrados) — 14 meses, 202201 a 202302. El libro tiene 11 meses más, hasta 202401 |
 | `CLASIFI` | Clasificación del activo | `CODIGO` C10 (índice `codigo`), `NOMBRE` C70 | 23 (46) |
 | `CCOSTOa` | "Centro de costo" del módulo (área/ubicación) | `CCOSTO` C10 (índice `ccosto`), `NOMBRE` C70, `OBSERVA` memo | 8 (11) |
 | `EMPLEADO` | Responsables | `EMPLEADO` C10 (índice `empleado`), `NOMBRE` C50, `DIRECCION` C100, `TELEFONO` C25, `OBSERVA` C150 | 30 (2) |
@@ -72,6 +72,8 @@ Ninguna relación está declarada en la base: las hace el código con `SET RELAT
 
 ## 3. Modelo propuesto en la plataforma nueva (prefijo `fa_`)
 
+> Propuesta original. Lo construido y sus diferencias: [sistema/activo-fijo.md](../../sistema/activo-fijo.md).
+
 Todas las tablas llevan `empresa_id`, `is_active`, `created_at`, `updated_at`; dinero como `TEXT` decimal con 2 decimales; fechas `AAAA-MM-DD`; períodos `AAAA-MM`; sin borrado físico.
 Módulo `fixed-assets` (`dependsOn: general-ledger`, y por transitividad `chart-of-accounts`).
 
@@ -129,7 +131,7 @@ Contrato nuevo en `@accounting/shared`: `gl.postEntry` con `source: 'activo_fijo
 
 ### 4.2 Decisiones por campo de `ACTIVO`
 
-- **Residual:** no usar `VRESIDUAL` (N2, 1 desbordado `**`). `salvage_value = VCOMPRA − VDEPRE`. Verificar que `round2(VDEPRE / NCUOTAS) = CUOTADEP` (cuadra en 142 de 143; el que no cuadra es el del residual desbordado: usar su `CUOTADEP` y deducir el residual).
+- **Residual:** no usar `VRESIDUAL` (N2, 1 desbordado `**`). `salvage_value = VCOMPRA − VDEPRE`. Verificar que `round2(VDEPRE / NCUOTAS) = CUOTADEP` (cuadra en 143 de 143, y las 1,623 líneas son iguales a la cuota de la ficha).
 - **Acumulado y contadores:** no migrar; recalcular desde `MOVDEPRE`. **141 de 143 activos tienen `VACUMULA` distinto de la suma de sus líneas** (ver business-rules §6.2); por tanto, el valor en libros "según la ficha" no es una referencia de paridad.
 - **`ACTIVOD`:** 129 con 1 (depreciable), 13 con 2 (no depreciable), 1 con 0. Importar `is_depreciable = (ACTIVOD ≠ 2)`. **Cuidado:** 11 de los 13 con 2 ya tienen líneas de depreciación; si se respeta el tipo, esos activos dejarían de depreciar desde la primera corrida nueva (pregunta 9).
 - **`PORCEN`:** informativo; no migrar (se calcula `100 / años`).
@@ -146,14 +148,14 @@ Contrato nuevo en `@accounting/shared`: `gl.postEntry` con `source: 'activo_fijo
 - Numeración: `NUMERO` C7 con ancho de 6 dígitos efectivos (`000038`), único por `(SALFEC, TIPOPAR)`; no es único global.
 - `FECHAD` = fecha de la partida (fin de mes en las 14); `FECHAE` es la fecha real de ejecución (2022-01 a 2022-09 se ejecutaron meses después).
 - Dos activos (2023-10) no tienen líneas: normal, son posteriores a la última corrida.
-- **Partidas de 2023-01 y 2023-02 en CONTAC duplican el total de la corrida** (+ unas 15 líneas manuales cada una): no importar a ciegas como `activo_fijo`; marcar para revisión (pregunta 21).
+- **Partidas de 2023-01 y 2023-02:** tienen además 25 líneas manuales de reclasificación (business-rules §7.5). Se importa la corrida y se enlaza la partida, que sigue como `importado` con todas sus líneas.
 
 ### 4.4 Comprobaciones de paridad
 
 1. **Conteos:** 143 activos, 1,623 líneas, 14 corridas, 14 partidas.
 2. **Depreciación acumulada por activo** a cada fin de mes = suma de líneas hasta ese mes (la del reporte "Cuadro de Activo Fijo" del sistema viejo, no `VACUMULA`). Comprobar también que la suma de `VACUMULA` de todos los activos = suma de todas las líneas (en disco coincide al centavo, aunque está mal repartida: sirve de control de totales).
 3. **Valor en libros por activo y por grupo** (categoría, área, cuenta de activo) a una fecha = `VCOMPRA − acumulado`; comparar con el reporte legado generado con la misma fecha y el mismo tipo de activo (cuidado con su filtro "Todos los Activos", business-rules §8).
-4. **Totales mensuales:** suma de `VALORDEP` por mes = cargos de la partida del mes en CONTAC = abonos (se cumple en 12 de 14; los dos meses restantes son la excepción documentada).
+4. **Totales mensuales:** suma de `VALORDEP` por mes = cargos de la partida del mes en CONTAC = abonos contando solo las líneas con detalle "DEPRECIACION DE ACTIVOS…" (se cumple en 14 de 14).
 5. **Por cuenta:** suma de cargos por cuenta de gasto de las líneas = movimiento en el libro mayor importado de esas partidas; ídem con la cuenta de depreciación acumulada.
 6. **Cuota:** `round2((costo − residual) / meses)` = `CUOTADEP` y = `VALORDEP` de cada línea (hoy se cumple en las 1,623 líneas).
 7. **Activos que debieron terminar** (ninguno hoy) y el activo que dejó de depreciar por el acumulado corrupto: informe de excepciones para el contador, no un error de la migración.

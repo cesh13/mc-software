@@ -1,5 +1,5 @@
 import { and, eq, gte, lte } from 'drizzle-orm'
-import { RuleError, newId, nowIso } from '@accounting/shared/server'
+import { RuleError } from '@accounting/shared/server'
 import { lastDayOfPeriod, type AnnualClosePreview, type Entry, type annualCloseInput } from '@accounting/shared'
 import type { z } from 'zod'
 import { glJournalEntries as e } from '../schema.js'
@@ -10,7 +10,7 @@ import { aggregate } from './balances.js'
 import { listCostCenters } from './cost-centers.js'
 import { getEntry } from './entry-detail.js'
 import { activeEntryType, assertDateInPeriod } from './entry-rules.js'
-import { insertLines } from './entries-write.js'
+import { insertEntry } from './entry-insert.js'
 import { getFiscalYear, fiscalYearOf } from './fiscal-years.js'
 import { assignNumber, nextNumber } from './numbering.js'
 import { assertPeriodOpen } from './periods.js'
@@ -137,20 +137,14 @@ export function applyAnnualClose(ctx: Ctx, input: Input): Entry {
     if (!totalsOf(p.lines).balanced) throw new Error('Closing entry does not balance')
     const type = activeEntryType(tx, p.entryTypeId)
     const { number } = assignNumber(tx, p.period, type)
-    const id = newId()
-    const now = nowIso()
-    tx.db.insert(e)
-      .values({
-        id, empresaId: ctx.empresaId, period: p.period, entryTypeId: type.id, number, date: p.date,
-        concept: p.concept, status: 'aplicada', source: 'cierre',
-        sourceRef: `${p.fiscalYear.startPeriod}..${p.fiscalYear.endPeriod}`,
-        createdBy: ctx.userId, createdAt: now, updatedAt: now,
-      })
-      .run()
-    insertLines(tx, id, p.lines.map((l) => ({
-      lineNo: l.lineNo, accountId: l.accountId, costCenterId: l.costCenterId, detail: l.detail,
-      debit: l.debit, credit: l.credit, collectDate: null,
-    })))
+    const id = insertEntry(tx, {
+      period: p.period, entryTypeId: type.id, number, date: p.date, concept: p.concept,
+      status: 'aplicada', source: 'cierre', sourceRef: `${p.fiscalYear.startPeriod}..${p.fiscalYear.endPeriod}`,
+      lines: p.lines.map((l) => ({
+        lineNo: l.lineNo, accountId: l.accountId, costCenterId: l.costCenterId, detail: l.detail,
+        debit: l.debit, credit: l.credit, collectDate: null,
+      })),
+    })
     auditIn(tx, 'cierre_anual', 'journal_entry', id, {
       fiscalYear: p.fiscalYear, number, result: p.result, totals: p.totals,
     })

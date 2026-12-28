@@ -2,17 +2,21 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import type { Account } from '@accounting/shared'
+import { ACCOUNT_TYPE_LABELS, type Account } from '@accounting/shared'
 import { errorMessage } from '@/lib/api'
 import { useEmpresa } from '@/lib/empresa'
 import { usePermissions } from '@/lib/permissions'
 import { Button } from '@/components/ui/button'
-import { Alert, ConfirmDialog, Loading, PageHeader } from '@/components/ui/feedback'
+import { ExportButtons } from '@/components/ui/export-buttons'
+import { Alert, Loading, PageHeader } from '@/components/ui/feedback'
 import { ActionToolbar } from '@/components/ui/toolbar'
 import { AccountDialog, type AccountDialogState } from './AccountDialog'
 import { AccountsTable, rowDomId } from './AccountsTable'
+import { DeactivateDialog } from './DeactivateDialog'
+import { RecodeDialog } from './RecodeDialog'
 import { BudgetGroupsDialog } from './BudgetGroupsDialog'
 import { CatalogFilters } from './CatalogFilters'
+import { catalogDoc } from '../reports/export-docs'
 import { useCatalogView } from './use-catalog-view'
 import { useAccounts, useCoaMutations } from './use-coa'
 import { openPrintPreview } from '@/lib/print'
@@ -28,12 +32,13 @@ export function CatalogScreen() {
   const [scrollTick, setScrollTick] = useState(0)
   const [dialog, setDialog] = useState<AccountDialogState | null>(null)
   const [confirm, setConfirm] = useState<Account | null>(null)
+  const [recode, setRecode] = useState<Account | null>(null)
   const [groupsOpen, setGroupsOpen] = useState(false)
   const tableRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
 
   const selected = selectedId ? accounts.byId.get(selectedId) ?? null : null
-  const busy = dialog !== null || confirm !== null || groupsOpen
+  const busy = dialog !== null || confirm !== null || recode !== null || groupsOpen
   const focusTable = () => setTimeout(() => tableRef.current?.focus(), 0)
 
   const select = useCallback((id: string) => {
@@ -59,13 +64,8 @@ export function CatalogScreen() {
   }, [codeParam, accounts.data, reveal, select])
 
   function openAdd() {
-    const parent = !selected
-      ? null
-      : selected.isDetail
-        ? selected.parentId
-          ? accounts.byId.get(selected.parentId) ?? null
-          : null
-        : selected
+    // Under the selected account, or beside it when it is a detail account.
+    const parent = selected?.isDetail ? accounts.byId.get(selected.parentId ?? '') ?? null : selected
     setDialog({ mode: 'add', parent })
   }
   const openEdit = (a: Account | null) => {
@@ -103,27 +103,26 @@ export function CatalogScreen() {
             {selected && !selected.isActive && can('coa.account.deactivate') && (
               <Button onClick={() => void toggleActive(selected, true)}>Reactivar</Button>
             )}
+            {selected && can('coa.account.recode') && <Button onClick={() => setRecode(selected)}>Cambiar código</Button>}
             {can('coa.budget_group.view') && <Button onClick={() => setGroupsOpen(true)}>Agrupaciones</Button>}
           </>
         }
       />
-      <div className="mb-3 print:hidden">
+      <div className="mb-3 flex flex-wrap items-center gap-3 print:hidden">
         <ActionToolbar
           shortcuts={!busy}
           actions={{
             agregar: can('coa.account.create') ? openAdd : undefined,
             buscar: () => searchRef.current?.focus(),
             modificar: can('coa.account.update') && selected ? () => openEdit(selected) : undefined,
-            eliminar:
-              can('coa.account.deactivate') && selected?.isActive
-                ? () => {
-                    setAccountActive.reset()
-                    setConfirm(selected)
-                  }
-                : undefined,
+            eliminar: can('coa.account.deactivate') && selected?.isActive ? () => {
+              setAccountActive.reset()
+              setConfirm(selected)
+            } : undefined,
             imprimir: openPrintPreview,
           }}
         />
+        <ExportButtons doc={view.rows.length ? () => catalogDoc(view.rows, (a) => ACCOUNT_TYPE_LABELS[a.type]) : null} />
       </div>
       <CatalogFilters
         search={view.search}
@@ -139,7 +138,7 @@ export function CatalogScreen() {
       {accounts.error && <Alert>{errorMessage(accounts.error)}</Alert>}
       {setAccountActive.error && !confirm && <Alert>{errorMessage(setAccountActive.error)}</Alert>}
       {accounts.data?.length === 0 && (
-        <p className="py-6 text-sm text-gray-500">El catálogo está vacío. Use Agregar para crear la primera cuenta.</p>
+        <p className="py-6 text-sm text-gray-500">El catálogo está vacío. Use Agregar para crear la primera cuenta, o cárguelo desde un archivo en Contabilidad › Importar.</p>
       )}
       {!!accounts.data?.length && view.rows.length === 0 && (
         <p className="py-6 text-sm text-gray-500">Ninguna cuenta coincide con la búsqueda.</p>
@@ -165,25 +164,30 @@ export function CatalogScreen() {
           }}
         />
       )}
-      <ConfirmDialog
-        open={confirm !== null}
-        danger
-        title="Eliminar cuenta"
-        confirmLabel="Eliminar"
-        message={
-          <>
-            ¿Desea eliminar la cuenta {confirm?.code} - {confirm?.name}? Quedará inactiva.
-            {setAccountActive.error && (
-              <span className="mt-2 block text-red-700">{errorMessage(setAccountActive.error)}</span>
-            )}
-          </>
-        }
-        onConfirm={() => confirm && void toggleActive(confirm, false)}
+      <DeactivateDialog
+        account={confirm}
+        error={setAccountActive.error}
+        onConfirm={(a) => void toggleActive(a, false)}
         onClose={() => {
           setConfirm(null)
           focusTable()
         }}
       />
+      {recode && (
+        <RecodeDialog
+          account={recode}
+          onClose={() => {
+            setRecode(null)
+            focusTable()
+          }}
+          onDone={(a) => {
+            setRecode(null)
+            reveal(a)
+            select(a.id)
+            focusTable()
+          }}
+        />
+      )}
       <BudgetGroupsDialog
         open={groupsOpen}
         onClose={() => {

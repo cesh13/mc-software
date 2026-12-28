@@ -7,6 +7,7 @@ import { useEmpresa } from '@/lib/empresa'
 import { Button } from '@/components/ui/button'
 import { Alert, Loading, PageHeader } from '@/components/ui/feedback'
 import { MonthPicker } from '@/components/ui/month-picker'
+import { Attachments } from '@/components/ui/attachments'
 import { ActionToolbar } from '@/components/ui/toolbar'
 import { EntryDialogs, type OpenDialog } from './EntryDialogs'
 import { EntryEditArea, EntryViewArea } from './EntryEditArea'
@@ -51,13 +52,13 @@ export function EntryScreen() {
   const canWrite = perm.create && !monthClosed
   const actions = editing
     ? {
-        agregar: undefined, buscar: undefined, eliminar: undefined, modificar: undefined, anterior: undefined,
+        agregar: undefined, buscar: undefined, anular: undefined, modificar: undefined, anterior: undefined,
         siguiente: undefined, grabar: saver.saving ? undefined : grabar, cancelar: s.cancel, copiar: undefined, imprimir: undefined,
       }
     : {
         agregar: canWrite ? s.startAdd : undefined,
         buscar: () => openDialog('search'),
-        eliminar: perm.void && !monthClosed && entry?.isActive ? () => openDialog('void') : undefined,
+        anular: perm.void && !monthClosed && entry?.isActive ? () => openDialog('void') : undefined,
         modificar: perm.update && entry?.editable ? s.startEdit : undefined,
         anterior: entry?.prevId ? () => s.open(entry.prevId!) : undefined,
         siguiente: entry?.nextId ? () => s.open(entry.nextId!) : undefined,
@@ -78,11 +79,16 @@ export function EntryScreen() {
           title="Elaboración de partidas"
           subtitle={`${empresa.name} · ${periodLabel(period)}`}
           actions={
-            showApply && (
-              <Button variant="primary" disabled={s.applying} onClick={() => void s.applyEntry()}>
-                Aplicar
-              </Button>
-            )
+            <>
+              {!editing && perm.renumber && entry?.editable && (
+                <Button onClick={() => openDialog('renumber')}>Cambiar número</Button>
+              )}
+              {showApply && (
+                <Button variant="primary" disabled={s.applying} onClick={() => void s.applyEntry()}>
+                  Aplicar
+                </Button>
+              )}
+            </>
           }
         />
         <div className="mb-3 flex flex-wrap items-center gap-3">
@@ -116,7 +122,14 @@ function Body({ s, onGridBusy, canWrite }: { s: ReturnType<typeof useEntryScreen
   if (s.editing) {
     return <EntryEditArea editor={s.editor} entry={entry} period={period} types={types} onGridBusy={onGridBusy} />
   }
-  if (entry) return <EntryViewArea entry={entry} types={types} period={period} />
+  if (entry) {
+    return (
+      <div className="flex flex-col gap-4">
+        <EntryViewArea entry={entry} types={types} period={period} />
+        <Attachments key={entry.id} entity="gl.entry" entityId={entry.id} canEdit={s.perm.update} />
+      </div>
+    )
+  }
   if (route.entryQuery.error) return <Alert>{errorMessage(route.entryQuery.error)}</Alert>
   if (route.listError) return <Alert>{errorMessage(route.listError)}</Alert>
   if (route.resolving || route.entryQuery.isLoading) return <Loading />

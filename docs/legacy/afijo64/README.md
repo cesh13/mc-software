@@ -2,7 +2,8 @@
 
 Extraído del sistema MCERP (Visual FoxPro 9), carpeta `MCERP/AFIJO64`.
 Proyecto vivo: `afijo.pjx` (**115 entradas**, incluida la cabecera). Menú principal: `LPMENU.MPR` (generado de `LPMENU.MNX`).
-Target en la nueva plataforma: módulo `fixed-assets` (hoy solo hay un scaffold con una tabla `fa_assets`; ver [data-model.md](data-model.md) §3).
+Target en la nueva plataforma: módulo `fixed-assets`, **construido** (MS-44, 45, 47 y 48): ver [sistema/activo-fijo.md](../../sistema/activo-fijo.md).
+Verificado contra el código el 2026-12-24 (MS-43).
 
 Documentos:
 
@@ -33,7 +34,7 @@ Lo que **no existe** en este módulo (se busca explícitamente en el código y e
 
 - **Bajas, ventas, descartes, ganancia o pérdida en venta.** El campo "Cta. Contable Perdida del Activo" se captura pero ningún programa lo usa;
   el indicador "Activo Depreciado" nunca se marca (143 de 143 en falso).
-- **Revaluaciones, mejoras/adiciones, traslados** entre áreas o responsables (solo se edita el campo, sin historial).
+- **Revaluaciones, mejoras/adiciones, traslados** (el responsable se edita sin historial; el área y la clasificación no se pueden cambiar después de agregar).
 - **Otros métodos** de depreciación (solo línea recta), **depreciación fiscal distinta de la financiera**, prorrateo por días o por
   mitad de mes, depreciación anual.
 - **Cierre mensual o anual propio**, reverso o anulación de una corrida desde el menú, contabilización de la compra del activo.
@@ -44,6 +45,7 @@ Lo que **no existe** en este módulo (se busca explícitamente en el código y e
 - **La empresa en disco sí usa el módulo** [D]: 143 activos vivos, **14 corridas mensuales consecutivas (2022-01 a 2023-02)**,
   1,623 líneas de depreciación y 14 partidas de contabilidad (todas existen en la copia de `MCERP/CONTAC`, que es del mismo cliente).
   Compras entre 2021 y 2023-10 (dos activos de 2023-10 aún sin depreciar). Última corrida ejecutada el 2023-03-01.
+  **La copia está incompleta:** el libro de CONTAC tiene 11 corridas más (2023-03 a 2024-01) y 21 activos sin ficha aquí ([business-rules.md](business-rules.md) §7.5).
 - Solo hay **una empresa** (`EMPRESAS` tiene 1 fila) con rutas de producción (`AFIJO64`), inventario (`INV64`) y contabilidad (`CONTAC`);
   el módulo lee proveedores, catálogo de cuentas, tipos de partida y centros de costo de **CONTAC**, y escribe partidas y saldos en CONTAC.
   **Excepción:** `PROVEDOR` se resuelve primero a la copia de INV64 (80 filas), porque el `SET PATH` pone INV64 antes
@@ -127,7 +129,7 @@ Grabar, Ignorar, Buscar y **Ver Depre** (abre un browse con las líneas de depre
 
 **`ccpartco` — Generar Partida Contable** (534 × 502). Año (numérico) y Mes (combo ENERO…DICIEMBRE) arriba; Tipo de partida (código de 2 caracteres,
 `*` abre la lista) y Num. (se propone el siguiente); Concepto General de la Partida (se llena solo); Fecha de la Partida (último día del mes);
-botones Proceder / Ignorar y "Ver Detalle" (abre `verpa` con las líneas del mes).
+botones Proceder / Ignorar. "Ver Detalle" (`verpa`) existe pero está oculto.
 
 **`aflistad` — Cuadro de Activo Fijo** (474 × 478): opción "Todo el Activo" / "Por Clasificación del Activo" (rango de clasificaciones),
 "Fecha de Depreciación" (por omisión hoy), Tipo de Activo (Todos / Depreciable / No Depreciable), Continuar / Salir; luego `donde` pregunta

@@ -22,7 +22,7 @@ export function postingEnabled(ctx: Ctx): boolean {
   return settingsOf(ctx).get<boolean>('inventory', 'postToGl')
 }
 
-function accountsOf(ctx: Ctx, itemIds: string[]) {
+export function accountsOf(ctx: Ctx, itemIds: string[]) {
   const rows = ctx.db.select({
     id: i.id, code: i.code, inv: i.inventoryAccountId, cogs: i.cogsAccountId, gInv: g.inventoryAccountId, gCogs: g.cogsAccountId,
   }).from(i).leftJoin(g, eq(g.id, i.groupId)).where(inArray(i.id, itemIds)).all()

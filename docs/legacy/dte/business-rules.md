@@ -4,6 +4,10 @@ Etiquetas: **[V]** verificado en código, **[D]** verificado en estructura de da
 Rutas relativas a `factura-electronica-mc`. Versión estudiada: 1.13.3. Nada de esto es texto normativo: es lo que el código hace.
 Secciones «pendiente de leer» se refinan en la segunda pasada.
 
+> **Contraste con la norma (MS-52, 2026-12-24).** La numeración por tipo que usa esta solución exige una resolución de Hacienda; el
+> código de generación nuevo en cada intento (§5.4) no cumple: un rechazo se corrige en 24 horas con el **mismo** código. Lo que pide la
+> norma está en [normativa-v2.md](normativa-v2.md). El código de la solución .NET no se volvió a leer en esa verificación.
+
 ## 1. Contrato con el ERP: lectura
 
 1.1 **Archivos y nombres.** La ruta de la carpeta de DBF y los nombres de archivo son ajustes de la instalación: `DBFPath`,

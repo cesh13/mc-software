@@ -36,7 +36,7 @@ function loadOptions(): Options {
 
 type SettingRow = { key: string; value: unknown }
 
-function useSignatures() {
+export function useSignatures() {
   const { empresa } = useEmpresa()
   return useQuery({
     queryKey: [...SIGNATURES_KEY, empresa.id],

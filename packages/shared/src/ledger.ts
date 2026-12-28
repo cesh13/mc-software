@@ -42,3 +42,13 @@ export type PostPreview = {
 }
 
 export type SourceRefKey = { source: GlGeneratedSource; sourceRef: string }
+
+// Read-only views of entries for the modules that own them or reconcile against them.
+export type LedgerEntryLine = {
+  lineId: string; lineNo: number; accountId: string; accountCode: string; accountName: string
+  costCenterId: string | null; costCenterCode: string | null; detail: string; debit: string; credit: string
+}
+export type LedgerMovementLine = LedgerEntryLine & {
+  entryId: string; date: string; period: string; entryTypeId: string; entryTypeCode: string; number: string
+  concept: string; source: string; sourceRef: string | null
+}

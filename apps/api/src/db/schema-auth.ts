@@ -22,6 +22,8 @@ export const user = sqliteTable('user', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   email: text('email').notNull().unique(),
+  // Optional second way to sign in, in lower case. See lib/identity.ts for accounts without email.
+  username: text('username').unique(),
   emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
   image: text('image'),
   createdAt: isoTimestamp('created_at').notNull(),
@@ -30,6 +32,8 @@ export const user = sqliteTable('user', {
   banned: integer('banned', { mode: 'boolean' }).default(false),
   banReason: text('ban_reason'),
   banExpires: isoTimestamp('ban_expires'),
+  // Set when someone else chose the password: the user must replace it before working.
+  mustChangePassword: integer('must_change_password', { mode: 'boolean' }).notNull().default(false),
 })
 
 export const session = sqliteTable('session', {

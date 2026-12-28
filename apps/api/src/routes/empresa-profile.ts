@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
-import { eq } from 'drizzle-orm'
 import { can, empresaProfileInput, type EmpresaProfile } from '@accounting/shared'
-import { RuleError, nowIso, type CurrentUser, type Db } from '@accounting/shared/server'
+import { RuleError, nowIso, type CurrentUser } from '@accounting/shared/server'
+import { readProfile } from '../core/empresa-profile.js'
 import { coreEmpresaProfile } from '../db/schema.js'
 import { writeAudit } from '../lib/audit.js'
 import { requireEmpresaAccess } from '../lib/empresa-access.js'
@@ -9,16 +9,6 @@ import { loadOverrides } from '../lib/permissions.js'
 import type { PlatformDeps } from '../middleware/module-context.js'
 
 type Env = { Variables: { user: CurrentUser } }
-
-const EMPTY = {
-  legalName: '', tradeName: '', nit: '', nrc: '', giro: '', economicActivityCode: '', departmentCode: '',
-  municipalityCode: '', address: '', phone: '', email: '', logoRef: null, amountsLegend: '',
-}
-
-function readProfile(db: Db, empresaId: string): EmpresaProfile {
-  const row = db.select().from(coreEmpresaProfile).where(eq(coreEmpresaProfile.empresaId, empresaId)).get()
-  return row ?? { ...EMPTY, empresaId, updatedBy: null, updatedAt: null }
-}
 
 // Editable fields only (what the audit trail records).
 function fields(p: EmpresaProfile) {

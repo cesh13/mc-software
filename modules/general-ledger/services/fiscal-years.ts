@@ -50,6 +50,13 @@ export function fiscalYearOf(ctx: Ctx, period: string): FiscalYear {
   return { id: null, name: `Ejercicio ${year}`, startPeriod: `${year}-01`, endPeriod: `${year}-12` }
 }
 
+// Months of a fiscal year, in order.
+export function periodsOfYear(fy: FiscalYear): string[] {
+  const out: string[] = []
+  for (let p = fy.startPeriod; p <= fy.endPeriod; p = addMonths(p, 1)) out.push(p)
+  return out
+}
+
 export function createFiscalYear(ctx: Ctx, input: z.output<typeof fiscalYearInput>): FiscalYear {
   const startPeriod = input.startPeriod
   const endPeriod = input.endPeriod ?? addMonths(startPeriod, 11)

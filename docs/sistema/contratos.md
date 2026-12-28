@@ -129,6 +129,10 @@ export interface LedgerPosting {
   find(tx: Tx | Db, ref: { source: string; sourceRef: string }): EntryRef | null;
   preview(req: PostEntryRequest): PostPreview;                  // valida sin escribir
   balances(accountIds: string[], at: string): Map<string, Money>; // debe − haber por cuenta hasta esa fecha
+  // Solo lectura, para el dueño de la partida o para conciliar (Bancos):
+  lines(entryId: string): LedgerEntryLine[];
+  entry(entryId: string): EntryRef | null;
+  movements(accountIds: string[], from: string, to: string): LedgerMovementLine[];
 }
 
 export type VoidResult =
@@ -228,7 +232,7 @@ El importador de CONTAC trae todo como `source = 'importado'`, `source_ref = SAL
 |---|---|---|
 | `bancos` | llave en `MOVIBAN` (`SALFEC+TIPOPAR+NUMERO`) | exacta |
 | `cxp` | `QUEDAN.TIPOPAR+NUMDOC` / lotes de `qwgpro01` | exacta |
-| `activo_fijo` | llave en `MOVDEPRE` (salvo 2023-01/02, P14) | exacta |
+| `activo_fijo` | llave en `MOVDEPRE`, si la partida solo tiene líneas del módulo (las de 2023-01/02 llevan líneas manuales y siguen `importado`) | exacta |
 | `cxc`, `ventas` | texto del concepto ("VENTAS DEL…", "ABONOS DE CLIENTES DEL…", "COSTO DE VENTA…") | inferida |
 | `produccion`, `nomina` | concepto (no hay vínculo) | inferida |
 
@@ -279,7 +283,7 @@ permiso `<área>.period.reopen` (paquete `supervise`), motivo obligatorio y bit�
 
 **Propósito:** que ventas, compras y producción muevan existencias de `inventory` sin escribir sus tablas
 (LOTE64 escribía ocho). **Provee:** `inventory` (`services/stock-provider.ts`). **Consumen:** `sales`,
-`accounts-payable` (recepción), `production`. **Estado:** implementado; aún sin consumidores.
+`accounts-payable` (recepción), `production`. **Estado:** implementado; lo usa `accounts-payable` en las compras.
 
 Las formas están en `packages/shared/src/stock.ts` y la interfaz `Stock` en `packages/shared/src/server/contracts.ts`.
 El servicio queda ligado al contexto del consumidor (§0.1), por eso los métodos no reciben `tx`.
@@ -317,6 +321,7 @@ export interface Stock {
   find(ref: { source: StockSource; sourceRef: string }): StockPostResult | null;
   onHand(q: { itemId: string; warehouseId?: string; lotNo?: string; at?: string }): string;
   averageCost(itemId: string): string;
+  accountsOf(itemIds: string[]): Map<string, ItemAccounts>;   // cuentas por omisión, para la partida del consumidor
 }
 ```
 
@@ -352,32 +357,33 @@ export interface Stock {
 recepciones y maquila, solo lectura y enlace).
 
 ```ts
-export interface ChargeRequest {
-  source: 'ventas'; sourceRef: string;          // sal_documents.id
-  partyId: string; kind: 'invoice' | 'debit_note' | 'credit_note';
-  taxKind: 'C' | 'F' | 'E'; number: string; date: string; dueDate: string | null;
-  amounts: { taxable: string; exempt: string; vat: string; vatWithheld: string; total: string };
-  appliesToSourceRef?: string;                   // notas: documento de venta original
-  salespersonId?: string | null;
+// receivables: construido (24/12/2026). Formas en packages/shared/src/receivables.ts, interfaz `Receivables` en
+// packages/shared/src/server/sales-contracts.ts. El servicio queda ligado al contexto (§0.1): los métodos no reciben tx.
+interface Receivables {
+  createCharge(req: ChargeRequest): { arDocumentId: string; receiptId: string | null };  // idempotente por source+sourceRef
+  voidCharge(ref, opts: { date: string; reason: string }): void;   // 'has_applications' si ya se cobró
+  balance(q: { sourceRef?: string; partyId?: string; at?: string }): Money;
+  terms(partyId): CustomerTerms;  accountFor(partyId): string;     // condiciones y cuenta de control del cliente
+  creditCheck(q: { partyId; amount; date }): CreditCheck;          // 'ok' | 'aviso' | 'bloqueo' con mensajes
 }
 
-export interface Receivables {
-  createCharge(tx: Tx, req: ChargeRequest): { arDocumentId: string };
-  voidCharge(tx: Tx, ref: { source: 'ventas'; sourceRef: string }, reason: string): void;
-  balance(db: Db | Tx, q: { arDocumentId?: string; partyId?: string; at?: string }): string;
-  linkDeposit(tx: Tx, q: { collectionBatchId?: string; checkIds?: string[]; bankDocumentId: string }): void;
-}
-
-export interface PaymentApplication { apDocumentId: string; amount: string }
-
+// `payables`: implementado (packages/shared/src/server/contracts.ts); ligado al contexto, sin `tx`.
 export interface Payables {
-  applyPayment(tx: Tx, req: { bankDocumentId: string; date: string; applications: PaymentApplication[] }): void;
-  reversePayment(tx: Tx, bankDocumentId: string, date: string): void;
-  openDocuments(db: Db | Tx, q: { partyId: string; at?: string }): ApOpenDocument[];
-  registerReceipt(tx: Tx, req: { apDocumentId: string; source: 'compras' | 'produccion'; sourceRef: string }): void;
+  // Devuelve lo que se debe cargar, por cuenta del proveedor: Bancos lo pone en su partida.
+  applyPayment(req: {
+    bankDocumentId: string; partyId: string; date: string; reference: string;
+    applications: { documentId: string; amount: string }[];
+  }): { accountId: string; amount: Money }[];
+  // `reversedOn` null: mes abierto, el pago nunca contó.
+  reversePayment(bankDocumentId: string, reversedOn: string | null): void;
+  openDocuments(partyId: string): ApOpenDocument[];
+  paymentsOf(bankDocumentId: string): { documentId: string; typeCode: string; number: string; amount: Money }[];
 }
 ```
 
+- **Contado:** `createCharge` con `cash` crea el recibo aplicado en el mismo acto (CXC 25); el recibo sí contabiliza
+  (`source = 'cxc'`) y se deshace al anular la venta. Una venta de contado sin cliente registrado no pasa por CxC: la partida
+  de la venta va directo a caja.
 - El cargo **no contabiliza** (lo hizo la partida de la venta, modulos-y-orden §2.2); guarda `source`/`sourceRef` y CxC
   no permite modificarlo a mano (se anula desde la venta). `voidCharge` falla con `TIENE_APLICACIONES` si ya hay cobros:
   primero se revierten (P8).
@@ -398,25 +404,34 @@ traslado "borrar el mes y reinsertar el rango" (integracion-legado E1–E3). **P
 `accounts-payable` (compras, sujeto excluido, retenciones), `sales` (contribuyentes y consumidor final), `banking`
 y `general-ledger` ("Ingresar al IVA / Renta"); `dte` (solo `updateDte`, al aceptarse el documento).
 
+**Construido (24/12/2026).** Los tipos viven en `packages/shared/src/tax.ts` (columnas de cada libro en `TAX_AMOUNTS`),
+`tax-requests.ts` (esquema Zod `taxEntryRequest`), `tax-catalogs.ts` (códigos de Hacienda) y `packages/shared/src/server/tax-books.ts` (interfaz `TaxBooks`).
+
 ```ts
-export type TaxBook = 'compras' | 'ventas_contribuyente' | 'ventas_consumidor' | 'renta_retenida';
-
-export interface TaxEntryRequest {
-  book: TaxBook; sourceModule: 'cxp' | 'ventas' | 'bancos' | 'gl'; sourceRef: string;
-  period: string;                 // AAAA-MM del libro; por omisión el mes de documentDate
-  documentDate: string; documentTypeCode: string; number: string;
-  partyId: string | null; partySnapshot: { name: string; nrc?: string; nit?: string; dui?: string };
-  amounts: Record<string, string>;     // columnas del libro según `book` (esquema Zod por libro)
-  dte?: { generationCode: string; controlNo: string; seal?: string } | null;   // los dos primeros existen al emitir (§6); el sello llega al aceptarse
-  glEntryId?: string | null;
+interface TaxBooks {                                    // servicio 'taxBooks', opcional: null si `tax` está apagado
+  register(req: TaxEntryRequest): { taxEntryId: string };        // upsert por (sourceModule, sourceRef, book)
+  void(ref: { sourceModule; sourceRef; book }, reason: string, kind?: 'anulado' | 'extraviado' | 'error'): void;
+  updateDte(ref: { sourceModule; sourceRef }, dte: { generationCode; controlNo; seal? }): void;  // lo llama `dte` al aceptar
+  find(ref): { taxEntryId: string; period: string } | null;
 }
-
-export interface TaxBooks {
-  register(tx: Tx, req: TaxEntryRequest): { taxEntryId: string };   // upsert por (sourceModule, sourceRef, book)
-  void(tx: Tx, ref: { sourceModule: string; sourceRef: string; book: TaxBook }, reason: string): void;
-  updateDte(tx: Tx, ref: { sourceModule: string; sourceRef: string }, dte: TaxEntryRequest['dte']): void;  // lo llama el módulo `dte` al aceptar
-}
+// Cálculo: tasas vigentes a la fecha del documento + funciones puras, sin depender de que `tax` esté activo.
+const rates = taxRatesAt(settings, documentDate);                             // @accounting/shared/server
+purchaseTaxes({ taxable, otherIsLarge: supplier.isLargeTaxpayer }, rates);    // { vat, vatWithheld, vatPerceived }
+saleTaxes({ taxable, otherIsLarge: customer.isLargeTaxpayer }, rates);
 ```
+
+Reglas para quien registra:
+
+- **Importes siempre positivos.** La nota de crédito (`documentTypeCode: '05'`) resta por su tipo, no por su signo.
+- `documentTypeCode` es el código de Hacienda (01, 03, 05, 06, 11, 12, 13, 14…). `documentClass` 4 = DTE y exige `dte`.
+- `partyId` puede ser `null`; `partySnapshot` (nombre, NRC, NIT, DUI) se guarda como estaba al registrar.
+- Un documento de sujeto excluido (14) va en `compras` con `excludedAmount` y su renta en `incomeTaxWithheld`. **La renta
+  de un documento se informa una sola vez:** si va en su renglón de compras no se registra otro en `renta_retenida`.
+- El comprobante de retención (07) que respalda `vatWithheld` va en `withholding`. En compras, `vatWithheldFull` es la retención del 13 %.
+- `vatAdvance` es el anticipo del 2 %: en compras, el que le cobraron a la empresa; en ventas, el que ella cobró.
+- `classification` (tipo de operación, costo o gasto, sector, tipo de costo; en ventas, tipo de ingreso) es opcional al
+  registrar: lo que falte se completa en IVA antes de generar los anexos, y volver a registrar sin ella no la borra.
+- La marca "gran contribuyente" del tercero es `PartyInfo.isLargeTaxpayer`; la de la empresa, el ajuste `tax.isLargeTaxpayer`.
 
 - **Período:** `assertOpen(['tax'])` sobre `period`; si está cerrado o presentado, `register` falla y el consumidor
   ofrece al usuario el siguiente período abierto para compras (registro tardío, permitido en el legado); ventas no
@@ -450,64 +465,29 @@ referencia no tiene constructor, `dte/open-questions.md` 7), `tax` sería un ter
 
 ### 6.1 Forma
 
+**Construido (24/12/2026).** Formas en `packages/shared/src/dte.ts`, interfaz `Dte` en
+`packages/shared/src/server/sales-contracts.ts`. Un solo servicio `dte`:
+
 ```ts
-export type DteType = '01' | '03' | '05' | '06' | '11' | '14';   // los que implementa la solución de referencia
-export type DteState =
-  | 'pendiente'                 // grabado en la transacción local; sin firmar
-  | 'firmado'                   // JSON firmado, aún sin transmitir
-  | 'enviado'                   // transmitido, respuesta no recibida (tiempo de espera): se reconsulta, no se reenvía a ciegas
-  | 'aceptado'                  // Hacienda lo recibió y devolvió sello
-  | 'rechazado'                 // Hacienda lo rechazó: se guarda el motivo
-  | 'contingencia'              // emitido en contingencia, pendiente de reportar
-  | 'invalidacion_pendiente'    // evento de invalidación solicitado, sin respuesta
-  | 'invalidado'                // invalidación aceptada
-  | 'descartado';               // nunca transmitido ni aceptado; su número queda consumido
-
-export interface DteIssueRequest {
-  source: 'ventas' | 'cxp'; sourceRef: string;       // sal_documents.id / ap_documents.id
-  dteType: DteType;
-  establishmentId: string; posId: string;            // dte_establishments / punto de venta
-  issueDate: string; issueTime: string;              // fijos desde aquí: no cambian en los reintentos
-  receptor: DteReceptor;                             // instantánea (nombre, identificadores, dirección, correo), no referencia viva
-  lines: DteLine[];                                  // importes en decimal exacto (texto); ya calculados por el emisor
-  summary: DteSummary;                               // totales, descuentos, retenciones, forma de pago, condición
-  reference?: { dteDocumentId: string };             // 05/06: DTE que se corrige o se debita
-  export?: DteExportData;                            // 11
-  notes?: string[];                                  // apéndices; los campos solo de presentación no viajan a Hacienda
-}
-
-export interface DteStatus {
-  state: DteState; controlNo: string; generationCode: string; seal: string | null;
-  rejection: { code: string | null; message: string } | null;      // último rechazo de Hacienda, visible al usuario
-  issuedAt: string; acceptedAt: string | null; attempts: number; nextAttemptAt: string | null;
-  files: { kind: 'pdf' | 'json' | 'qr'; fileId: string }[];
-  mode: 'normal' | 'contingencia';
-}
-
-type DteRef = { source: 'ventas' | 'cxp'; sourceRef: string };
-
-/** Parte síncrona: se llama DENTRO de la transacción del emisor. */
-export interface Dte {
-  issue(tx: Tx, req: DteIssueRequest): { dteDocumentId: string; controlNo: string; generationCode: string };
-  replace(tx: Tx, req: DteIssueRequest): { dteDocumentId: string };   // solo en 'pendiente', 'firmado' o 'rechazado'
-  discard(tx: Tx, ref: DteRef, reason: string): void;                 // documento nunca aceptado que se anula
-  requestInvalidation(tx: Tx, ref: DteRef,
-    req: { kind: string; reason: string; responsible: UserRef; replacementSourceRef?: string }): void;
-  enterContingency(tx: Tx, req: { establishmentId: string; reason: string }): void;   // supervise
-  leaveContingency(tx: Tx, req: { establishmentId: string }): void;
-  status(db: Db | Tx, ref: DteRef): DteStatus | null;
-}
-
-/** Parte asíncrona: la llaman la ruta del emisor DESPUÉS de confirmar y el trabajador; nunca dentro de una transacción. */
-export interface DteDelivery {
-  transmit(ref: DteRef, opts: { waitMs: number }): Promise<DteStatus>;   // firma, envía y espera hasta waitMs
-  reconcile(ref: DteRef): Promise<DteStatus>;                            // consulta a Hacienda; no reenvía
-  runPending(): Promise<{ processed: number }>;                          // un ciclo del trabajador
+interface Dte {
+  // Dentro de la transacción del emisor, sin red:
+  issue(req: DteIssueRequest): { dteDocumentId; controlNo; generationCode };   // idempotente por source+sourceRef
+  replace(req: DteIssueRequest): DteIssued;                      // corrige un rechazado: mismo número y código
+  discard(ref, reason): void;                                    // nunca aceptado por Hacienda
+  requestInvalidation(ref, req: { kind: '1'|'2'|'3'; reason; replacement?; requester? }): void;
+  status(ref): DteStatus | null;
+  // Fuera de toda transacción:
+  transmit(ref, opts?: { waitMs }): Promise<DteStatus>;
+  reconcile(ref): Promise<DteStatus>;
 }
 ```
 
+Contingencia, establecimientos y credenciales se manejan desde las pantallas del módulo (`/api/dte`). Un rechazado por datos del
+cliente o de la empresa se corrige con `replace` (mismo número y código, 24 horas); si el error está en los importes, se anula la
+venta y se emite otra.
+
 **Tablas** (todas con `empresa_id`; dinero en decimal exacto, no en enteros): `dte_documents` (estado, `control_no`
-único por empresa + ambiente, `generation_code`, sello, fechas, totales, JSON armado, JSON firmado, respuesta de Hacienda),
+único por empresa + ambiente + **año**, `generation_code`, sello, fechas, totales, JSON armado, JSON firmado, respuesta de Hacienda),
 `dte_lines`, `dte_attempts` (cada transmisión, consulta o evento: solicitud, respuesta, resultado), `dte_invalidations`,
 `dte_contingency_events`, `dte_establishments` (códigos de establecimiento y punto de venta ante Hacienda),
 `dte_settings` (ambiente y normativa por empresa, referencias a secretos: nunca el secreto), `dte_files` (→ `core_files`).
@@ -583,15 +563,16 @@ corrige con nota de crédito (05) o con invalidación.
 
 ### 6.5 Numeración
 
-- El **número de control** sale de `sequences.next` con `scope = 'dte'` y una llave por **empresa + ambiente +
-  establecimiento + punto de venta + tipo de documento**; se consume en la misma transacción que el documento (si éste
+- El **número de control** sale de `sequences.next` con `scope = 'dte'` y una llave por **empresa + ambiente + año + alcance**. El
+  alcance es configurable: `empresa`, `establecimiento` (por omisión) o `autorizado` (punto de venta y tipo, solo con resolución de
+  Hacienda; [normativa-v2.md](../legacy/dte/normativa-v2.md)). Vuelve a 1 cada año. Se consume en la misma transacción que el documento (si éste
   falla, el número no se gasta). Pruebas y producción llevan correlativos separados. El formato del número de control es
   el de la normativa y de `dte/business-rules.md` §5; la plataforma lo arma desde esa llave y su correlativo propio (ya no
   se derivan los últimos 8 caracteres del número del ERP).
-- **Piso inicial:** el último número que la solución .NET ya usó para esa serie (§6.12). `next` no devuelve nunca un número
+- **Piso inicial:** el último número que la solución .NET ya usó para esa serie (§6.12); solo aplica al año del corte. `next` no devuelve nunca un número
   menor ni igual, y un número **aceptado jamás se reutiliza**. Los números de DTE `descartado` o `rechazado` quedan
-  consumidos; un reporte de **huecos** los lista. Si la normativa permite reutilizar el número de un documento rechazado
-  es una pregunta abierta (§6.10); por omisión no se reutiliza.
+  consumidos; un reporte de **huecos** los lista. Un
+  rechazado que se corrige conserva su número y su código (§6.7).
 - El número interno del documento de venta (`sal_series`) es independiente del número de control.
 
 ### 6.6 Validación antes de firmar
@@ -609,26 +590,23 @@ con el campo y la regla.
 
 **Rechazo.** El motivo (código y mensaje) se guarda en `dte_documents`/`dte_attempts` y se muestra en la pantalla del
 documento de venta y en la de pendientes (la solución de referencia no lo hace: solo marca `FALLO`). El documento de
-venta **no se pierde**: ya está grabado y contabilizado (decisión abierta, §6.10), con su estado fiscal «rechazado». El
-usuario lo corrige: `sales` modifica el documento, que llama `Dte.replace` (mismo registro, estado `pendiente`, mismo
-número y código mientras el motivo sea de contenido; si Hacienda exige uno nuevo, se descarta y se emite otro DTE con
-número nuevo), o lo anula (`discard`). Un fallo por conexión o por duplicado no es rechazo de contenido (§6.3).
+venta **no se pierde**: ya está grabado y contabilizado, con su estado fiscal «rechazado». El usuario corrige los datos del
+cliente o de la empresa y vuelve a enviar: `Dte.replace` (mismo registro, número y código; hay 24 horas y la pantalla muestra la
+hora límite). Si el error está en los importes, se anula (`discard`) y se emite otro. Un fallo por conexión o por duplicado no es rechazo de contenido (§6.3).
 
 **Invalidación (anulación).** `requestInvalidation` se llama en la **misma transacción** que anula el documento de venta
 (contratos §1.4, §4) y registra el evento en `dte_invalidations`; la transmisión es asíncrona como la emisión. Tipo y motivo
 son obligatorios y elegibles (la solución de referencia usa un tipo fijo y nunca envía el documento de reemplazo). La
-solución de referencia **no valida plazos de invalidación**; el módulo nativo **debe** hacerlo: calcula el plazo por tipo
-de documento y bloquea o exige `supervise` según corresponda. **Los plazos y las condiciones por tipo deben confirmarse
-con la normativa vigente**; hasta entonces el módulo los toma de una tabla en `dte_settings`, sin valores escritos en el
-código.
+solución de referencia **no valida plazos de invalidación**; el módulo nativo calcula el plazo por tipo y **bloquea antes de
+anular**: 01 y 11, 3 meses desde el sello; 03, 05 y 06, décimo día hábil del mes siguiente. Los dos valores están en Configuración.
+Los feriados todavía no se descuentan. Con tipo 1 o 3 se exige el documento que reemplaza.
 
 **Contingencia.** La solución de referencia **no tiene flujo productivo de contingencia** (solo una herramienta para las
 pruebas de Hacienda). El módulo nativo lo define como operaciones del contrato: `enterContingency` (por establecimiento,
 con motivo y permiso `dte.contingency.enter`; propuesta: manual cuando el trabajador detecta que no hay conexión, con
 opción automática por empresa), emisión de documentos con la marca de contingencia, `leaveContingency` y el **reporte
-posterior** del evento y de los documentos a Hacienda, tras el cual cada uno pasa a `aceptado` o `rechazado`. Tipos de
-contingencia, contenido del evento, plazos y qué sigue cuando falla el reporte **deben confirmarse con la normativa
-vigente**; el spec de la solución de referencia solo documenta el constructor del evento (esquema v4, uso de pruebas).
+posterior** del evento y de los documentos a Hacienda, tras el cual cada uno pasa a `aceptado` o `rechazado`. El evento se envía en 24 horas y los
+documentos en 72 ([normativa-v2.md](../legacy/dte/normativa-v2.md)); el spec de la solución de referencia solo documenta el constructor del evento (esquema v4, uso de pruebas).
 
 ### 6.8 Salidas, archivos y correo
 
@@ -669,10 +647,9 @@ establecimientos, ambiente, normativa y secretos = `dte.settings.manage` (paquet
 externa: el trabajador corre dentro de la API con el contexto de la empresa. **Bitácora:** cada cambio de estado y cada
 intento (`dte_attempts`) en la misma transacción que lo registra; `via: 'dte'`.
 
-**Abiertas para el negocio o la norma:** (1) ¿el documento de venta se contabiliza al grabar (propuesto) o solo al
-aceptarse el DTE? Contabilizar al grabar exige reverso si el DTE se descarta; (2) ¿se reutiliza el número de control de un
-documento rechazado?; (3) plazos de invalidación, tipos y reporte de contingencia; (4) valor de `waitMs`; (5) si los
-libros de IVA declaran solo DTE aceptados o en contingencia.
+**Resuelto con la norma (24/12/2026):** el documento se contabiliza y entra a los libros **al grabar**, con su fecha de generación;
+el rechazado corregido conserva número y código; plazos de invalidación y contingencia (§6.7). **Abierto:** valor de `waitMs`
+y lo anotado en MS-59.
 
 ### 6.11 Pruebas y referencia
 

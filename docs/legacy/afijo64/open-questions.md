@@ -26,7 +26,7 @@ Las preguntas sobre normas tributarias están marcadas **[revisar contra la norm
 7. **Depreciación fiscal vs financiera y vida útil.** 140 de 143 activos tienen 2 años de vida (cuota 1/24 mensual); hay 3, 4 y 8 años en uno cada uno. Solo existe un plan por activo. ¿El plazo de 2 años obedece a la norma fiscal, a una política
    del cliente o a ambas? ¿Se necesitan dos libros (financiero y fiscal) o un solo plan? ¿Hay tasas máximas por clase? **[revisar contra la norma vigente]**. *Propuesta:* un solo plan por activo, con vida útil por categoría como valor por omisión
    (editable) y sin validar contra tasas fiscales hasta tener la norma.
-8. **Redondeo y última cuota.** La cuota se redondea a centavos y la última cuota es el saldo; esa rama no se ha ejercido en producción (ningún activo ha terminado). *Propuesta:* mantener y cubrirla con pruebas. ¿El contador acepta la diferencia de centavos en la última cuota?
+8. **Redondeo y última cuota.** La cuota se redondea a centavos y la última cuota es el saldo; en las corridas que solo están en el libro, 17 activos se pasaron por centavos y 62 por una cuota completa (business-rules §6.2). *Propuesta:* mantener y cubrirla con pruebas. ¿El contador acepta la diferencia de centavos en la última cuota?
 9. **Activos "No Depreciables".** El tipo se captura pero la corrida lo ignora: **11 de los 13 activos no depreciables y el de tipo 0 han sido depreciados** 14 meses. *Propuesta:* respetar el tipo (no entran en la corrida). Pero primero confirmar con el cliente
    cuál es la intención: ¿están mal clasificados (y deben seguir depreciando) o mal calculados (terrenos, obras en proceso) y hay que revertir sus depreciaciones? Resolver antes de la primera corrida en el sistema nuevo.
 10. **"Porcentaje" y "Depre Anual".** Son informativos (el porcentaje se teclea; 132 de 143 = 100 / años). *Propuesta:* mostrarlos calculados y no migrarlos.
@@ -42,7 +42,7 @@ Las preguntas sobre normas tributarias están marcadas **[revisar contra la norm
     fecha, tipo, importe de venta, acumulado al corte, valor en libros, ganancia/pérdida y partida por el contrato del libro mayor. Preguntas: ¿se deprecia el mes de la baja (completo, medio, nada)? ¿Qué cuentas de ganancia y pérdida? Mientras no
     haya respuesta, el activo se desactiva sin partida y se avisa.
 15. **Mejoras y adiciones.** No existen (se editaría el costo o se crearía otro activo). *Propuesta:* no construir; se registra como un activo nuevo ligado al original. ¿Algún cliente capitaliza mejoras sobre el activo existente?
-16. **Traslados entre áreas o responsables.** Hoy solo se edita el campo, sin historial. *Propuesta:* historial automático en la bitácora de auditoría (quién, cuándo, valor anterior y nuevo) y un reporte "activos por responsable/área"; tabla de traslados solo si el negocio lo pide.
+16. **Traslados entre áreas o responsables.** Hoy el responsable se edita sin historial, y el área no se puede cambiar después de agregar. *Propuesta:* permitir ambos, con historial automático en la bitácora de auditoría (quién, cuándo, valor anterior y nuevo) y un reporte "activos por responsable/área"; tabla de traslados solo si el negocio lo pide.
 17. **Alta con partida de compra.** La compra se contabiliza a mano en CONTAC (hay partidas que tocan las cuentas de activo). *Propuesta:* fuera de alcance de la primera versión; después, "contabilizar compra" opcional desde el alta.
 18. **Revaluaciones.** No existen. *Propuesta:* no construir.
 
@@ -51,8 +51,8 @@ Las preguntas sobre normas tributarias están marcadas **[revisar contra la norm
 19. **Tipo de partida y numeración.** El usuario teclea el tipo cada mes (en disco siempre el mismo) y el número se propone como último + 1 del mes. *Propuesta:* un tipo configurado por empresa (`fa_settings.entry_type_id`), número asignado por el libro mayor.
 20. **Líneas por activo vs agrupadas.** El sistema escribe **dos líneas por activo** (hasta 280 líneas en una partida) con el código del activo en el detalle; la versión agrupada por cuenta está comentada. *Propuesta:* agrupar por (cuenta de gasto, centro de costo)
     y (cuenta de depreciación acumulada), con el detalle por activo en el módulo; mismo total. Si el contador revisa la partida línea por línea, mantener "una línea por activo" (`post_mode = 'por_activo'`). ¿Cuál prefiere?
-21. **Partidas de 2023-01 y 2023-02.** Para esos dos meses, el cargo y el abono de la partida en CONTAC son **el doble** del total de la corrida de activo fijo, con unas 15 líneas manuales (tipo de movimiento 2) más cada una. Los otros 12 meses cuadran al centavo.
-    ¿Se editaron a mano? ¿Se corrió dos veces? ¿El libro es el correcto y la corrida está subestimada, o al revés? *Propuesta:* importar esas dos partidas como `importado` (no `activo_fijo`) y reportar la diferencia; no usarlas para la paridad hasta tener respuesta.
+21. **Reclasificación mensual del gasto.** *Aclarado en parte (2026-12-24):* las partidas de 2023-01 y 2023-02 no están duplicadas; llevan 25 líneas manuales que trasladan el gasto recién cargado a otras cuentas, cerca de 80 % de tipo activo.
+    ¿Es una práctica de cada mes? ¿A qué corresponde (por ejemplo, costo de producción en proceso)? *Propuesta:* se hace en una partida aparte, porque la de depreciación no se edita. Al importar, esas partidas conservan sus líneas como `importado`.
 22. **Centro de costo en las líneas.** El cargo al gasto lleva el centro de costo contable del activo; el abono a depreciación acumulada **no lleva ninguno**. *Propuesta:* mantener (el gasto es el que se analiza por centro de costo). ¿Se necesita en el abono?
 23. **Edición manual y marca de origen.** CONTAC no distingue las partidas de activo fijo (`GENERADO = 0`, por un parámetro mal pasado) y las deja editar; el libro bloquea solo las de Bancos. *Propuesta:* `source = 'activo_fijo'` y bloqueo de edición manual
     (solo anular la corrida desde el módulo, que revierte la partida). ¿Hay casos en que el contador necesita ajustar la partida a mano? Si sí, ¿cómo se concilia con la corrida?
@@ -70,7 +70,7 @@ Las preguntas sobre normas tributarias están marcadas **[revisar contra la norm
 
 ## F. Reportes y operación
 
-30. **Reportes.** Se conservan los cuatro (registro de activos, por cuenta contable, cuadro de activo fijo a una fecha, depreciaciones por rango de meses). Defectos a corregir: el filtro "Todos los Activos" ignora los rangos y trae solo los de tipo 2;
+30. **Reportes.** Se conservan los cuatro (registro de activos, por cuenta contable, cuadro de activo fijo a una fecha, depreciaciones por rango de meses). Defectos a corregir: el filtro "Todos los Activos" trae todos los de tipo 2 sin respetar rangos (ni la fecha de corte en el Cuadro) y deja fuera los de tipo 0;
     el reporte "por cuenta contable" imprime con el diseño equivocado. *Propuesta:* corregir; añadir **conciliación contra el libro mayor** (saldo de las cuentas de activo y depreciación acumulada vs módulo), calendario anual de depreciación por activo y
     reporte de activos totalmente depreciados. ¿Qué otros reportes exige el cliente o la autoridad (por ejemplo un anexo anual de activos)? **[revisar contra la norma vigente]**
 31. **Permisos.** Hoy cada pantalla se otorga por usuario. *Propuesta:* `capture` para activos y catálogos, `supervise` para generar y anular la corrida, `reports` para reportes.

@@ -2,10 +2,12 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { Printer } from 'lucide-react'
+import type { ReportDoc } from '@accounting/shared'
 import { errorMessage } from '@/lib/api'
 import { useEmpresa } from '@/lib/empresa'
 import { usePermissions } from '@/lib/permissions'
 import { Button } from '@/components/ui/button'
+import { ExportButtons } from '@/components/ui/export-buttons'
 import { Alert, Loading, PageHeader } from '@/components/ui/feedback'
 import { openPrintPreview } from '@/lib/print'
 
@@ -49,12 +51,14 @@ export type ReportFrameProps = {
   ready?: boolean
   // Set false when the screen prints its own layout instead of the common header.
   printHeader?: boolean
+  // Builds the PDF / Excel document; null while there is no data. Omit to hide the buttons.
+  exportDoc?: (() => ReportDoc) | null
   children: ReactNode
 }
 
 // Common frame of every report: header, parameter bar, print header and the
 // loading / empty / error / no-permission states.
-export function ReportFrame({ title, range, params, loading, error, empty, ready = true, printHeader = true, children }: ReportFrameProps) {
+export function ReportFrame({ title, range, params, loading, error, empty, ready = true, printHeader = true, exportDoc, children }: ReportFrameProps) {
   const { empresa } = useEmpresa()
   const { can } = usePermissions()
   if (!can('gl.report.view')) {
@@ -73,9 +77,12 @@ export function ReportFrame({ title, range, params, loading, error, empty, ready
         subtitle={range ? `${empresa.name} · ${range}` : empresa.name}
         actions={
           can('gl.report.export') && (
-            <Button onClick={openPrintPreview}>
-              <Printer size={14} /> Imprimir
-            </Button>
+            <>
+              <Button onClick={openPrintPreview}>
+                <Printer size={14} /> Imprimir
+              </Button>
+              {exportDoc !== undefined && <ExportButtons doc={ready && !loading && !error && !empty ? exportDoc : null} />}
+            </>
           )
         }
       />

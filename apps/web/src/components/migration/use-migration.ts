@@ -50,6 +50,14 @@ export function useStartRun() {
   })
 }
 
+export function useApplyRun() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (trialId: string) => apiFetch<MigrationRunSummary>(`${API}/runs/${trialId}/apply`, { method: 'POST' }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: migrationKeys.runs }),
+  })
+}
+
 export function useDecide() {
   const qc = useQueryClient()
   return useMutation({

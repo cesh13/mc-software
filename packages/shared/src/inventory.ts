@@ -63,7 +63,10 @@ export const itemInput = z.object({
   inventoryAccountId: optionalId,
   cogsAccountId: optionalId,
 })
-export const itemUpdate = itemInput.partial()
+// Without the defaults of a new item: a field that is not sent must stay as it is.
+export const itemUpdate = itemInput.extend({
+  unit: text('la unidad', 20), isService: z.boolean(), tracksLots: z.boolean(),
+}).partial()
 export const movementTypeInput = z.object({
   code: code(3), name: text('el nombre', 60),
   direction: z.enum(INV_DIRECTIONS), kind: z.enum(INV_KINDS),
@@ -128,6 +131,8 @@ export type InvDocument = {
   entry: { entryId: string; number: string; period: string } | null
   // Module that owns the document (contract `stock`); null for inventory's own.
   source: string | null
+  // Came from the legacy system: read-only, its entry is in the imported accounting.
+  imported: boolean
   lines: InvDocumentLine[]
 }
 export type InvDocumentSummary = Omit<InvDocument, 'lines' | 'entry'> & { lineCount: number }

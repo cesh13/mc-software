@@ -107,6 +107,10 @@ export function voidDocument(ctx: Ctx, id: string, reason: string, allowNegative
   if (doc.source) {
     throw new RuleError(`El movimiento viene de otro módulo (${doc.source}); anule el documento de origen.`, 409, 'document_from_other_module')
   }
+  // Its entry is in the imported accounting without a link, so voiding would leave the ledger behind.
+  if (doc.legacyKey) {
+    throw new RuleError('El movimiento viene del sistema anterior y no se puede anular; corríjalo con un ajuste.', 409, 'document_imported')
+  }
   const date = periodsOf(ctx).status(doc.date, 'inventory') === 'open' ? doc.date : today()
   inTx(ctx, (tx) => {
     reverseDocument(tx, doc, { date, reason, allowNegative })

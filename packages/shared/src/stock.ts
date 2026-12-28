@@ -16,6 +16,9 @@ export type StockLine = {
   quantity: Qty
   // Required on 'in' unless it is a return. Salidas are valued by inventory.
   unitCost?: string | null
+  // Exact value of an entrada when the document states it (an invoice line): it is
+  // kept to the cent and the unit cost is derived from it.
+  totalCost?: Money | null
   lotNo?: string | null
   expiresOn?: string | null
   // A return: goes back at the cost of that movement, up to its quantity.
@@ -38,4 +41,6 @@ export type StockPostResult = {
   movements: { movementId: string; lineIndex: number; unitCost: string; totalCost: Money }[]
   totalCost: Money
 }
+// Accounts of a product: its own, else its group's; null when neither has one.
+export type ItemAccounts = { inventory: string | null; cogs: string | null }
 export type OnHandQuery = { itemId: string; warehouseId?: string; lotNo?: string; at?: string }

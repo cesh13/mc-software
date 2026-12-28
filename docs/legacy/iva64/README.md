@@ -8,6 +8,7 @@ Target en la nueva plataforma: módulo nuevo `tax` (IVA y retenciones de renta).
 Documentos:
 
 - [business-rules.md](business-rules.md) — reglas de negocio extraídas del código
+- [anexos-f07.md](anexos-f07.md) — anexos vigentes del F-07 según el manual de Hacienda, y en qué difiere el sistema anterior
 - [data-model.md](data-model.md) — tablas legadas, modelo propuesto (`tax_`) y notas de migración
 - [open-questions.md](open-questions.md) — decisiones pendientes para el negocio
 

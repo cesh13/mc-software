@@ -2,24 +2,42 @@ import Database from 'better-sqlite3-multiple-ciphers'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { Hono } from 'hono'
+import { mkdtempSync, rmSync } from 'fs'
+import { tmpdir } from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { nowIso, type CurrentUser, type Db } from '@accounting/shared/server'
 import * as schema from '../db/schema.js'
 import { registerCoreServices } from '../core/index.js'
+import { initSecrets } from '../core/secrets.js'
+import { runJobs } from '../lib/jobs.js'
 import { loadModules } from '../lib/module-loader.js'
 import { EMPRESA_HEADER, handleError, type PlatformDeps } from '../middleware/module-context.js'
 import { createEmpresasRoute } from '../routes/empresas.js'
 import { createEmpresaProfileRoute } from '../routes/empresa-profile.js'
 import { createAuditRoute } from '../routes/audit.js'
+import { createMhCatalogsRoute } from '../routes/mh-catalogs.js'
+import { createExportsRoute } from '../routes/exports.js'
+import { createFilesRoute } from '../routes/files.js'
 import { createMigrationRoute } from '../routes/migration.js'
 import { createPermissionsRoute } from '../routes/permissions.js'
+import { createBackupsRoute } from '../routes/backups.js'
+import { createBackupService } from '../lib/backup/service.js'
+import { getDataDir } from '../lib/data-dir.js'
 import { createEmpresaSettingsRoute } from '../routes/empresa-settings.js'
 import { createEmpresaModulesRoute } from '../routes/empresa-modules.js'
 import type { ModuleManifest } from '@accounting/shared'
+import { createAccountRoute } from '../routes/account.js'
 import { createUsersRoute, type CreateAccount } from '../routes/users.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
+// Files written by tests never land in the repository.
+if (!process.env.ACCOUNTING_DATA_DIR) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'mc-test-'))
+  process.env.ACCOUNTING_DATA_DIR = dir
+  process.on('exit', () => rmSync(dir, { recursive: true, force: true }))
+}
+
 const repoRoot = path.resolve(here, '..', '..', '..', '..')
 
 export type TestRequest = {
@@ -47,6 +65,8 @@ export type TestSqlite = {
 export async function createTestApp(opts: {
   modules: string[]
   createAccount?: CreateAccount
+  // Where backups read and write. Default: the temporary folder of the process.
+  dataDir?: string
   // Extra in-memory modules (e.g. fake providers/consumers); installed globally.
   extraManifests?: ModuleManifest[]
 }) {
@@ -56,6 +76,7 @@ export async function createTestApp(opts: {
   const db = drizzle(raw, { schema }) as unknown as Db
   migrate(db, { migrationsFolder: path.join(here, '..', 'db', 'migrations') })
 
+  initSecrets('test-key')
   const empresaId = 'empresa-test'
   const now = nowIso()
   db.insert(schema.coreEmpresas)
@@ -77,9 +98,21 @@ export async function createTestApp(opts: {
   app.route('/api/empresas', createEmpresasRoute(deps))
   app.route('/api/empresa-profile', createEmpresaProfileRoute(deps))
   app.route('/api/audit', createAuditRoute(deps))
+  app.route('/api/mh-catalogs', createMhCatalogsRoute(deps))
+  app.route('/api/exports', createExportsRoute(deps))
+  app.route('/api/files', createFilesRoute(deps))
   app.route('/api/users', createUsersRoute(deps, { createAccount: opts.createAccount }))
+  app.route('/api/account', createAccountRoute(deps, {
+    resolveSession: async (h) => {
+      const user = await deps.resolveUser(h)
+      return user && { user, token: h.get('x-test-session') ?? '' }
+    },
+  }))
   app.route('/api/permissions', createPermissionsRoute(deps))
-  app.route('/api/migration', createMigrationRoute(deps))
+  let restarts = 0
+  const backup = createBackupService({ db: deps.db, dataDir: opts.dataDir ? () => opts.dataDir! : getDataDir, key: null, restart: () => void restarts++ })
+  app.route('/api/migration', createMigrationRoute(deps, backup))
+  app.route('/api/backups', createBackupsRoute(deps, backup))
   app.route('/api/empresa-settings', createEmpresaSettingsRoute(deps))
   for (const m of opts.extraManifests ?? []) {
     raw.prepare("insert into modules (id, name, version, is_enabled, is_always_on, installed_at) values (?, ?, ?, 1, ?, 'x')")
@@ -122,5 +155,8 @@ export async function createTestApp(opts: {
     return { status: res.status, json }
   }
 
-  return { app, db, sqlite, empresaId, loaded, catalog, directory, request }
+  // One round of the background jobs, for every active empresa.
+  const jobs = (only?: string) => runJobs({ db: deps.db, catalog, directory }, only)
+
+  return { app, db, sqlite, empresaId, loaded, catalog, directory, request, jobs, backup, restarts: () => restarts }
 }

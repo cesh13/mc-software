@@ -4,6 +4,7 @@ import { RouteGuard } from '@/components/RouteGuard'
 import SessionGuard from '@/components/SessionGuard'
 import Sidebar from '@/components/Sidebar'
 import TopBar from '@/components/TopBar'
+import HelpPanel from '@/components/help/HelpPanel'
 import { PermissionsProvider } from '@/lib/permissions'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -19,6 +20,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <RouteGuard>{children}</RouteGuard>
               </main>
             </div>
+            <HelpPanel />
           </div>
           <PrintPreviewBar />
         </PermissionsProvider>

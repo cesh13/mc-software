@@ -16,10 +16,15 @@ export const ROLE_DESCRIPTIONS: Record<AssignableRole, string> = {
   consulta: 'Solo ver reportes.',
 }
 
+// Same rule as the API (lib/identity.ts).
+export const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,29}$/i
+export const USERNAME_HINT = 'De 3 a 30 letras sin tilde, números, puntos o guiones, sin espacios.'
+
 export type AdminUser = {
   id: string
   name: string
-  email: string
+  username: string | null
+  email: string | null // null: a local account, without email
   role: string
   banned: boolean
   empresaIds: string[]
@@ -27,8 +32,10 @@ export type AdminUser = {
 
 export type UserForm = {
   name: string
+  username: string
   email: string
   password: string
+  mustChangePassword: boolean
   role: AssignableRole
   empresaIds: string[]
 }
@@ -50,7 +57,7 @@ export function useUserMutations() {
   })
   // Changes run one after the other; the first failure stops the rest.
   const update = useMutation({
-    mutationFn: async (v: { id: string; patch?: { name?: string; role?: string }; empresaIds?: string[] }) => {
+    mutationFn: async (v: { id: string; patch?: { name?: string; username?: string | null; role?: string }; empresaIds?: string[] }) => {
       if (v.patch) await apiFetch(`/api/users/${v.id}`, { method: 'PATCH', json: v.patch })
       if (v.empresaIds) await apiFetch(`/api/users/${v.id}/empresas`, { method: 'PUT', json: { empresaIds: v.empresaIds } })
     },

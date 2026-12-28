@@ -28,8 +28,11 @@ function averaged(qty: Decimal, value: Decimal, fallback: string): string {
   return qty.gt(0) ? unit(value.div(qty)) : fallback
 }
 
-// Entry at a given unit cost (or with a known total, for reversals of salidas).
-export function costIn(ctx: Ctx, itemId: string, quantity: string, cost: { unitCost: string } | { total: string }) {
+// Entry at a given unit cost, or with a known total: a reversal of a salida, or a
+// purchase whose invoice states it (only the latter sets the last cost).
+export function costIn(
+  ctx: Ctx, itemId: string, quantity: string, cost: { unitCost: string } | { total: string; isPurchase?: boolean },
+) {
   const st = costState(ctx, itemId)
   const total = 'total' in cost ? toMoney(cost.total) : toMoney(new Decimal(quantity).mul(cost.unitCost))
   const unitCost = 'unitCost' in cost ? unit(cost.unitCost) : unit(new Decimal(quantity).isZero() ? 0 : new Decimal(total).div(quantity))
@@ -37,7 +40,7 @@ export function costIn(ctx: Ctx, itemId: string, quantity: string, cost: { unitC
   const value = new Decimal(st.value).plus(total)
   save(ctx, itemId, {
     quantity: toQty(qty), value: toMoney(value), averageCost: averaged(qty, value, unitCost),
-    lastCost: 'unitCost' in cost ? unitCost : st.lastCost,
+    lastCost: 'unitCost' in cost || cost.isPurchase ? unitCost : st.lastCost,
   })
   return { unitCost, total }
 }

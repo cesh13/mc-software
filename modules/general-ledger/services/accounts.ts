@@ -6,7 +6,7 @@ import type { Ctx } from '../lib/context.js'
 
 // Read-only access to the chart of accounts (owned by chart-of-accounts).
 
-export type Account = ReportAccount & { requiresCostCenter: boolean; isActive: boolean }
+export type Account = ReportAccount & { requiresCostCenter: boolean; budgetGroupId: string | null; isActive: boolean }
 
 const cols = {
   accountId: acc.id,
@@ -17,6 +17,7 @@ const cols = {
   parentId: acc.parentId,
   isDetail: acc.isDetail,
   requiresCostCenter: acc.requiresCostCenter,
+  budgetGroupId: acc.budgetGroupId,
   isActive: acc.isActive,
 }
 

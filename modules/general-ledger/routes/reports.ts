@@ -4,14 +4,22 @@ import {
   accountLedgerQuery,
   annualCloseInput,
   balanceSheetQuery,
+  budgetReportQuery,
+  comparativeQuery,
+  costCenterBalancesQuery,
   incomeStatementQuery,
   journalQuery,
+  statementReportQuery,
   trialBalanceQuery,
 } from '@accounting/shared'
 import { ctxOf } from '../lib/context.js'
 import { trialBalance } from '../services/trial-balance.js'
 import { accountLedger } from '../services/account-ledger.js'
 import { balanceSheet, incomeStatement, journal } from '../services/statements.js'
+import { budgetReport } from '../services/budget-report.js'
+import { comparative } from '../services/comparative.js'
+import { costCenterBalances } from '../services/cost-center-balances.js'
+import { statementReport } from '../services/statement-report.js'
 import { applyAnnualClose, previewAnnualClose } from '../services/annual-close.js'
 
 const router = new Hono<ModuleEnv>()
@@ -32,6 +40,13 @@ router.get('/reports/income-statement', (c) => {
   const q = incomeStatementQuery.parse(c.req.query())
   return c.json(incomeStatement(ctxOf(c), q.from, q.to, q.includeClosing))
 })
+
+router.get('/reports/budget', (c) => c.json(budgetReport(ctxOf(c), budgetReportQuery.parse(c.req.query()))))
+router.get('/reports/statement', (c) => c.json(statementReport(ctxOf(c), statementReportQuery.parse(c.req.query()))))
+router.get('/reports/comparative', (c) => c.json(comparative(ctxOf(c), comparativeQuery.parse(c.req.query()))))
+router.get('/reports/cost-center-balances', (c) =>
+  c.json(costCenterBalances(ctxOf(c), costCenterBalancesQuery.parse(c.req.query()))),
+)
 
 // Annual close (cierre anual).
 router.use('/annual-close/*', requirePermission('gl.annual_close.run'))

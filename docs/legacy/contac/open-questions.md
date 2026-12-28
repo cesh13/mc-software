@@ -51,10 +51,10 @@ Decisiones que necesitamos del negocio antes o durante la construcción.
 
 7. ¿Cuáles reportes de la lista ya **no** se usan? (en particular: "B. Comprobación 2",
    "Estado de Cambio", "Numerar Páginas", "Copiar Archivo").
-8. Estados de resultados: hoy existen comercial, industrial, mensual, definido y comparativos.
+8. ✅ (construido con la propuesta, ver [ampliacion-2026-12.md](ampliacion-2026-12.md)) Estados de resultados: hoy existen comercial, industrial, mensual, definido y comparativos.
    Propuesta: un solo motor con plantillas (comercial / industrial / personalizadas).
 9. ¿Se imprimen libros legales foliados (Diario, Mayor)? ¿Formato exigido por Hacienda?
-10. ¿Qué formato tiene el archivo de "Subir Partida Contable" e "Importar Catálogo"?
+10. ✅ (construido, ver [ampliacion-2026-12.md](ampliacion-2026-12.md)) ¿Qué formato tiene el archivo de "Subir Partida Contable" e "Importar Catálogo"?
     - **Respondida por el código (2026-11-12):** ambos son CSV de columnas fijas (el catálogo,
       separado por `;`). Detalle en el [mapa de menú](README.md).
 

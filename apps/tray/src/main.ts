@@ -4,7 +4,7 @@ import { env, loadConfig, saveConfig, serverUrl, type Config } from './config'
 import { probeServer, registerIpc } from './ipc'
 import { log } from './logger'
 import { getStatus, onStatus, restartServer, startServer, stopServer, waitUntilRunning } from './server-manager'
-import { balloon, createTray, refreshTray } from './tray'
+import { balloon, createTray, refreshTray, setLastBackup } from './tray'
 import { checkNow, initUpdater, installNow, onUpdateChange } from './updater'
 import { hasMainWindow, notify, openMainWindow, openSetupWindow, setCloseHook, showMain } from './windows'
 
@@ -97,8 +97,15 @@ async function runServerMode(cfg: Config): Promise<void> {
   })
 
   startServer(cfg.port)
+  // The tray shows when the last backup was made.
+  const readBackup = async () => {
+    const r = await probeServer('127.0.0.1', cfg.port)
+    if (r.ok) setLastBackup(r.lastBackup ?? null)
+  }
+  setInterval(() => void readBackup(), 5 * 60_000)
   if (!env.noStartup) app.setLoginItemSettings({ openAtLogin: true })
   if (await waitUntilRunning()) {
+    void readBackup()
     openMainWindow(serverUrl(cfg))
     initUpdater({ beforeInstall: shutdown })
   } else {

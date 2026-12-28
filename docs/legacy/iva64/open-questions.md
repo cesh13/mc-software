@@ -6,6 +6,9 @@ nadie contradice). Contexto: solo se pudo revisar **una empresa** (unos siete a�
 Donde una pregunta toca porcentajes, umbrales, códigos o formatos de Hacienda, la propuesta es **la que hace el sistema anterior** y debe
 **verificarse contra la normativa y el instructivo vigentes** antes de construir.
 
+> **Resueltas en la verificación del 24/12/2026** (código, datos y manual oficial del F-07): 22 y 23 ([anexos-f07.md](anexos-f07.md)),
+> 24b y 24c (la renta de excluidos no va en el anexo 5 y las notas van en positivo), 28, 32 y 33. La respuesta está al final de cada una.
+
 ## A. Alcance e integración con otros módulos
 
 1. **¿IVA64 queda como libro independiente o `tax` se alimenta siempre de los demás módulos?** Hoy los documentos llegan por cuatro vías
@@ -87,12 +90,12 @@ Donde una pregunta toca porcentajes, umbrales, códigos o formatos de Hacienda, 
 
 ## G. Datos y migración
 
-28. **Terceros faltantes.** 166 compras y 27 ventas apuntan a un NRC que no existe en los maestros, y 2,395 ventas a contribuyentes no tienen NRC. *Propuesta:* crear el tercero con el nombre del documento y dejarlo para revisión; ¿los 2,395 son consumidores finales mal clasificados, notas o errores?
+28. **Terceros faltantes.** 166 compras y 27 ventas apuntan a un NRC que no existe en los maestros, y 2,395 ventas a contribuyentes no tienen NRC. *Propuesta:* crear el tercero con el nombre del documento y dejarlo para revisión; ¿los 2,395 son consumidores finales mal clasificados, notas o errores? **Resuelta:** son documentos anulados (2,394 con total 0); se importan como anulados y solo 1 requiere revisión.
 29. **Totales que no cuadran.** 63 compras tienen un total distinto de la suma de sus componentes; 151 compras y 136 ventas tienen un IVA distinto de base × tasa. *Propuesta:* conservar el dato original y reportar; ¿el IVA del documento fiscal es siempre el correcto?
 30. **Transferencias pasadas.** La bitácora registra 41 transferencias de compras pero no queda ninguna fila transferida. ¿De dónde salen entonces las compras (captura, JSON, CSV)? *Propuesta:* importarlas como manuales.
 31. **Correlativo de renta.** La tabla `CORREN` no está en la copia (y `RENTAT` tiene 3 filas). ¿Se usa el control de renta? *Propuesta:* arrancar la numeración del mayor existente + 1; si no se usa, dejar la pantalla para después.
-32. **Combos con valor `0`.** Tipo de operación, clasificación, sector y tipo de costo/gasto tienen ~420 filas con `0` además de las vacías, y los índices guardados (1, 2, …) no son los códigos de la declaración. *Propuesta:* tabla de equivalencias confirmada por el contador.
-33. **`TIPOC` de proveedores/clientes** (0 y 1; "Nacional/Extranjero"): ¿qué número es cada uno? *Propuesta:* 1 = nacional, 0 = extranjero, a confirmar.
+32. **Combos con valor `0`.** Tipo de operación, clasificación, sector y tipo de costo/gasto tienen ~420 filas con `0` además de las vacías, y los índices guardados (1, 2, …) no son los códigos de la declaración. *Propuesta:* tabla de equivalencias confirmada por el contador. **Resuelta:** los índices **son** los códigos del manual; `0` se importa como sin clasificar.
+33. **`TIPOC` de proveedores/clientes** (0 y 1; "Nacional/Extranjero"): ¿qué número es cada uno? **Resuelta:** 1 = Nacional, 2 = Extranjero (orden de la lista), 0 = sin dato.
 34. **Más datos.** Solo hay una empresa. Repetir el análisis con otros clientes (otros regímenes: empresa no gran contribuyente, con varias sucursales `SUCURSAL`, con inventario y sin él), y revisar `dbf/DBF.rar` de CONTAC.
 35. **Rutas y copias.** `INTEGRAP` apunta a `\MC\CONTAC\DBF`, que ya no existe, y no hay forma de saber qué copia de CxC/CxP alimentó cada transferencia. *Propuesta:* el importador recibe las rutas por parámetro y no ejecuta transferencias.
 36. **Cargas CSV históricas.** El importador de consumidor final del sistema anterior tiene el defecto `fcomp2 = documentoi`. *Propuesta:* no repetirlo; ofrecer un importador genérico con vista previa y validaciones.

@@ -15,7 +15,9 @@
     "db:migrate": "pnpm --filter @accounting/api db:migrate",
     "dist:win": "pnpm --filter @accounting/tray dist:win",
     "dist:mac": "pnpm --filter @accounting/tray dist:mac",
-    "tracker": "pnpm --filter @accounting/api exec tsx ../../scripts/tracker/build.mts"
+    "tracker": "pnpm --filter @accounting/api exec tsx ../../scripts/tracker/build.mts",
+    "manual": "pnpm --filter @accounting/api exec tsx ../../scripts/manual/build.mts",
+    "manual:shots": "pnpm --filter @accounting/api exec tsx ../../scripts/manual/shots.mts"
   },
   "devDependencies": {
     "typescript": "^5.6.0"

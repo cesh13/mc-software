@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1798125445451,
+      "tag": "0000_outstanding_wild_pack",
+      "breakpoints": true
+    }
+  ]
+}

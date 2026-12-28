@@ -61,8 +61,14 @@ export type ImporterResult = {
   durationMs: number
 }
 
+export const MIGRATION_MODES = ['prueba', 'aplicar'] as const
+export type MigrationMode = (typeof MIGRATION_MODES)[number]
+
 export type MigrationRun = {
   id: string
+  mode: MigrationMode
+  trialId: string | null   // of an 'aplicar': the trial it came from
+  backupId: string | null  // of an 'aplicar': the copy made just before
   root: string
   importers: string[]
   options: { siglas?: string; replace?: boolean }
@@ -113,3 +119,12 @@ export const decisionInput = z.object({
 export type InspectInput = z.input<typeof inspectInput>
 export type RunInput = z.input<typeof runInput>
 export type DecisionInput = z.input<typeof decisionInput>
+
+export const allFindings = (r: Pick<MigrationRun, 'inspection' | 'results'>): Finding[] =>
+  [...(r.inspection?.findings ?? []), ...r.results.flatMap((x) => x.findings)]
+
+// Why findings do not let an import reach the real data; empty = they do.
+// "Bloquea" always stops it; "Decidir" needs the decision to accept it as it is.
+export function applyBlockers(findings: Finding[], decisions: Map<string, FindingDecisionValue>): Finding[] {
+  return findings.filter((f) => f.severity === 'bloquea' || (f.severity === 'decidir' && decisions.get(f.key) !== 'aceptar'))
+}

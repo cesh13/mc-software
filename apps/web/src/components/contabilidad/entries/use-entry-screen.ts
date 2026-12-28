@@ -39,6 +39,7 @@ export function useEntryScreen() {
     update: can('gl.entry.update'),
     apply: can('gl.entry.apply'),
     void: can('gl.entry.void'),
+    renumber: can('gl.entry.renumber'),
   }
   const editor = useEntryEditor()
   const editing = editor.draft !== null
@@ -47,7 +48,7 @@ export function useEntryScreen() {
   const status = usePeriodStatus(period)
   const types = useEntryTypes(true)
   const { byId } = useAccounts()
-  const { apply, voidEntry, copy } = useEntryMutations()
+  const { apply, voidEntry, renumber, copy } = useEntryMutations()
   const [notice, setNotice] = useState<Notice | null>(null)
   // Action waiting for the user to confirm discarding unsaved edits.
   const [discard, setDiscard] = useState<(() => void) | null>(null)
@@ -138,6 +139,13 @@ export function useEntryScreen() {
     }
   }
 
+  // Rejects with the API error; the dialog shows it.
+  async function renumberCurrent(number: string, reason: string): Promise<void> {
+    if (!entry) return
+    const r = await renumber.mutateAsync({ id: entry.id, input: { number, reason } })
+    setNotice({ kind: 'success', text: `La partida ${entry.entryTypeCode}-${entry.number} ahora es la ${r.entryTypeCode}-${r.number}.` })
+  }
+
   async function copyTo(target: { period: string; date: string }): Promise<boolean> {
     if (!entry) return false
     try {
@@ -153,7 +161,7 @@ export function useEntryScreen() {
 
   return {
     perm, editor, editing, route, entry, period, status, types, saver, notice, setNotice,
-    discard, setDiscard, startAdd, startEdit, cancel, changePeriod, open, applyEntry, voidCurrent, copyTo,
+    discard, setDiscard, startAdd, startEdit, cancel, changePeriod, open, applyEntry, voidCurrent, renumberCurrent, copyTo,
     applying: apply.isPending, voidMutation: voidEntry, copyMutation: copy,
   }
 }

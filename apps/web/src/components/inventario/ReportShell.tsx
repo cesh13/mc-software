@@ -1,9 +1,11 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import type { ReportDoc } from '@accounting/shared'
 import { errorMessage } from '@/lib/api'
 import { useEmpresa } from '@/lib/empresa'
 import { openPrintPreview } from '@/lib/print'
+import { ExportButtons } from '@/components/ui/export-buttons'
 import { Alert, Loading, PageHeader } from '@/components/ui/feedback'
 import { ActionToolbar } from '@/components/ui/toolbar'
 
@@ -11,6 +13,8 @@ import { ActionToolbar } from '@/components/ui/toolbar'
 export function ReportShell(p: {
   title: string; subtitle: string; filters: ReactNode; loading: boolean; error: unknown; empty: boolean; children: ReactNode
   emptyMessage?: string
+  // Builds the PDF / Excel document; null while there is no data. Omit to hide the buttons.
+  exportDoc?: (() => ReportDoc) | null
 }) {
   const { empresa } = useEmpresa()
   return (
@@ -22,6 +26,7 @@ export function ReportShell(p: {
       <PageHeader title={p.title} subtitle={empresa.name} />
       <div className="mb-3 flex flex-wrap items-end gap-3 print:hidden">
         <ActionToolbar actions={{ imprimir: openPrintPreview }} />
+        {p.exportDoc !== undefined && <ExportButtons doc={p.loading || p.error != null || p.empty ? null : p.exportDoc} />}
         {p.filters}
       </div>
       {p.loading && <Loading />}

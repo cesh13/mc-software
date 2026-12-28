@@ -7,6 +7,7 @@ import { useCurrentUser } from '@/lib/session'
 import { usePermissions } from '@/lib/permissions'
 import { Button } from '@/components/ui/button'
 import { PermissionsDialog } from './PermissionsDialog'
+import { ResetPasswordDialog } from './ResetPasswordDialog'
 import { Alert, Loading, PageHeader } from '@/components/ui/feedback'
 import { ActionToolbar } from '@/components/ui/toolbar'
 import { UserDialog } from './UserDialog'
@@ -19,6 +20,7 @@ export function UsersScreen() {
   const { user: me } = useCurrentUser()
   const { can, loading } = usePermissions()
   const [permsFor, setPermsFor] = useState<AdminUser | null>(null)
+  const [resetFor, setResetFor] = useState<AdminUser | null>(null)
   const allowed = can('core.users.manage')
   const users = useUsers(allowed)
   const empresas = useEmpresas()
@@ -49,13 +51,20 @@ export function UsersScreen() {
       <PageHeader title="Usuarios" subtitle="Cuentas, roles y empresas en las que puede trabajar cada usuario." />
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <ActionToolbar
-          shortcuts={dialog === null && permsFor === null}
+          shortcuts={dialog === null && permsFor === null && resetFor === null}
           actions={{
             agregar: () => setDialog({ user: null }),
             modificar: selected ? () => openEdit(selected) : undefined,
           }}
         />
         <Button disabled={!selected} onClick={() => setPermsFor(selected)}>Permisos</Button>
+        <Button
+          disabled={!selected || selected.id === me.id || (selected.role === 'owner' && me.role !== 'owner')}
+          title={selected?.id === me.id ? 'Para la suya use la llave de la barra superior' : 'Asignar una contraseña temporal'}
+          onClick={() => setResetFor(selected)}
+        >
+          Restablecer contraseña
+        </Button>
       </div>
       {users.isLoading && <Loading />}
       {users.error && <Alert>{errorMessage(users.error)}</Alert>}
@@ -68,6 +77,16 @@ export function UsersScreen() {
           onSelect={setSelectedId}
           onOpen={openEdit}
           wrapRef={tableRef}
+        />
+      )}
+      {resetFor && (
+        <ResetPasswordDialog
+          key={resetFor.id}
+          user={resetFor}
+          onClose={() => {
+            setResetFor(null)
+            setTimeout(() => tableRef.current?.focus(), 0)
+          }}
         />
       )}
       {permsFor && (

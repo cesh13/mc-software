@@ -36,3 +36,12 @@ export function moneyEquals(a: Decimal.Value, b: Decimal.Value): boolean {
 export function compareMoney(a: Decimal.Value, b: Decimal.Value): number {
   return new Decimal(a).comparedTo(b)
 }
+
+// Splits an amount in `parts` equal amounts of whole cents; the last one takes
+// the remainder, so they always add up to `total`.
+export function splitMoney(total: Decimal.Value, parts: number): Money[] {
+  const each = new Decimal(total).div(parts).toDecimalPlaces(2, Decimal.ROUND_DOWN)
+  const out = Array.from({ length: parts }, () => toMoney(each))
+  out[parts - 1] = subMoney(total, each.times(parts - 1))
+  return out
+}

@@ -12,6 +12,7 @@ import { MonthPicker } from '@/components/ui/month-picker'
 import { MoneyTd, Table, Td, Th, rowClass } from '@/components/ui/table'
 import { ReportFrame } from './ReportFrame'
 import { useReport } from './api'
+import { unbalancedDoc } from './export-docs'
 
 // Borradores and imported entries with a difference. `?period=` filters by month.
 export function UnbalancedScreen() {
@@ -27,6 +28,7 @@ export function UnbalancedScreen() {
     <ReportFrame
       title="Partidas descuadradas"
       range={allMonths ? 'Todos los meses' : periodLabel(period)}
+      exportDoc={data?.length ? () => unbalancedDoc(data, 'Partidas descuadradas', allMonths ? 'Todos los meses' : periodLabel(period)) : null}
       loading={isLoading}
       error={error}
       params={

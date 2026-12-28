@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { Account, AccountInput, AccountUpdate, BudgetGroup, BudgetGroupInput, BudgetGroupUpdate, IntegrityReport } from '@accounting/shared'
+import type { Account, AccountInput, AccountUpdate, BudgetGroup, BudgetGroupInput, BudgetGroupUpdate, IntegrityReport, RecodeAccountInput } from '@accounting/shared'
 import { apiFetch, qs } from '@/lib/api'
 import { useEmpresa } from '@/lib/empresa'
 
@@ -65,6 +65,12 @@ export function useCoaMutations() {
       post<Account>(`/accounts/${v.id}/${v.active ? 'reactivate' : 'deactivate'}`),
     onSuccess: refresh,
   })
+  const recodeAccount = useMutation({
+    mutationFn: (v: { id: string; input: RecodeAccountInput }) =>
+      apiFetch<Account>(`${COA_API}/accounts/${v.id}/recode`, { json: v.input }),
+    // The code shows in entries and reports too.
+    onSuccess: () => qc.invalidateQueries(),
+  })
   const createGroup = useMutation({
     mutationFn: (input: BudgetGroupInput) => apiFetch<BudgetGroup>(`${COA_API}/budget-groups`, { json: input }),
     onSuccess: refresh,
@@ -79,5 +85,5 @@ export function useCoaMutations() {
       post<BudgetGroup>(`/budget-groups/${v.id}/${v.active ? 'reactivate' : 'deactivate'}`),
     onSuccess: refresh,
   })
-  return { saveAccount, setAccountActive, createGroup, updateGroup, setGroupActive }
+  return { saveAccount, setAccountActive, recodeAccount, createGroup, updateGroup, setGroupActive }
 }

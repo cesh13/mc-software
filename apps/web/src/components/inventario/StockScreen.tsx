@@ -8,6 +8,7 @@ import { DateInput } from '@/components/ui/date-input'
 import { Checkbox, Field, Select } from '@/components/ui/form'
 import { Table, Td, Th } from '@/components/ui/table'
 import { formatQty, todayIso } from './format'
+import { stockDoc } from './export-docs'
 import { ReportShell } from './ReportShell'
 import { useCatalog, useReport } from './use-inventory'
 
@@ -27,6 +28,7 @@ export function StockScreen() {
   return (
     <ReportShell
       title="Existencias" subtitle={`Al ${formatDate(at)}`} loading={report.isLoading} error={report.error} empty={!!report.data && !rows.length}
+      exportDoc={rows.length ? () => stockDoc(rows, 'Existencias', `Al ${formatDate(at)}`, lots) : null}
       filters={
         <>
           <Field label="Al"><DateInput value={at} onChange={setAt} /></Field>

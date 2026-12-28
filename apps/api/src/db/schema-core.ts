@@ -44,6 +44,7 @@ export const coreEmpresaProfile = sqliteTable('core_empresa_profile', {
   economicActivityCode: text('economic_activity_code').notNull().default(''),
   departmentCode: text('department_code').notNull().default(''),
   municipalityCode: text('municipality_code').notNull().default(''),
+  districtCode: text('district_code').notNull().default(''),
   address: text('address').notNull().default(''),
   phone: text('phone').notNull().default(''),
   email: text('email').notNull().default(''),
@@ -197,6 +198,10 @@ export const coreMigrationRuns = sqliteTable('core_migration_runs', {
   root: text('root').notNull(),
   importers: text('importers').notNull(),
   options: text('options').notNull(),
+  // 'prueba' ran on a copy; 'aplicar' wrote the real database, after `backup_id` and from `trial_id`.
+  mode: text('mode', { enum: ['prueba', 'aplicar'] }).notNull().default('prueba'),
+  trialId: text('trial_id'),
+  backupId: text('backup_id'),
   status: text('status', { enum: ['running', 'ok', 'failed'] }).notNull(),
   startedBy: text('started_by').notNull(),
   startedAt: text('started_at').notNull(),
@@ -214,3 +219,46 @@ export const coreMigrationDecisions = sqliteTable('core_migration_decisions', {
   decidedBy: text('decided_by').notNull(),
   decidedAt: text('decided_at').notNull(),
 })
+
+// Credentials and certificates of modules, encrypted (core/secrets.ts).
+export const coreSecrets = sqliteTable(
+  'core_secrets',
+  {
+    empresaId: text('empresa_id')
+      .notNull()
+      .references(() => coreEmpresas.id),
+    name: text('name').notNull(),
+    // iv.tag.data in base64, AES-256-GCM.
+    value: text('value').notNull(),
+    updatedBy: text('updated_by').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.empresaId, t.name] })],
+)
+
+// Attached and generated files (docs/sistema/exportaciones.md §2). The content is
+// on disk, encrypted with a key of its own that lives only here.
+export const coreFiles = sqliteTable(
+  'core_files',
+  {
+    id: text('id').primaryKey(),
+    empresaId: text('empresa_id')
+      .notNull()
+      .references(() => coreEmpresas.id),
+    entity: text('entity').notNull(),
+    entityId: text('entity_id').notNull(),
+    name: text('name').notNull(),
+    mime: text('mime').notNull(),
+    size: integer('size').notNull(),
+    sha256: text('sha256').notNull(),
+    // Relative to the files folder.
+    path: text('path').notNull(),
+    fileKey: text('file_key').notNull(),
+    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+    createdBy: text('created_by').notNull(),
+    createdAt: text('created_at').notNull(),
+    voidedBy: text('voided_by'),
+    voidedAt: text('voided_at'),
+  },
+  (t) => [index('core_files_entity_idx').on(t.empresaId, t.entity, t.entityId)],
+)
