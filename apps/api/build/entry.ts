@@ -13,11 +13,12 @@ import { manifest as inventory } from '../../../modules/inventory/manifest.js'
 import { manifest as payroll } from '../../../modules/payroll/manifest.js'
 import { manifest as reports } from '../../../modules/reports/manifest.js'
 import { manifest as sales } from '../../../modules/sales/manifest.js'
+import { manifest as tax } from '../../../modules/tax/manifest.js'
 
 start({
   manifests: [
     chartOfAccounts, generalLedger, parties, banking, accountsPayable, accountsReceivable,
-    dte, fixedAssets, inventory, payroll, reports, sales,
+    dte, fixedAssets, inventory, payroll, reports, sales, tax,
   ],
 }).catch((err) => {
   console.error('Fatal startup error:', err)
